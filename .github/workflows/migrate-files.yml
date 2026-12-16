@@ -7,27 +7,61 @@ jobs:
   migrate:
     runs-on: ubuntu-latest
     steps:
-      - name: Install rclone
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y rclone
-      - name: Copy mock-exam-files to R2 hxn03x2
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install boto3
+        run: pip install boto3
+      - name: Copy remaining files from Supabase to R2 hxn03x2
         env:
-          RCLONE_CONFIG_SRC_TYPE: s3
-          RCLONE_CONFIG_SRC_PROVIDER: Other
-          RCLONE_CONFIG_SRC_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY }}
-          RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_KEY }}
-          RCLONE_CONFIG_SRC_REGION: ap-south-1
-          RCLONE_CONFIG_SRC_ENDPOINT: https://gcajxrcyitsslwulyvjr.storage.supabase.co/storage/v1/s3
-          RCLONE_CONFIG_SRC_FORCE_PATH_STYLE: "true"
-          RCLONE_CONFIG_DST_TYPE: s3
-          RCLONE_CONFIG_DST_PROVIDER: Cloudflare
-          RCLONE_CONFIG_DST_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          RCLONE_CONFIG_DST_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          RCLONE_CONFIG_DST_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-          RCLONE_CONFIG_DST_ACL: private
-          RCLONE_CONFIG_DST_NO_CHECK_BUCKET: "true"
-          RCLONE_CONFIG_DST_UPLOAD_CUTOFF: "100M"
-          RCLONE_CONFIG_DST_DISABLE_CHECKSUM: "true"
+          SRC_KEY: ${{ secrets.SUPABASE_S3_ACCESS_KEY }}
+          SRC_SECRET: ${{ secrets.SUPABASE_S3_SECRET_KEY }}
+          DST_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+          DST_KEY: ${{ secrets.R2_ACCESS_KEY_ID }}
+          DST_SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          rclone copy src:mock-exam-files dst:hxn03x2 --transfers=8 --checkers=16 --stats=5s -v
+          python3 - << 'EOF'
+          import os, boto3
+          from botocore.config import Config
+
+          src = boto3.client(
+              "s3",
+              endpoint_url="https://gcajxrcyitsslwulyvjr.storage.supabase.co/storage/v1/s3",
+              region_name="ap-south-1",
+              aws_access_key_id=os.environ["SRC_KEY"],
+              aws_secret_access_key=os.environ["SRC_SECRET"],
+              config=Config(s3={"addressing_style": "path"}),
+          )
+          dst = boto3.client(
+              "s3",
+              endpoint_url=f"https://{os.environ['DST_ACCOUNT']}.r2.cloudflarestorage.com",
+              region_name="auto",
+              aws_access_key_id=os.environ["DST_KEY"],
+              aws_secret_access_key=os.environ["DST_SECRET"],
+          )
+
+          existing = {}
+          for page in dst.get_paginator("list_objects_v2").paginate(Bucket="hxn03x2"):
+              for obj in page.get("Contents", []):
+                  existing[obj["Key"]] = obj["Size"]
+          print(f"Already in R2 hxn03x2: {len(existing)} files")
+
+          copied = 0
+          skipped = 0
+          for page in src.get_paginator("list_objects_v2").paginate(Bucket="mock-exam-files"):
+              for obj in page.get("Contents", []):
+                  key = obj["Key"]
+                  size = obj["Size"]
+                  if existing.get(key) == size:
+                      skipped += 1
+                      continue
+                  resp = src.get_object(Bucket="mock-exam-files", Key=key)
+                  data = resp["Body"].read()
+                  ct = resp.get("ContentType") or "application/octet-stream"
+                  dst.put_object(Bucket="hxn03x2", Key=key, Body=data, ContentType=ct)
+                  copied += 1
+                  print(f"Copied ({copied}): {key} ({size} bytes)")
+
+          print(f"Done! Copied {copied} missing file(s), skipped {skipped} existing file(s).")
+          EOF
