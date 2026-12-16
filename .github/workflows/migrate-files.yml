@@ -1,0 +1,30 @@
+name: Migrate Files from Supabase to R2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rclone
+      - name: Copy mock-exam-files to R2 hxn03x2
+        env:
+          RCLONE_CONFIG_SRC_TYPE: s3
+          RCLONE_CONFIG_SRC_PROVIDER: Other
+          RCLONE_CONFIG_SRC_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY }}
+          RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_KEY }}
+          RCLONE_CONFIG_SRC_REGION: ap-south-1
+          RCLONE_CONFIG_SRC_ENDPOINT: https://gcajxrcyitsslwulyvjr.storage.supabase.co/storage/v1/s3
+          RCLONE_CONFIG_SRC_FORCE_PATH_STYLE: "true"
+          RCLONE_CONFIG_DST_TYPE: s3
+          RCLONE_CONFIG_DST_PROVIDER: Cloudflare
+          RCLONE_CONFIG_DST_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_DST_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_DST_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          RCLONE_CONFIG_DST_ACL: private
+        run: |
+          rclone copy src:mock-exam-files dst:hxn03x2 --transfers=16 --checkers=16 --stats=5s -v
