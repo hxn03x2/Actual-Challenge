@@ -26,5 +26,8 @@ jobs:
           RCLONE_CONFIG_DST_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_DST_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
           RCLONE_CONFIG_DST_ACL: private
+          RCLONE_CONFIG_DST_NO_CHECK_BUCKET: "true"
+          RCLONE_CONFIG_DST_UPLOAD_CUTOFF: "100M"
+          RCLONE_CONFIG_DST_DISABLE_CHECKSUM: "true"
         run: |
-          rclone copy src:mock-exam-files dst:hxn03x2 --transfers=16 --checkers=16 --stats=5s -v
+          rclone copy src:mock-exam-files dst:hxn03x2 --transfers=8 --checkers=16 --stats=5s -v
