@@ -151,6 +151,47 @@ export const sameSitting = (a: unknown, b: unknown) => {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return x.date === y.date;
   return Math.abs(dx - dy) <= SITTING_SPAN_DAYS;
 };
+// 구조화 컬럼 우선 읽기: 행에 구조화 값이 있으면 그것을 쓰고, 비어 있을 때만 subject 문자열을 파싱한다.
+export const rowMeta = (row: any): ExamMeta | null => {
+  if (row && typeof row === "object" && row.academic_year != null && String(row.academic_year) !== "" && row.exam_type && row.area) {
+    return { year: String(row.academic_year), grade: row.school_grade == null ? "" : String(row.school_grade), examType: String(row.exam_type), date: row.exam_date ? String(row.exam_date).slice(0, 10) : "", dateEnd: "", area: String(row.area) };
+  }
+  return parseSubject(row?.subject);
+};
+// 구조화 컬럼이 비어 있어 백필이 필요한 행인지 판정한다. (등급 기준은 응시일이 없는 것이 정상)
+export const metaColumnsMissing = (row: any, requireDate = true): boolean => {
+  if (!row || row.academic_year == null || String(row.academic_year) === "" || row.school_grade == null || String(row.school_grade) === "" || !row.exam_type || !row.area) return true;
+  if (requireDate && !row.exam_date) return true;
+  return false;
+};
+export const examKeyOfRow = (row: any) => {
+  const m = rowMeta(row);
+  return m ? `${m.year}|${m.grade}|${m.examType}|${m.area}` : `raw|${String(row?.subject ?? "")}`;
+};
+export function sittingResolverRows(rows: any[]) {
+  const dates = new Map<string, Set<number>>();
+  for (const row of rows) {
+    const m = rowMeta(row); if (!m) continue;
+    const n = dayNum(m.date); if (!Number.isFinite(n)) continue;
+    const k = `${examOnlyKey(m)}|${m.area}`;
+    if (!dates.has(k)) dates.set(k, new Set());
+    dates.get(k)!.add(n);
+  }
+  const starts = new Map<string, Map<number, number>>();
+  for (const [k, set] of dates) {
+    const map = new Map<number, number>();
+    let start = -Infinity;
+    for (const n of [...set].sort((x, y) => x - y)) { if (n - start > SITTING_SPAN_DAYS) start = n; map.set(n, start); }
+    starts.set(k, map);
+  }
+  return (row: any) => {
+    const m = rowMeta(row);
+    if (!m) return `raw|${String(row?.subject ?? "")}`;
+    const n = dayNum(m.date);
+    const st = Number.isFinite(n) ? starts.get(`${examOnlyKey(m)}|${m.area}`)?.get(n) : undefined;
+    return `${examOnlyKey(m)}|${st === undefined ? "" : st}|${m.area}`;
+  };
+}
 export const metaColumns = (m: ExamMeta) => ({ academic_year: m.year, school_grade: m.grade, exam_type: m.examType, exam_date: m.date || null, area: m.area });
 // 저장 시 요구되는 시험 정보 검증
 export const validateWritableSubject = (subject: unknown, requireDate = true): { meta?: ExamMeta; error?: string } => {

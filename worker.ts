@@ -1,7 +1,7 @@
 import { corsHeaders, json, enc, clientIp, b64url, fromB64url, encodeJson } from "./src/http";
-import { normalizeSubject, subjectArea, isEnglish, isInquiry, absoluteGrade, validScore, maxScoreForSubject, BUCKET, TYPE_CODES, TYPE_LABELS, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_CODES, AREA_LABELS_LEGACY, CATEGORY_LABELS, has, ExamMeta, parseSubject, examKey, DAY_MS, SITTING_SPAN_DAYS, dayNum, examOnlyKey, nationalKey, loadNational, htmlToText, CUTOFF_HOST, loadCutoffExtras, estimateFromCutoffs, sittingResolver, sameSitting, metaColumns, validateWritableSubject } from "./src/exam-meta";
+import { normalizeSubject, subjectArea, isEnglish, isInquiry, absoluteGrade, validScore, maxScoreForSubject, BUCKET, TYPE_CODES, TYPE_LABELS, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_CODES, AREA_LABELS_LEGACY, CATEGORY_LABELS, has, ExamMeta, parseSubject, examKey, DAY_MS, SITTING_SPAN_DAYS, dayNum, examOnlyKey, nationalKey, loadNational, htmlToText, CUTOFF_HOST, loadCutoffExtras, estimateFromCutoffs, sittingResolver, sameSitting, metaColumns, rowMeta, examKeyOfRow, sittingResolverRows, metaColumnsMissing, validateWritableSubject } from "./src/exam-meta";
 import { isAdminRequest, verifyStudent } from "./src/auth";
-import { parseGroup, displayNameFromStored, describePath, validPath, validateFileMeta, listExamFiles, accessKeyOf, signedDownload } from "./src/files";
+import { parseGroup, displayNameFromStored, describePath, validPath, validateFileMeta, listExamFiles, accessKeyOf, accessKeyOfRow, signedDownload } from "./src/files";
 import { AnswerItem, findAnswerKey, AUTO_N, INQ_AREAS, autoCount, VARIANT_LIST, hasVariantsFor, MATH_PTS_OLD, mathShortAt, mathPtsAt, NET_ERR, Issue, sha12, issueId, openIssue, closeIssues, loadIssues, autoKey, sanitizeAnswers, gradeAnswers, regradeScores } from "./src/answer-keys";
 import { recordChanges, recordInBackground, recordSystemUpdate, fetchAll, chunk, ChangeRelease } from "./src/audit";
 import { createNeonR2Client, Env } from "./src/db";
@@ -33,27 +33,27 @@ export default {
       const student = verified.student;
       // 학생이 직접 조회한 경우에만 접속 기록을 남긴다. (관리자 인증 토큰이 함께 온 미리보기는 제외)
       if (!(await isAdminRequest(req, sessionSecret))) await writeAudit(String(student.student_code ?? body.student_code ?? ""), String(student.name ?? ""), "student_login", "학생 로그인 (성적 조회)");
-      const ownRes = await db.from("scores").select("id,subject,score,published_at,absent,answers").eq("student_id", student.id).order("subject");
+      const ownRes = await db.from("scores").select("id,subject,score,published_at,absent,answers,academic_year,school_grade,exam_type,exam_date,area").eq("student_id", student.id).order("subject");
       if (ownRes.error) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
       const nowMs = Date.now();
       // 공개 시점이 지난 성적만 학생에게 보인다. (비공개, 예약 상태의 성적은 제외)
       const own = (ownRes.data ?? []).filter((x: any) => x.published_at && new Date(x.published_at).getTime() <= nowMs);
       // 석차, 응시 인원 산출에는 본인이 응시한 시험 전체의 성적이 필요하므로, 시험 단위로 병렬 조회한다.
       const examGroups = new Map<string, ExamMeta>();
-      for (const x of own as any[]) { const m = parseSubject(x.subject); if (m) examGroups.set(examOnlyKey(m), m); }
+      for (const x of own as any[]) { const m = rowMeta(x); if (m) examGroups.set(examOnlyKey(m), m); }
       const [cohortParts, cutRes] = await Promise.all([
-        Promise.all([...examGroups.values()].map(m => fetchAll((a, b) => db.from("scores").select("student_id,subject,score,absent,answers").eq("academic_year", m.year).eq("school_grade", m.grade).eq("exam_type", m.examType).order("id").range(a, b)))),
-        fetchAll((a, b) => db.from("grade_cutoffs").select("subject,grade,min_score").order("id").range(a, b)),
+        Promise.all([...examGroups.values()].map(m => fetchAll((a, b) => db.from("scores").select("student_id,subject,score,absent,answers,academic_year,school_grade,exam_type,exam_date,area").eq("academic_year", m.year).eq("school_grade", m.grade).eq("exam_type", m.examType).order("id").range(a, b)))),
+        fetchAll((a, b) => db.from("grade_cutoffs").select("subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").order("id").range(a, b)),
       ]);
       if (cutRes.error || cohortParts.some((r: any) => r.error)) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
       const cuts = cutRes.data ?? [];
       const all = cohortParts.flatMap((r: any) => r.data ?? []);
-      const resolveSitting = sittingResolver([...all.map((x: any) => x.subject), ...own.map((x: any) => x.subject)]);
+      const resolveSitting = sittingResolverRows([...all, ...own]);
       const cutoffRows = (cuts ?? []).filter((c: any) => !isEnglish(c.subject));
       const cohorts = new Map<string, number[]>();
       for (const x of all as any[]) {
         if (x.absent === true || x.score === null || x.score === undefined || x.score === "" || !Number.isFinite(Number(x.score))) continue;
-        const k = resolveSitting(x.subject);
+        const k = resolveSitting(x);
         if (!cohorts.has(k)) cohorts.set(k, []);
         cohorts.get(k)!.push(Number(x.score));
       }
@@ -61,11 +61,11 @@ export default {
       const scores = own.map((s: any) => {
         const score = Number(s.score);
         if (s.absent === true || s.score === null || s.score === undefined || s.score === "" || !Number.isFinite(score)) {
-          return { subject: s.subject, score: null, rank: null, tie_count: null, participant_count: 0, average: null, grade: null, cutoffs: [], attendance_status: "absent", attendance_label: "미응시", absent: true };
+          return { subject: s.subject, academic_year: s.academic_year ?? null, school_grade: s.school_grade ?? null, exam_type: s.exam_type ?? null, exam_date: s.exam_date ?? null, area: s.area ?? null, score: null, rank: null, tie_count: null, participant_count: 0, average: null, grade: null, cutoffs: [], attendance_status: "absent", attendance_label: "미응시", absent: true };
         }
-        const key = resolveSitting(s.subject);
-        const baseKey = examKey(s.subject);
-        const ak = accessKeyOf(s.subject);
+        const key = resolveSitting(s);
+        const baseKey = examKeyOfRow(s);
+        const ak = accessKeyOfRow(s);
         if (ak) accessKeys.add(ak);
         const nums = cohorts.get(key) ?? [];
         const rank = 1 + nums.filter((n: number) => n > score).length;
@@ -80,21 +80,21 @@ export default {
         } else {
           const byGrade = new Map<number, any>();
           for (const c of cutoffRows as any[]) {
-            if (examKey(c.subject) !== baseKey || Number(c.grade) > 8) continue;
+            if (examKeyOfRow(c) !== baseKey || Number(c.grade) > 8) continue;
             if (!byGrade.has(Number(c.grade))) byGrade.set(Number(c.grade), c);
           }
           subjectCuts = [...byGrade.values()].sort((a: any, b: any) => Number(a.grade) - Number(b.grade));
           const qualified = subjectCuts.filter((c: any) => score >= Number(c.min_score)).sort((a: any, b: any) => Number(a.grade) - Number(b.grade));
           grade = subjectCuts.length === 0 ? null : (qualified.length ? Number(qualified[0].grade) : 9);
         }
-        return { subject: s.subject, score, rank, tie_count: tieCount, participant_count: nums.length, average, grade, cutoffs: subjectCuts, attendance_status: "attended", attendance_label: "응시" };
+        return { subject: s.subject, academic_year: s.academic_year ?? null, school_grade: s.school_grade ?? null, exam_type: s.exam_type ?? null, exam_date: s.exam_date ?? null, area: s.area ?? null, score, rank, tie_count: tieCount, participant_count: nums.length, average, grade, cutoffs: subjectCuts, attendance_status: "attended", attendance_label: "응시" };
       });
       // 정오표: 학생 본인의 답안과 등록된 정답, 같은 회차 응시자의 선택률(5명 이상일 때만)을 함께 내려 준다.
       const pools = new Map<string, any[]>();
       for (const x of all as any[]) {
         if (x.absent === true || !x.answers || !Array.isArray(x.answers.a)) continue;
-        const pm = parseSubject(x.subject); if (!pm) continue;
-        const pk = `${resolveSitting(x.subject)}|${pm.area}|${String(x.answers.variant ?? "")}`;
+        const pm = rowMeta(x); if (!pm) continue;
+        const pk = `${resolveSitting(x)}|${pm.area}|${String(x.answers.variant ?? "")}`;
         if (!pools.has(pk)) pools.set(pk, []);
         pools.get(pk)!.push(x.answers.a);
       }
@@ -102,14 +102,14 @@ export default {
       const sheets = await Promise.all((own as any[]).map(async (s: any) => {
         try {
           if (s.absent === true || !s.answers || !Array.isArray(s.answers.a)) return null;
-          const sm = parseSubject(s.subject); if (!sm) return null;
+          const sm = rowMeta(s); if (!sm) return null;
           const variant = String(s.answers.variant ?? "");
-          const ck = `${examKey(s.subject)}|${variant}`;
+          const ck = `${examKeyOfRow(s)}|${variant}`;
           if (!keyCache.has(ck)) keyCache.set(ck, findAnswerKey(db, sm, variant));
           const key = await keyCache.get(ck);
           if (!key || !key.items?.length || !key.items.every((x: AnswerItem) => Number(x.pts) > 0 && String(x.ans) !== "")) return null;
           const mine = sanitizeAnswers(s.answers.a, key.items.length);
-          const pool = pools.get(`${resolveSitting(s.subject)}|${sm.area}|${variant}`) ?? [];
+          const pool = pools.get(`${resolveSitting(s)}|${sm.area}|${variant}`) ?? [];
           const rows = key.items.map((it: AnswerItem, i: number) => {
             const short = sm.area === "수학 영역" && mathShortAt(sm.grade, i);
             let p: number[] | null = null;
@@ -128,7 +128,7 @@ export default {
       if (natRows.length) {
         const nat = new Map<string, any>(natRows.map((r: any) => [nationalKey(r.academic_year, r.school_grade, r.exam_type, r.area), r]));
         (own as any[]).forEach((s: any, i: number) => {
-          const pm = parseSubject(s.subject); if (!pm) return;
+          const pm = rowMeta(s); if (!pm) return;
           const r = nat.get(nationalKey(pm.year, pm.grade, pm.examType, pm.area)); if (!r) return;
           (scores[i] as any).national = { mean: Number(r.mean), stdev: r.stdev == null ? null : Number(r.stdev), participants: r.participants == null ? null : Number(r.participants) };
         });
@@ -145,12 +145,12 @@ export default {
       const bits = path.split("/");
       if (!validPath(path) || bits.length !== 3) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
       const g = parseGroup(bits[0]);
-      const { data: own, error: ownError } = await db.from("scores").select("subject,score,absent").eq("student_id", verified.student.id);
+      const { data: own, error: ownError } = await db.from("scores").select("subject,score,absent,academic_year,school_grade,exam_type,exam_date,area").eq("student_id", verified.student.id);
       if (ownError) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
       const keys = new Set<string>();
       for (const s of own ?? []) {
         if (s.absent === true || s.score === null || s.score === undefined || s.score === "" || !Number.isFinite(Number(s.score))) continue;
-        const k = accessKeyOf(s.subject);
+        const k = accessKeyOfRow(s);
         if (k) keys.add(k);
       }
       if (!g || !keys.has(`${g.year}|${g.grade}|${g.typeCode}|${g.area}`)) return json({ error: "해당 파일에 대한 열람 권한이 없습니다." }, 403);
@@ -308,8 +308,8 @@ export default {
       case "dashboard": {
         const [s, c, g, k] = await Promise.all([
           fetchAll((a, b) => db.from("students").select("id,student_code,birthdate").order("student_code").order("id").range(a, b)),
-          fetchAll((a, b) => db.from("scores").select("id,student_id,subject,score,published_at,answers,absent").order("subject").order("id").range(a, b)),
-          fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade,min_score").order("subject").order("grade").order("id").range(a, b)),
+          fetchAll((a, b) => db.from("scores").select("id,student_id,subject,score,published_at,answers,absent,academic_year,school_grade,exam_type,exam_date,area").order("subject").order("id").range(a, b)),
+          fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").order("subject").order("grade").order("id").range(a, b)),
           fetchAll((a, b) => db.from("answer_keys").select("id,academic_year,school_grade,exam_type,area,variant,items").order("id").range(a, b)),
         ]);
         if (s.error || c.error || g.error || k.error) return json({ error: "관리 데이터를 불러오지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
@@ -352,6 +352,31 @@ export default {
         if (r.error) return json({ error: "전국 통계를 삭제하지 못하였습니다." }, 500);
         await audit("save_national", `${String(body.subject).slice(0, 120)}의 전국 통계를 삭제하였습니다.`);
         return json({ success: true });
+      }
+      case "backfill_meta": {
+        // 구조화 컬럼이 비어 있는 기존 행을 subject 문자열 파싱 결과로 채운다. 문자열 자체는 바꾸지 않는다.
+        const [scRes, cutRes2] = await Promise.all([
+          fetchAll((a, b) => db.from("scores").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").order("id").range(a, b)),
+          fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").order("id").range(a, b)),
+        ]);
+        if (scRes.error || cutRes2.error) return json({ error: "보정 대상을 조회하지 못하였습니다." }, 500);
+        let filledScores = 0, filledCuts = 0, skipped = 0;
+        for (const row of scRes.data ?? []) {
+          if (!metaColumnsMissing(row, true)) continue;
+          const m = parseSubject(row.subject);
+          if (!m) { skipped++; continue; }
+          const u = await db.from("scores").update(metaColumns(m)).eq("id", row.id);
+          if (u.error) skipped++; else filledScores++;
+        }
+        for (const row of cutRes2.data ?? []) {
+          if (!metaColumnsMissing(row, false)) continue;
+          const m = parseSubject(row.subject);
+          if (!m) { skipped++; continue; }
+          const u = await db.from("grade_cutoffs").update(metaColumns(m)).eq("id", row.id);
+          if (u.error) skipped++; else filledCuts++;
+        }
+        await audit("backfill_meta", `구조화 컬럼 보정: 성적 ${filledScores}건, 등급 기준 ${filledCuts}건을 채웠습니다.${skipped ? ` 채우지 못한 행 ${skipped}건이 있습니다.` : ""}`);
+        return json({ filled_scores: filledScores, filled_cutoffs: filledCuts, skipped });
       }
       case "bulk_result_log": {
         const summary = String(body.summary ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
@@ -440,16 +465,16 @@ export default {
           n = gradeAnswers(keyRow.items, a);
           answersToStore = { variant: keyRow.variant, a };
         } else if (s?.keep_answers && s?.id) {
-          const prev = await db.from("scores").select("id,subject,score,answers").eq("id", s.id).maybeSingle();
+          const prev = await db.from("scores").select("id,subject,score,answers,academic_year,school_grade,exam_type,exam_date,area").eq("id", s.id).maybeSingle();
           if (prev.error || !prev.data?.answers) return json({ error: "기존 답안 기록을 확인하지 못하였습니다." }, 400);
-          if (examKey(prev.data.subject) !== examKey(subject)) return json({ error: "정답 채점으로 입력한 성적은 시험 종류와 영역을 변경할 수 없습니다. 채점 화면에서 다시 입력하여 주시기 바랍니다." }, 400);
+          if (examKeyOfRow(prev.data) !== examKey(subject)) return json({ error: "정답 채점으로 입력한 성적은 시험 종류와 영역을 변경할 수 없습니다. 채점 화면에서 다시 입력하여 주시기 바랍니다." }, 400);
           n = Number(prev.data.score);
           touchAnswers = false;
         } else if (!validScore(n, maxScore) || String(s.score ?? "").trim() === "") {
           return json({ error: `0~${maxScore}점 사이의 원점수(소수점 첫째 자리까지)를 확인하여 주시기 바랍니다.` }, 400);
         }
         if (!absent && !validScore(n, maxScore)) return json({ error: `원점수는 0~${maxScore}점 사이여야 합니다.` }, 400);
-        const siblings = await db.from("scores").select("id,subject").eq("student_id", s.student_id);
+        const siblings = await db.from("scores").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").eq("student_id", s.student_id);
         if (siblings.error) return json({ error: "성적을 저장하지 못하였습니다." }, 500);
         if ((siblings.data ?? []).some((x: any) => String(x.id) !== String(s.id ?? "") && sameSitting(x.subject, subject))) return json({ error: "동일한 학생, 시험, 영역의 성적이 이미 등록되어 있습니다." }, 409);
         // 결시는 원점수 열의 빈 값에 의존하지 않고 별도 구분 열로 저장한다. (원점수는 0으로 둔다.)
@@ -474,17 +499,17 @@ export default {
         if (!subject || subject.length > 160 || !Number.isInteger(grade) || grade < 1 || grade > 8 || !validScore(min_score, maxScore)) return json({ error: `과목, 1~8등급, 0~${maxScore}점 기준 원점수(소수점 첫째 자리까지)를 확인하여 주시기 바랍니다.` }, 400);
         const v = validateWritableSubject(subject, false);
         if (v.error || !v.meta) return json({ error: v.error }, 400);
-        const sameGrade = await db.from("grade_cutoffs").select("id,subject").eq("grade", grade);
+        const sameGrade = await db.from("grade_cutoffs").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").eq("grade", grade);
         if (sameGrade.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const wanted = examKey(subject);
-        const found = (sameGrade.data ?? []).find((x: any) => examKey(x.subject) === wanted);
+        const found = (sameGrade.data ?? []).find((x: any) => examKeyOfRow(x) === wanted);
         const editId = body.id ? String(body.id) : "";
         if (editId && found && String(found.id) !== editId) return json({ error: "동일한 시험, 영역, 등급의 기준 원점수가 이미 등록되어 있습니다." }, 409);
         const record = { subject, grade, min_score, ...metaColumns(v.meta) };
         const targetId = editId || (found ? String(found.id) : "");
         const r = targetId
-          ? await db.from("grade_cutoffs").update(record).eq("id", targetId).select("id,subject,grade,min_score").single()
-          : await db.from("grade_cutoffs").insert(record).select("id,subject,grade,min_score").single();
+          ? await db.from("grade_cutoffs").update(record).eq("id", targetId).select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").single()
+          : await db.from("grade_cutoffs").insert(record).select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").single();
         if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         await audit("save_cutoff", `등급 기준 ${editId ? "수정" : "등록"}: ${subject} / ${grade}등급 / ${min_score}점`);
         return json({ cutoff: r.data });
@@ -514,14 +539,14 @@ export default {
           if (prev && n >= prev.n) return json({ error: `${g}등급 기준 원점수(${n}점)는 ${prev.g}등급 기준 원점수(${prev.n}점)보다 낮아야 합니다.` }, 400);
           prev = { g, n };
         }
-        const exRes = await fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade").lte("grade", 8).order("id").range(a, b));
+        const exRes = await fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade,academic_year,school_grade,exam_type,exam_date,area").lte("grade", 8).order("id").range(a, b));
         if (exRes.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const key = examKey(subject);
         const existing = new Map<number, any>();
         const extras: any[] = [];
         // 이전에 응시 일자별로 중복 등록된 기준이 있으면 하나로 통합하고 나머지는 삭제한다.
         for (const x of exRes.data ?? []) {
-          if (examKey(x.subject) !== key) continue;
+          if (examKeyOfRow(x) !== key) continue;
           if (existing.has(Number(x.grade))) extras.push(x.id); else existing.set(Number(x.grade), x);
         }
         const toInsert: any[] = [], toUpdate: any[] = [], toDelete: any[] = [...extras];
@@ -555,7 +580,7 @@ export default {
       }
       case "delete_cutoff": {
         const id = String(body.id ?? ""); if (!id) return json({ error: "등급 컷 ID가 필요합니다." }, 400);
-        const existing = await db.from("grade_cutoffs").select("id,subject,grade,min_score").eq("id", id).maybeSingle(); if (existing.error || !existing.data) return json({ error: "등급 컷을 찾지 못하였습니다." }, 404); if (isEnglish(existing.data.subject)) return json({ error: "영어 영역은 절대평가 과목이므로 관리 대상에 해당하지 않습니다." }, 400); const r = await db.from("grade_cutoffs").delete().eq("id", id).select("id").maybeSingle(); if (r.error || !r.data) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400);
+        const existing = await db.from("grade_cutoffs").select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").eq("id", id).maybeSingle(); if (existing.error || !existing.data) return json({ error: "등급 컷을 찾지 못하였습니다." }, 404); if (isEnglish(existing.data.subject)) return json({ error: "영어 영역은 절대평가 과목이므로 관리 대상에 해당하지 않습니다." }, 400); const r = await db.from("grade_cutoffs").delete().eq("id", id).select("id").maybeSingle(); if (r.error || !r.data) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400);
         await audit("delete_cutoff", `등급 기준 삭제: ${existing.data.subject} / ${existing.data.grade}등급 / ${existing.data.min_score}점`);
         return json({ success: true });
       }

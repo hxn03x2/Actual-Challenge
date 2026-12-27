@@ -15,7 +15,7 @@ $("pubList").onclick=e=>{const tg=e.target.closest("[data-ptoggle]"),at0=e.targe
 $("pubAllNow").onclick=()=>{const ids=scores.filter(sc=>!sc.published_at).map(sc=>sc.id);if(!ids.length){say("비공개 상태의 성적이 없습니다.","error");return}if(confirm(`비공개 상태의 성적 ${ids.length}건을 모두 공개하시겠습니까?`))apply(ids,"now",null,"전체 비공개 성적",`${ids.length}건을 공개했습니다.`)}}
 
 function statsView(){
-const info=areaSittingInfo(scores.map(x=>x.subject));
+const info=areaSittingInfo(scores);
 const list=examWeekGroups(scores);
 content.innerHTML=`<div class="admin-title"><h2>통계</h2></div>${list.length?`<div id="stTrend"></div><div class="st-sechead"><h3>회차별 상세 통계</h3><p>회차를 선택하면 영역별 점수 분포와 문항별 정답률을 볼 수 있습니다.</p></div><div class="search"><select id="stSel" aria-label="시험 회차" style="max-width:420px;min-height:39px;border:1px solid #c5c6c8;border-radius:0;background:#fff;padding:8px 10px;font:inherit;font-size:13px">${list.map(s=>`<option value="${esc(s.key)}">${esc(s.label)}</option>`).join("")}</select></div><div id="stBody"></div>`:'<div class="empty">등록된 성적이 없습니다.</div>'}`;
 if(!list.length)return;
