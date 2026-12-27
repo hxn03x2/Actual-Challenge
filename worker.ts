@@ -1,3 +1,4 @@
+// apikey는 이전 화면이 보내던 헤더로, 캐시된 옛 화면의 사전 요청(preflight)이 막히지 않도록 허용 목록에만 남겨 둡니다. 서버는 값을 검사하지 않습니다.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -30,7 +31,8 @@ const maxScoreForSubject = (subject: unknown) => isInquiry(subject) ? 50 : 100;
 // ---------------------------------------------------------------------------
 // 시험 정보 (학년도, 학년, 시험 종류, 응시 일자, 영역) 처리
 // ---------------------------------------------------------------------------
-const BUCKET = "mock-exam-files";
+// 실제 Cloudflare R2 버킷 이름입니다. 파일 저장소는 R2_BUCKET 바인딩으로 고정되어 있습니다.
+const BUCKET = "hxn03x2";
 const TYPE_CODES: Record<string, string> = {"3월 전국연합학력평가":"3n","4월 전국연합학력평가":"4n","5월 전국연합학력평가":"5n","6월 대학수학능력시험 모의평가":"6m","6월 전국연합학력평가":"6n","7월 전국연합학력평가":"7n","9월 대학수학능력시험 모의평가":"9m","9월 전국연합학력평가":"9n","10월 전국연합학력평가":"10n","11월 전국연합학력평가":"11n","11월 대학수학능력시험":"11s"};
 const TYPE_LABELS: Record<string, string> = Object.fromEntries(Object.entries(TYPE_CODES).map(([k, v]) => [v, k]));
 const LOWER_GRADE_CODES = ["3n", "6n", "9n", "10n", "11n"];
@@ -240,8 +242,6 @@ const validateFileMeta = (body: any) => {
 };
 
 async function listExamFiles(db: any, accept?: (g: { year: string; grade: string; typeCode: string; area: string; date: string }, groupOnly?: boolean) => boolean) {
-  const { data: bucketInfo, error: bucketError } = await db.storage.getBucket(BUCKET);
-  if (bucketError || !bucketInfo) return { files: [] as any[] };
   const { data: groups, error } = await db.storage.from(BUCKET).list("", { limit: 1000, sortBy: { column: "name", order: "asc" } });
   if (error) return { files: [] as any[], error: String(error.message) };
   const files: any[] = [];
@@ -711,6 +711,23 @@ const RELEASES: { version: string; changes: string[] }[] = [
     "[작업 기록] 화면 변경 기록에만 있던 2026-12-16-1부터 2026-12-16-4까지의 항목을 서버 변경 기록에도 동일하게 추가하여, 어느 쪽이 배포되든 작업 기록에 남도록 동기화하였습니다. 기존 문장은 바꾸지 않았습니다.",
     "[검증] 재현 자료 정비 후 npm ci --ignore-scripts와 npm run verify(타입 검사, 화면 문법 검사, 번들 dry-run)를 실행하여 통과를 확인하였습니다.",
   ] },
+  { version: "2026-12-28-4", changes: [
+    "[이전 잔재] 전면 개편 3단계로 이전 잔재 1차 정리를 수행하였습니다. 이전 완료 여부와 무관하게 안전한 범위만 정리하였습니다.",
+    "[이전 잔재] 화면에서 실제 키가 아닌 더미 값으로 남아 있던 Supabase 키 변수(SUPABASE_PUBLISHABLE_KEY)를 제거하였습니다.",
+    "[이전 잔재] 도달할 수 없던 키 설정 검사(PASTE_YOUR 확인)를 제거하였습니다.",
+    "[이전 잔재] 화면의 모든 서버 요청에서 apikey 헤더 전송을 제거하였습니다. 학생 조회, 관리자 로그인, 파일 다운로드, 로그아웃, 관리자 요청, 성적표 미리보기 여섯 곳입니다.",
+    "[이전 잔재] 서버가 apikey 헤더 값을 검사하지 않음을 코드로 확인하였습니다. 인증은 개인식별코드와 생년월일, 관리자 토큰으로만 수행됩니다.",
+    "[이전 잔재] 캐시된 옛 화면이 apikey 헤더를 보내도 사전 요청(preflight)이 막히지 않도록, 서버 CORS 허용 헤더 목록에만 apikey를 남겨 두었습니다. 값은 검사하지 않습니다.",
+    "[이전 잔재] 파일 저장소 이름 상수가 실제와 달랐던 표기(mock-exam-files)를 실제 Cloudflare R2 버킷 이름(hxn03x2)으로 바로잡았습니다.",
+    "[이전 잔재] R2 바인딩으로 고정된 버킷을 확인하던 무의미한 절차(getBucket 호출)를 파일 목록 조회에서 제거하였습니다.",
+    "[이전 잔재] 업로드 주소 발급 전에 버킷 존재를 확인하고 없으면 만들려던 절차(getBucket, createBucket 호출)를 제거하였습니다. 바인딩 존재는 요청 초입의 환경변수 검사로 이미 확인합니다.",
+    "[이전 잔재] 파일 저장소 호환층에 남아 있던 getBucket, createBucket 메서드를 제거하였습니다. 업로드와 다운로드 동작은 바꾸지 않았습니다.",
+    "[이전 잔재] 전체 조회의 페이지 단위 읽기 이유를 설명하던 옛 주석(Supabase PostgREST 1000행 제한)을 현재 구조에 맞는 설명으로 교체하였습니다. 읽는 방식은 바꾸지 않았습니다.",
+    "[이전 잔재] 업로드 경로를 설명하던 옛 주석(Edge Function, Storage)을 현재 구조(Worker를 거치지 않고 R2에 직접 업로드)에 맞게 교체하였습니다.",
+    "[이전 잔재] 이전 런타임 흔적이던 EdgeRuntime.waitUntil 선택적 호출을 제거하였습니다. Cloudflare Workers에서는 원래 동작하지 않던 호출이라 기록 방식은 달라지지 않습니다.",
+    "[이전 잔재] 파일 이전 워크플로(migrate-files.yml) 삭제와 쿼리·저장소 호환 어댑터 교체는 이전 완료 확인이 필요하여 이번 단계에서 수행하지 않았습니다.",
+    "[검증] 잔재 정리 후 npm ci --ignore-scripts와 npm run verify(타입 검사, 화면 문법 검사, 번들 dry-run)를 실행하여 통과를 확인하였습니다.",
+  ] },
 ];
 
 // 변경 기록은 줄마다 "버전#번호" 키로 저장한다. 문구를 고쳐도 키가 같으면 다시 기록하지 않아 중복이 생기지 않고,
@@ -728,8 +745,7 @@ async function recordSystemUpdate(db: any) { await recordChanges(db, RELEASES); 
 // 응답을 기다리게 하지 않고 뒤에서 기록한다. (어떤 오류가 나도 로그인과 관리자 요청에는 영향을 주지 않는다.)
 function recordInBackground(db: any) {
   try {
-    const p = recordSystemUpdate(db).catch(() => {});
-    (globalThis as any).EdgeRuntime?.waitUntil?.(p);
+    void recordSystemUpdate(db).catch(() => {});
   } catch { /* 무시 */ }
 }
 function mergeReleases(releases: ChangeRelease[]): ChangeRelease[] {
@@ -780,7 +796,7 @@ async function doRecordChanges(db: any, releasesIn: ChangeRelease[]) {
   if (allOk) all.forEach(x => recordedKeys.add(x.key));
 }
 
-// Supabase(PostgREST)는 한 번에 최대 1000행만 반환하므로, 전체 조회가 필요한 곳은 페이지 단위로 모두 읽는다.
+// 전체 조회가 필요한 곳은 응답 크기를 일정하게 유지하기 위해 1000행 단위 페이지로 나누어 모두 읽는다.
 async function fetchAll(build: (from: number, to: number) => any): Promise<{ data: any[] | null; error: any }> {
   const out: any[] = [];
   for (let from = 0; ; from += 1000) {
@@ -1144,14 +1160,6 @@ function createNeonR2Client(env: Env) {
       return new NeonQueryBuilder(sql, table);
     },
     storage: {
-      async getBucket(name: string) {
-        if (!bucket) return { data: null, error: { message: "R2_BUCKET 바인딩이 없습니다." } };
-        return { data: { name }, error: null };
-      },
-      async createBucket(name: string, _opts?: { public?: boolean }) {
-        if (!bucket) return { data: null, error: { message: "R2_BUCKET 바인딩이 없습니다." } };
-        return { data: { name }, error: null };
-      },
       from(_bucketName: string) {
         return {
           async list(prefix = "", opts?: { limit?: number; search?: string; sortBy?: { column?: string; order?: string } }) {
@@ -1454,7 +1462,7 @@ export default {
 
     switch (action) {
       case "create_exam_upload": {
-        // 파일 본문은 Edge Function을 거치지 않고, 발급된 서명 URL로 브라우저가 Storage에 직접 업로드한다.
+        // 파일 본문은 Worker를 거치지 않고, 발급된 서명 URL로 브라우저가 Cloudflare R2에 직접 업로드한다.
         const originalName = String(body.fileName ?? "").replace(/[\\/\0-\x1f]/g, "_").trim();
         const ext = originalName.split(".").pop()?.toLowerCase() ?? "";
         if (!originalName || !["mp3", "pdf", "hwp", "hwpx", "zip"].includes(ext)) return json({ error: "MP3, PDF, HWP, HWPX, ZIP 파일만 업로드할 수 있습니다." }, 400);
@@ -1463,14 +1471,6 @@ export default {
         if (!Number.isFinite(size) || size < 1 || size > 500 * 1024 * 1024) return json({ error: "파일 크기는 1바이트 이상 500MB 이하여야 합니다." }, 400);
         const meta: any = validateFileMeta(body);
         if (meta.error) return json({ error: meta.error }, 400);
-        const { data: bucketInfo, error: bucketError } = await db.storage.getBucket(BUCKET);
-        if (bucketError || !bucketInfo) {
-          const created = await db.storage.createBucket(BUCKET, { public: false });
-          if (created.error && !/already exists|duplicate/i.test(String(created.error.message))) {
-            const verify = await db.storage.getBucket(BUCKET);
-            if (verify.error || !verify.data) return json({ error: "파일 저장소를 준비하지 못하였습니다. Cloudflare R2 버킷(hxn03x2) 설정을 확인하여 주시기 바랍니다. 상세 오류: " + created.error.message }, 500);
-          }
-        }
         const path = `${meta.group}/${meta.date}/${crypto.randomUUID()}-${b64url(enc.encode(originalName))}.${ext}`;
         const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(path);
         if (error || !data?.signedUrl) return json({ error: "업로드 주소를 생성하지 못하였습니다." }, 500);
