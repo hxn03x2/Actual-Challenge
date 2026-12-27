@@ -416,7 +416,7 @@ async function autoKey(db: any, m: ExamMeta, variant: string, answers: string[] 
   }
   if (old.length === n && items.every((x, i) => x.ans === oldAns(i) && x.pts === oldPts(i))) return { status: "same" };
   const up = await db.from("answer_keys").upsert({ academic_year: m.year, school_grade: m.grade, exam_type: m.examType, area: m.area, variant, items, updated_at: new Date().toISOString() }, { onConflict: "academic_year,school_grade,exam_type,area,variant" }).select("id").single();
-  if (up.error) return { error: "정답을 저장하지 못하였습니다. migration.sql을 실행하였는지 확인하여 주시기 바랍니다." };
+  if (up.error) return { error: "정답을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." };
   const complete = items.every(x => Number(x.pts) > 0 && x.ans !== "");
   return { status: complete ? "saved" : (answers ? "draft" : "points_only") };
 }
@@ -640,6 +640,24 @@ const RELEASES: { version: string; changes: string[] }[] = [
   { version: "2026-11-24-12", changes: [
     "[성적표 인쇄] 인쇄 화면의 제목을 한 줄로 표시하고, 등급 기준 원점수 칸의 왼쪽 안쪽 여백을 확보해 테두리에 붙지 않도록 수정하였습니다.",
   ] },
+  { version: "2026-12-16-1", changes: [
+    "[서버 및 데이터베이스 이전] 기존 Supabase 무료 플랜의 파일 저장 용량(1 GB) 초과로 인한 조회·관리 중단 문제를 해결하기 위해, 백엔드 API를 Cloudflare Workers로 이전하고 데이터베이스를 Neon Serverless Postgres(AWS US East 2)로 전환하였습니다.",
+    "[파일 저장소 개편] 시험지·정답·듣기평가 음원 저장소를 Cloudflare R2(버킷 hxn03x2, 월 10 GB 무료 및 전송료 0원)로 이전하고, 브라우저에서 R2로 직접 업로드·다운로드할 수 있도록 AWS SigV4 서명 URL 발급 및 CORS 정책을 적용하였습니다.",
+    "[데이터베이스 스키마 및 데이터 이관] 기존 학생(UUID 기반)·성적·등급컷·정답·작업 기록 데이터를 Neon Postgres 스키마에 맞춰 전수 이관하고, 시퀀스 및 인덱스 구성을 정비하였습니다.",
+    "[백엔드 어댑터 및 상태 점검] Cloudflare Workers 환경에서 Neon Postgres 쿼리 빌더와 R2 파일 제어(목록 조회·이동·삭제·존재 확인)가 기존과 동일하게 동작하도록 전용 어댑터를 구축하고, 서버 상태 확인용 GET /health 엔드포인트를 추가하였습니다.",
+    "[프론트엔드 및 배포 자동화] index.html의 API 호출 및 파일 업로드 방식을 Cloudflare Workers와 R2 Presigned PUT 규격(원본 파일 직접 전송)에 맞게 개편하고, GitHub Actions를 통한 Worker 자동 배포 파이프라인을 구축하였습니다.",
+  ] },
+  { version: "2026-12-16-2", changes: [
+    "[성적표 인쇄] 인쇄 화면 제목에서 「 청운학사 실전 챌린지 」 낫표 문구와 본 제목이 줄바꿈 없이 한 줄로 일렬 배치되도록 수정하였습니다.",
+    "[성적표 인쇄] 영역별 등급 기준 원점수(원점수 컷) 칸이 왼쪽으로 치우쳐 보이던 여백과 정렬을 바로잡아 좌우 균형에 맞게 배치되도록 수정하였습니다.",
+  ] },
+  { version: "2026-12-16-3", changes: [
+    "[성적표 인쇄 디자인 개편] 인쇄 화면의 과도한 사방 박스 테두리와 굵은 선을 걷어내고, 은은한 배경 면과 단정한 상단 구분선 중심의 모던한 성적표 레이아웃으로 개편하였습니다.",
+  ] },
+  { version: "2026-12-16-4", changes: [
+    "[라이트 모드 디자인 개편] 탁한 베이지·회색 톤과 중첩된 박스 테두리를 걷어내고, 깨끗한 화이트(#ffffff)와 슬레이트 네이비(#111827) 기반의 단정하고 세련된 색감으로 전면 정비하였습니다.",
+    "[성적표 가독성 개선] 점수·석차·등급컷 숫자에 고정폭 숫자 정렬(tabular-nums)을 적용하고, 요약 정보·과목별 성적 표·등급 기준 원점수 카드의 여백과 구분선을 균일하게 다듬었습니다.",
+  ] },
   { version: "2026-12-28-1", changes: [
     "[검증] 전면 개편 1단계로 배포 전 검증 체계를 도입하였습니다. 검증이 실패하면 Worker 배포가 실행되지 않습니다.",
     "[검증] 타입 검사 설정 파일(tsconfig.json)을 추가하였습니다. strict 모드는 아직 켜지 않았고, 오류가 없는 설정에서 시작하여 단계적으로 강화할 예정입니다.",
@@ -674,6 +692,24 @@ const RELEASES: { version: string; changes: string[] }[] = [
     "[디자인] 표와 점수 숫자에 고정폭 숫자 정렬(tabular-nums)을 적용하여 자릿수가 흔들리지 않게 하였습니다.",
     "[디자인] 그림자와 오버레이의 따뜻한 갈색 기운을 중성 색으로 바꾸어 화면 전체의 색온도를 맞추었습니다.",
     "[검증] 디자인 수정 후 타입 검사, 화면 문법 검사, 번들 dry-run을 실행하여 통과를 확인하였습니다.",
+  ] },
+  { version: "2026-12-28-3", changes: [
+    "[재현 자료] 전면 개편 2단계로 데이터베이스 스키마 문서(docs/database-schema.md)를 저장소에 추가하였습니다.",
+    "[재현 자료] 스키마 문서는 코드 정적 분석으로 추론한 내용이며, 실제 운영 스키마와 대조가 아직 이루어지지 않았음을 문서에 명시하였습니다.",
+    "[재현 자료] 테이블 7개(students, scores, grade_cutoffs, answer_keys, national_stats, admin_audit_log, admin_login_attempts)의 컬럼과 제약, 인덱스 필요 지점을 정리하였습니다.",
+    "[재현 자료] 코드만으로 확정할 수 없는 항목(id 타입, 학년도·학년 컬럼 타입, 외래 키, 기존 행의 구조화 컬럼 누락 여부 등)을 추정·불명 항목으로 분리해 표시하였습니다.",
+    "[재현 자료] 신규 환경 구축용 스키마 SQL(db/schema.sql)을 추가하였습니다. 운영 데이터베이스에 그대로 실행하지 말라는 주의와 함께, 실제 스키마 대조 후 차이만 마이그레이션으로 분리하도록 안내하였습니다.",
+    "[재현 자료] README를 정비하여 시스템 개요와 구성(화면, 서버, 데이터베이스, 파일 저장소)을 정리하였습니다.",
+    "[재현 자료] README에 로컬 실행 방법과 검증 명령(npm ci --ignore-scripts, npm run verify)을 적었습니다.",
+    "[재현 자료] README에 배포 방식(GitHub Pages 화면, GitHub Actions를 통한 Cloudflare Worker 배포, 검증 실패 시 배포 중단)을 정리하였습니다.",
+    "[재현 자료] README에 환경변수와 비밀값의 이름 목록을 정리하였습니다. 값은 저장소에 적지 않고 GitHub Secrets와 Cloudflare 비밀값으로 등록하도록 안내하였습니다.",
+    "[재현 자료] README에 작업 기록 원칙(모든 작업을 세세한 항목까지 기록, 항목당 500자 제한, 한 번 배포한 버전에는 항목을 추가하지 않음)을 적었습니다.",
+    "[재현 자료] README에 디자인 원칙(공식 문서 형식, 검정·흰색·중성 회색, 각진 모서리, 촘촘한 정보 밀도, 절제된 강조색)을 정리하였습니다.",
+    "[재현 자료] 오류 안내 문구가 가리키던 없는 파일(migration.sql, SCHEMA_NOTES.sql) 안내를 실제 문서(docs/database-schema.md, db/schema.sql) 경로로 교체하였습니다.",
+    "[재현 자료] 파일 저장소 오류 문구의 버킷 이름 표기를 실제 R2 버킷 이름(hxn03x2)으로 바로잡았습니다.",
+    "[재현 자료] 화면의 Supabase Publishable Key 설정 안내 문구를 현재 서버 연결 구조에 맞는 문구로 교체하였습니다.",
+    "[작업 기록] 화면 변경 기록에만 있던 2026-12-16-1부터 2026-12-16-4까지의 항목을 서버 변경 기록에도 동일하게 추가하여, 어느 쪽이 배포되든 작업 기록에 남도록 동기화하였습니다. 기존 문장은 바꾸지 않았습니다.",
+    "[검증] 재현 자료 정비 후 npm ci --ignore-scripts와 npm run verify(타입 검사, 화면 문법 검사, 번들 dry-run)를 실행하여 통과를 확인하였습니다.",
   ] },
 ];
 
@@ -1432,7 +1468,7 @@ export default {
           const created = await db.storage.createBucket(BUCKET, { public: false });
           if (created.error && !/already exists|duplicate/i.test(String(created.error.message))) {
             const verify = await db.storage.getBucket(BUCKET);
-            if (verify.error || !verify.data) return json({ error: "파일 저장소를 준비하지 못하였습니다. Cloudflare R2 버킷('mock-exam-files') 설정을 확인하여 주시기 바랍니다. 상세 오류: " + created.error.message }, 500);
+            if (verify.error || !verify.data) return json({ error: "파일 저장소를 준비하지 못하였습니다. Cloudflare R2 버킷(hxn03x2) 설정을 확인하여 주시기 바랍니다. 상세 오류: " + created.error.message }, 500);
           }
         }
         const path = `${meta.group}/${meta.date}/${crypto.randomUUID()}-${b64url(enc.encode(originalName))}.${ext}`;
@@ -1522,7 +1558,7 @@ export default {
           fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade,min_score").order("subject").order("grade").order("id").range(a, b)),
           fetchAll((a, b) => db.from("answer_keys").select("id,academic_year,school_grade,exam_type,area,variant,items").order("id").range(a, b)),
         ]);
-        if (s.error || c.error || g.error || k.error) return json({ error: "관리 데이터를 불러오지 못하였습니다. migration.sql 및 SCHEMA_NOTES.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
+        if (s.error || c.error || g.error || k.error) return json({ error: "관리 데이터를 불러오지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
         return json({ students: s.data ?? [], scores: c.data ?? [], answer_keys: k.data ?? [], cutoffs: (g.data ?? []).filter((cut: any) => !isEnglish(cut.subject) && Number(cut.grade) <= 8), issues: await loadIssues(db, k.data ?? []), national: await loadNational(db) });
       }
       case "pending_summary": {
@@ -1588,7 +1624,7 @@ export default {
         if (toQ) qb = qb.lte("created_at", `${toQ}T23:59:59.999+09:00`);
         if (cleanQ) qb = qb.or(`summary.ilike.%${cleanQ}%,admin_name.ilike.%${cleanQ}%,admin_code.ilike.%${cleanQ}%`);
         const r = await qb.order("created_at", { ascending: false }).limit(1500);
-        if (r.error) return json({ error: "작업 기록을 불러오지 못하였습니다. migration.sql을 실행하였는지 확인하시기 바랍니다." }, 500);
+        if (r.error) return json({ error: "작업 기록을 불러오지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
         // 자동 점검이 한꺼번에 남기는 기록은 30분 이내에 이어진 같은 종류끼리 한 줄로 묶어 보여 준다. (관리자가 직접 한 작업은 묶지 않는다.)
         const FOLD = new Set(["auto_answer_key", "auto_points", "auto_read_failed", "answer_review"]);
         const out: any[] = [];
@@ -1679,7 +1715,7 @@ export default {
         const v = validateWritableSubject(subject, false);
         if (v.error || !v.meta) return json({ error: v.error }, 400);
         const sameGrade = await db.from("grade_cutoffs").select("id,subject").eq("grade", grade);
-        if (sameGrade.error) return json({ error: "등급 컷을 저장하지 못하였습니다. migration.sql 및 SCHEMA_NOTES.sql을 먼저 실행하였는지 확인하여 주시기 바랍니다." }, 400);
+        if (sameGrade.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const wanted = examKey(subject);
         const found = (sameGrade.data ?? []).find((x: any) => examKey(x.subject) === wanted);
         const editId = body.id ? String(body.id) : "";
@@ -1689,7 +1725,7 @@ export default {
         const r = targetId
           ? await db.from("grade_cutoffs").update(record).eq("id", targetId).select("id,subject,grade,min_score").single()
           : await db.from("grade_cutoffs").insert(record).select("id,subject,grade,min_score").single();
-        if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. migration.sql 및 SCHEMA_NOTES.sql을 먼저 실행하였는지 확인하여 주시기 바랍니다." }, 400);
+        if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         await audit("save_cutoff", `등급 기준 ${editId ? "수정" : "등록"}: ${subject} / ${grade}등급 / ${min_score}점`);
         return json({ cutoff: r.data });
       }
@@ -1719,7 +1755,7 @@ export default {
           prev = { g, n };
         }
         const exRes = await fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade").lte("grade", 8).order("id").range(a, b));
-        if (exRes.error) return json({ error: "등급 컷을 저장하지 못하였습니다. migration.sql 및 SCHEMA_NOTES.sql을 먼저 실행하였는지 확인하여 주시기 바랍니다." }, 400);
+        if (exRes.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const key = examKey(subject);
         const existing = new Map<number, any>();
         const extras: any[] = [];
@@ -1737,7 +1773,7 @@ export default {
         }
         if (toDelete.length) { const r = await db.from("grade_cutoffs").delete().in("id", toDelete); if (r.error) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400); }
         if (toUpdate.length) { const r = await db.from("grade_cutoffs").upsert(toUpdate, { onConflict: "id" }); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다." }, 400); }
-        if (toInsert.length) { const r = await db.from("grade_cutoffs").insert(toInsert); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. migration.sql 및 SCHEMA_NOTES.sql을 먼저 실행하였는지 확인하여 주시기 바랍니다." }, 400); }
+        if (toInsert.length) { const r = await db.from("grade_cutoffs").insert(toInsert); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400); }
         if (body.extras && typeof body.extras === "object") {
           const cleanEx: Record<string, any> = {};
           for (let g = 1; g <= 8; g++) {
@@ -1792,7 +1828,7 @@ export default {
         if (total > maxScore + 1e-6) return json({ error: `배점의 합계(${Math.round(total * 10) / 10}점)가 ${maxScore}점을 넘을 수 없습니다.` }, 400);
         const rec = { academic_year: m.year, school_grade: m.grade, exam_type: m.examType, area: m.area, variant, items, updated_at: new Date().toISOString() };
         const up = await db.from("answer_keys").upsert(rec, { onConflict: "academic_year,school_grade,exam_type,area,variant" }).select("id").single();
-        if (up.error) return json({ error: "정답을 저장하지 못하였습니다. migration.sql을 실행하였는지 확인하여 주시기 바랍니다." }, 400);
+        if (up.error) return json({ error: "정답을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const rg = await regradeScores(db, m, variant, items);
         await audit("save_answer_key", `정답 저장: ${m.year}학년도 ${m.grade}학년 ${m.examType} / ${m.area}${variant ? ` / ${variant}` : ""} / ${items.length}문항, 배점 합계 ${Math.round(total * 10) / 10}점 / 재채점 ${rg.regraded}건(점수 변경 ${rg.changed}건)`);
         return json({ saved: true, regraded: rg.regraded, changed: rg.changed, total: Math.round(total * 10) / 10 });
