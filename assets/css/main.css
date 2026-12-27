@@ -1744,3 +1744,31 @@ body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{p
 .admin .ak-card strong span.ak-badge{background:#fff}
 .admin .ak-card strong span.ak-badge.red{background:#fff}
 @media(max-width:720px){.admin-wrap{padding:14px 12px 24px}.admin-grid{grid-template-columns:1fr;gap:12px}.admin-main{padding:14px 12px}body.stu-on .result-view{padding:16px 14px!important}.preview-frame{padding:16px 14px!important}}
+
+/* ===== 편의성 개선: 일괄 입력, 점검 항목 이동, 정오표 표시 범위 ===== */
+.admin .bulk-box{border:1px solid #d4d5d7;background:#fff;margin:10px 0;padding:0}
+.admin .bulk-box>summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:700;list-style:none}
+.admin .bulk-box>summary::-webkit-details-marker{display:none}
+.admin .bulk-box>summary::before{content:"+";display:inline-block;width:16px;color:#5f6062;font-weight:400}
+.admin .bulk-box[open]>summary::before{content:"−"}
+.admin .bulk-box .field-note,.admin .bulk-box textarea,.admin .bulk-box .actions,.admin .bulk-box .bulk-sum,.admin .bulk-box .tablewrap{margin-left:14px;margin-right:14px}
+.admin .bulk-box textarea{width:calc(100% - 28px);box-sizing:border-box;border:1px solid #c5c6c8;border-radius:0;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
+.admin .bulk-box .actions{margin-top:8px;margin-bottom:12px}
+.admin .bulk-sum{font-size:12.5px;font-weight:700;padding:8px 0 6px;border-top:1px solid #dddee0}
+.admin .bulk-table td input{width:100%;box-sizing:border-box;border:1px solid #d4d5d7;border-radius:0;padding:5px 7px;font:inherit;font-size:13px}
+.admin .bulk-table tr.bulk-bad{background:#f4f5f7}
+.admin .bulk-err{color:#a3281f;font-size:12px}
+.admin .bulk-warn{color:#5f6062;font-size:12px}
+.admin .bulk-ok{color:#2f6f4a;font-size:12px;font-weight:600}
+.goto-highlight{outline:2px solid #222325!important;outline-offset:2px}
+.sheet-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sheet-filter{display:inline-flex;border:1px solid #cfd0d2}
+.sheet-filter button{min-height:32px;padding:0 12px;border:0;border-left:1px solid #cfd0d2;border-radius:0;background:#fff;color:#5f6062;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.sheet-filter button:first-child{border-left:0}
+.sheet-filter button[aria-pressed="true"]{background:#222325;color:#fff}
+.sheet-sum .sheet-score{font-size:14px;font-weight:700;color:#222325}
+.sh-row.right{background:#f2f6f3}
+.sh-row.right .sh-n{color:#2f6f4a;font-weight:700}
+.sh-row.sh-hidden{display:none}
+.sheet-filter-empty{margin:10px 0 0;font-size:12.5px;color:#5f6062}
+@media print{.sheet-controls{display:none!important}.sh-row.sh-hidden{display:flex!important}.sheet-filter-empty{display:none!important}}

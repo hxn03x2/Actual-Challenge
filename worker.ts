@@ -353,6 +353,12 @@ export default {
         await audit("save_national", `${String(body.subject).slice(0, 120)}의 전국 통계를 삭제하였습니다.`);
         return json({ success: true });
       }
+      case "bulk_result_log": {
+        const summary = String(body.summary ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
+        if (!summary) return json({ error: "일괄 등록 결과 내용이 필요합니다." }, 400);
+        await audit("bulk_result", summary);
+        return json({ success: true });
+      }
       case "record_changes": {
         const raw = Array.isArray(body.releases) ? body.releases.slice(0, 200) : [];
         const clean: ChangeRelease[] = raw.map((r: any) => ({
