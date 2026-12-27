@@ -4,7 +4,11 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "check:frontend": "node scripts/check-frontend.mjs index.html",
+    "check:bundle": "wrangler deploy --dry-run",
+    "verify": "npm run typecheck && npm run check:frontend && npm run check:bundle"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4"
