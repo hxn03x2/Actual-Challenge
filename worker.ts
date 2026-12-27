@@ -640,6 +640,41 @@ const RELEASES: { version: string; changes: string[] }[] = [
   { version: "2026-11-24-12", changes: [
     "[성적표 인쇄] 인쇄 화면의 제목을 한 줄로 표시하고, 등급 기준 원점수 칸의 왼쪽 안쪽 여백을 확보해 테두리에 붙지 않도록 수정하였습니다.",
   ] },
+  { version: "2026-12-28-1", changes: [
+    "[검증] 전면 개편 1단계로 배포 전 검증 체계를 도입하였습니다. 검증이 실패하면 Worker 배포가 실행되지 않습니다.",
+    "[검증] 타입 검사 설정 파일(tsconfig.json)을 추가하였습니다. strict 모드는 아직 켜지 않았고, 오류가 없는 설정에서 시작하여 단계적으로 강화할 예정입니다.",
+    "[검증] 타입 검사 도입 과정에서 쿼리 빌더의 then 메서드 타입을 PromiseLike 규격에 맞게 바로잡았습니다. 실행 동작은 바꾸지 않았습니다.",
+    "[검증] 파일 저장소 어댑터의 createBucket이 호출부에서 전달하는 옵션 인자를 받도록 타입을 보완하였습니다. 실행 동작은 바꾸지 않았습니다.",
+    "[검증] package.json에 typecheck, check:frontend, check:bundle, verify 스크립트를 추가하였습니다. 기존 dev와 deploy 스크립트는 그대로 유지하였습니다.",
+    "[검증] index.html 안의 인라인 스크립트 문법을 실행 없이 검사하는 스크립트(scripts/check-frontend.mjs)를 추가하였습니다.",
+    "[검증] Worker 번들 생성 확인(wrangler deploy --dry-run)을 검증에 포함하였습니다. 실제 배포 없이 번들만 확인합니다.",
+    "[검증] 배포 워크플로에 verify 잡을 추가하고 deploy 잡이 검증 성공을 전제로 실행되도록 needs를 연결하였습니다.",
+    "[검증] Pull Request에서는 검증만 수행하고 배포하지 않도록 하였습니다.",
+    "[검증] index.html, tsconfig.json, 검증 스크립트 변경도 검증 대상에 포함하였습니다. Worker 배포는 기존과 같이 Worker 관련 파일이 바뀐 경우에만 실행됩니다.",
+    "[재현 자료] 의존성 버전을 고정하는 package-lock.json을 저장소에 추가하고, 검증 단계에서는 npm ci로 설치하도록 하였습니다.",
+    "[재현 자료] node_modules와 .wrangler 생성물이 저장소에 들어가지 않도록 .gitignore를 추가하였습니다.",
+    "[작업 기록] 이번 단계부터 모든 작업 내용을 세세한 항목까지 작업 기록에 남기기로 하였습니다. 항목당 500자 제한에 맞춰 항목을 잘게 나누어 기록합니다.",
+    "[검증] 로컬에서 npm install --ignore-scripts 후 타입 검사, 화면 문법 검사, 번들 dry-run을 실제로 실행하여 모두 통과함을 확인하였습니다.",
+  ] },
+  { version: "2026-12-28-2", changes: [
+    "[디자인] 전면 개편 디자인 수정 단계로, 화면 전체의 색상 체계를 검정·흰색·중성 회색 중심으로 통일하였습니다.",
+    "[디자인] 학년도 묶음 머리글 등에 쓰이던 누런 베이지 계열 배경과 테두리 색상을 중성 회색으로 교체하였습니다.",
+    "[디자인] 예약 상태와 편집 대기 배지의 노란 배경, 갈색 글자, 노란 테두리를 걷어내고 회색 글자와 테두리로 바꾸었습니다.",
+    "[디자인] 상태 배지(공개, 비공개, 예약, 정답 오류 의심 등)는 색 배경을 없애고 글자와 테두리 색으로만 구분하도록 하였습니다.",
+    "[디자인] 예약 배지는 점선 테두리로 구분하여, 색을 줄여도 공개·비공개와 헷갈리지 않게 하였습니다.",
+    "[디자인] 성적 추이 그래프의 슬레이트 블루 강조색은 그대로 유지하고, 그래프 주변의 누런 회색만 중성 회색으로 정리하였습니다.",
+    "[디자인] 성적표(학생 조회 화면, 관리자 미리보기, 인쇄 화면 포함) 안의 둥근 모서리를 전부 각지게 바꾸었습니다.",
+    "[디자인] 관리자 화면의 버튼, 입력 칸, 카드 모서리도 같은 원칙으로 각지게 통일하였습니다.",
+    "[디자인] 로딩 점, 점검 항목 상태 점, 정오표 선택 표시처럼 기능상 원형인 표시는 그대로 유지하였습니다.",
+    "[디자인] 왼쪽 메뉴 너비를 188px에서 168px로 줄이고 메뉴 항목 간격을 좁혀 빈 공간을 줄였습니다.",
+    "[디자인] 표의 행 높이와 입력 칸 높이, 버튼 높이를 줄여 한 화면에 더 많은 정보가 들어오게 하였습니다.",
+    "[디자인] 성적표와 미리보기의 안쪽 여백과 구역 사이 간격을 줄여 빈 부분이 덜 보이게 하였습니다.",
+    "[디자인] 상자 속 상자로 겹치던 안쪽 묶음의 좌우 테두리를 없애 테두리 겹침을 줄였습니다.",
+    "[디자인] 주요 동작 버튼은 검정 채움으로, 삭제 버튼은 붉은 글자만으로 구분하여 버튼 위계를 명확히 하였습니다.",
+    "[디자인] 표와 점수 숫자에 고정폭 숫자 정렬(tabular-nums)을 적용하여 자릿수가 흔들리지 않게 하였습니다.",
+    "[디자인] 그림자와 오버레이의 따뜻한 갈색 기운을 중성 색으로 바꾸어 화면 전체의 색온도를 맞추었습니다.",
+    "[검증] 디자인 수정 후 타입 검사, 화면 문법 검사, 번들 dry-run을 실행하여 통과를 확인하였습니다.",
+  ] },
 ];
 
 // 변경 기록은 줄마다 "버전#번호" 키로 저장한다. 문구를 고쳐도 키가 같으면 다시 기록하지 않아 중복이 생기지 않고,
@@ -785,7 +820,7 @@ const encodeVal = (col: string, val: unknown) => {
   return val;
 };
 
-class NeonQueryBuilder {
+class NeonQueryBuilder implements PromiseLike<{ data: any; error: any }> {
   private sql: any;
   private table: string;
   private op: "select" | "insert" | "update" | "upsert" | "delete" = "select";
@@ -935,8 +970,11 @@ class NeonQueryBuilder {
     return this;
   }
 
-  then(onFulfilled: any, onRejected?: any) {
-    return this.exec().then(onFulfilled, onRejected);
+  then<TResult1 = { data: any; error: any }, TResult2 = never>(
+    onfulfilled?: ((value: { data: any; error: any }) => TResult1 | PromiseLike<TResult1>) | null,
+    onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null
+  ): Promise<TResult1 | TResult2> {
+    return this.exec().then(onfulfilled, onrejected);
   }
 
   private buildWhere(params: any[]) {
@@ -1074,7 +1112,7 @@ function createNeonR2Client(env: Env) {
         if (!bucket) return { data: null, error: { message: "R2_BUCKET 바인딩이 없습니다." } };
         return { data: { name }, error: null };
       },
-      async createBucket(name: string) {
+      async createBucket(name: string, _opts?: { public?: boolean }) {
         if (!bucket) return { data: null, error: { message: "R2_BUCKET 바인딩이 없습니다." } };
         return { data: { name }, error: null };
       },
