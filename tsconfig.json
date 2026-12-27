@@ -1,1 +1,22 @@
-{"compilerOptions":{"forceConsistentCasingInFileNames":true,"lib":["ES2022"],"module":"ESNext","moduleResolution":"bundler","noEmit":true,"noImplicitAny":false,"skipLibCheck":true,"strict":false,"target":"ES2022","types":["@cloudflare/workers-types"]},"include":["worker.ts"]}
+{
+  "compilerOptions": {
+    "forceConsistentCasingInFileNames": true,
+    "lib": [
+      "ES2022"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "strict": false,
+    "target": "ES2022",
+    "types": [
+      "@cloudflare/workers-types"
+    ]
+  },
+  "include": [
+    "worker.ts",
+    "src/**/*.ts"
+  ]
+}
