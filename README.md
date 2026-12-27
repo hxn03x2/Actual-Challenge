@@ -4,8 +4,8 @@
 
 ## 구성
 
-- **화면:** `index.html` 단일 파일. GitHub Pages로 배포됩니다. 학생 조회 화면과 관리자 화면이 함께 들어 있습니다.
-- **서버:** `worker.ts` Cloudflare Worker. 모든 요청을 `action` 단위로 처리합니다.
+- **화면:** `index.html` 골격과 `assets/css/`, `assets/js/` 파일로 구성됩니다. GitHub Pages로 배포되며, 학생 조회 화면과 관리자 화면이 함께 들어 있습니다.
+- **서버:** `worker.ts` Cloudflare Worker와 `src/` 모듈. 모든 요청을 `action` 단위로 처리합니다. 데이터 접근은 `src/db.ts`에서 Neon SQL과 R2 바인딩을 직접 사용합니다.
 - **데이터베이스:** Neon Serverless Postgres. 학생, 성적, 등급 기준, 정답, 전국 통계, 작업 기록, 로그인 시도 기록을 저장합니다. 스키마는 [docs/database-schema.md](docs/database-schema.md)와 [db/schema.sql](db/schema.sql)을 참고하십시오. 두 문서 모두 코드 정적 분석 기반이며, 실제 운영 스키마와 대조가 아직 이루어지지 않았습니다.
 - **파일 저장소:** Cloudflare R2 버킷 `hxn03x2`. 문제지·정답지·듣기평가 음원을 저장하고, 서명된 주소로만 내려받습니다.
 
@@ -17,8 +17,8 @@ npm run verify            # 타입 검사 + 화면 문법 검사 + Worker 번들
 npm run dev               # Worker 로컬 실행 (wrangler dev)
 ```
 
-- `npm run typecheck`: `worker.ts` 타입 검사
-- `npm run check:frontend`: `index.html` 인라인 스크립트 문법 검사 (실행하지 않음)
+- `npm run typecheck`: `worker.ts`와 `src/` 모듈 타입 검사
+- `npm run check:frontend`: `assets/js/` 스크립트 문법 검사와 스타일시트 존재 확인 (실행하지 않음)
 - `npm run check:bundle`: 실제 배포 없이 Worker 번들 생성 확인
 
 ## 배포
@@ -44,7 +44,7 @@ npm run dev               # Worker 로컬 실행 (wrangler dev)
 ## 작업 기록 원칙
 
 - 모든 작업 내용은 사이트 내 작업 기록에 세세한 것까지 반영합니다. 항목이 많아도 상관없습니다.
-- `worker.ts`의 `RELEASES`와 `index.html`의 `CHANGELOG`에 같은 문장으로 새 버전을 추가합니다. 어느 쪽이 배포되든 같은 기록이 남습니다.
+- `src/releases.ts`의 `RELEASES`와 `assets/js/changelog.js`의 `CHANGELOG`에 같은 문장으로 새 버전을 추가합니다. 어느 쪽이 배포되든 같은 기록이 남습니다.
 - 한 항목에는 한 가지 변경만 적고, 항목당 500자를 넘기지 않습니다. 세세한 내용은 항목 수를 늘려 반영합니다.
 - 한 번 배포한 버전에는 항목을 추가하지 않습니다. 추가 변경은 새 버전으로 만듭니다. 기존 항목 문장은 바꾸지 않습니다.
 - 동작이 바뀌지 않는 내부 개편과 되돌린 작업도 빠짐없이 기록합니다.

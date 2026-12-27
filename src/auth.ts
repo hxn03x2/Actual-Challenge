@@ -20,16 +20,16 @@ export async function verifyStudent(db: any, req: Request, sessionSecret: string
   const ip = clientIp(req);
   const ipHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`${ip}|student|${code}|${sessionSecret}`))));
   const now = Date.now();
-  const { data: attempt } = await db.from("admin_login_attempts").select("failed_count,window_start,blocked_until").eq("ip_hash", ipHash).maybeSingle();
+  const { data: attempt } = await db.select("admin_login_attempts", "failed_count,window_start,blocked_until", { where: [["eq", "ip_hash", ipHash]], single: "maybe" });
   if (attempt?.blocked_until && new Date(attempt.blocked_until).getTime() > now) return { failure: json({ error: "조회 시도 횟수가 제한을 초과하였습니다. 15분 후 다시 시도하여 주시기 바랍니다." }, 429) };
-  const { data: student, error: studentError } = await db.from("students").select("id,student_code").eq("student_code", code).eq("birthdate", birthdate).maybeSingle();
+  const { data: student, error: studentError } = await db.select("students", "id,student_code", { where: [["eq", "student_code", code], ["eq", "birthdate", birthdate]], single: "maybe" });
   if (studentError || !student) {
     const withinWindow = attempt?.window_start && now - new Date(attempt.window_start).getTime() < 15 * 60 * 1000;
     const count = withinWindow ? Number(attempt.failed_count || 0) + 1 : 1;
-    await db.from("admin_login_attempts").upsert({ ip_hash: ipHash, failed_count: count, window_start: withinWindow ? attempt.window_start : new Date(now).toISOString(), blocked_until: count >= 8 ? new Date(now + 15 * 60 * 1000).toISOString() : null }, { onConflict: "ip_hash" });
+    await db.upsert("admin_login_attempts", { ip_hash: ipHash, failed_count: count, window_start: withinWindow ? attempt.window_start : new Date(now).toISOString(), blocked_until: count >= 8 ? new Date(now + 15 * 60 * 1000).toISOString() : null }, { onConflict: "ip_hash" });
     return { failure: json({ error: count >= 8 ? "조회 시도 횟수가 제한을 초과하였습니다. 15분 후 다시 시도하여 주시기 바랍니다." : "개인식별코드 또는 생년월일이 올바르지 않습니다." }, count >= 8 ? 429 : 401) };
   }
-  await db.from("admin_login_attempts").delete().eq("ip_hash", ipHash);
+  await db.delete("admin_login_attempts", { where: [["eq", "ip_hash", ipHash]] });
   return { student };
 }
 

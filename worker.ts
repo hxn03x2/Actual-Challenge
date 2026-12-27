@@ -1,10 +1,10 @@
 import { corsHeaders, json, enc, clientIp, b64url, fromB64url, encodeJson } from "./src/http";
-import { normalizeSubject, subjectArea, isEnglish, isInquiry, absoluteGrade, validScore, maxScoreForSubject, BUCKET, TYPE_CODES, TYPE_LABELS, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_CODES, AREA_LABELS_LEGACY, CATEGORY_LABELS, has, ExamMeta, parseSubject, examKey, DAY_MS, SITTING_SPAN_DAYS, dayNum, examOnlyKey, nationalKey, loadNational, htmlToText, CUTOFF_HOST, loadCutoffExtras, estimateFromCutoffs, sittingResolver, sameSitting, metaColumns, rowMeta, examKeyOfRow, sittingResolverRows, metaColumnsMissing, validateWritableSubject } from "./src/exam-meta";
+import { normalizeSubject, subjectArea, isEnglish, isInquiry, absoluteGrade, validScore, maxScoreForSubject, TYPE_CODES, TYPE_LABELS, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_CODES, AREA_LABELS_LEGACY, CATEGORY_LABELS, has, ExamMeta, parseSubject, examKey, DAY_MS, SITTING_SPAN_DAYS, dayNum, examOnlyKey, nationalKey, loadNational, htmlToText, CUTOFF_HOST, loadCutoffExtras, estimateFromCutoffs, sittingResolver, sameSitting, metaColumns, rowMeta, examKeyOfRow, sittingResolverRows, metaColumnsMissing, validateWritableSubject } from "./src/exam-meta";
 import { isAdminRequest, verifyStudent } from "./src/auth";
 import { parseGroup, displayNameFromStored, describePath, validPath, validateFileMeta, listExamFiles, accessKeyOf, accessKeyOfRow, signedDownload } from "./src/files";
 import { AnswerItem, findAnswerKey, AUTO_N, INQ_AREAS, autoCount, VARIANT_LIST, hasVariantsFor, MATH_PTS_OLD, mathShortAt, mathPtsAt, NET_ERR, Issue, sha12, issueId, openIssue, closeIssues, loadIssues, autoKey, sanitizeAnswers, gradeAnswers, regradeScores } from "./src/answer-keys";
 import { recordChanges, recordInBackground, recordSystemUpdate, fetchAll, chunk, ChangeRelease } from "./src/audit";
-import { createNeonR2Client, Env } from "./src/db";
+import { createDataAccess, Env } from "./src/db";
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -18,12 +18,12 @@ export default {
       if (!env.DATABASE_URL || !sessionSecret || !accountsRaw || !env.R2_BUCKET || !env.R2_ACCOUNT_ID || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY || !env.R2_BUCKET_NAME) {
         return json({ error: "서버 환경변수(DATABASE_URL, R2 키 등)가 완료되지 않았습니다. Cloudflare Secrets를 확인하시기 바랍니다." }, 500);
       }
-      const db = createNeonR2Client(env);
+      const db = createDataAccess(env);
     const body: any = await req.json().catch(() => ({}));
     const action = String(body?.action ?? "");
 
     const writeAudit = async (adminCode: string, adminName: string, act: string, summary: string) => {
-      try { await db.from("admin_audit_log").insert({ admin_code: adminCode, admin_name: adminName, action: act, summary: String(summary).slice(0, 500) }); } catch { /* 기록 실패가 업무를 중단시키지 않도록 한다. */ }
+      try { await db.insert("admin_audit_log", { admin_code: adminCode, admin_name: adminName, action: act, summary: String(summary).slice(0, 500) }); } catch { /* 기록 실패가 업무를 중단시키지 않도록 한다. */ }
     };
 
     // Student lookup is public, but identity is checked on the server.
@@ -33,7 +33,7 @@ export default {
       const student = verified.student;
       // 학생이 직접 조회한 경우에만 접속 기록을 남긴다. (관리자 인증 토큰이 함께 온 미리보기는 제외)
       if (!(await isAdminRequest(req, sessionSecret))) await writeAudit(String(student.student_code ?? body.student_code ?? ""), String(student.name ?? ""), "student_login", "학생 로그인 (성적 조회)");
-      const ownRes = await db.from("scores").select("id,subject,score,published_at,absent,answers,academic_year,school_grade,exam_type,exam_date,area").eq("student_id", student.id).order("subject");
+      const ownRes = await db.select("scores", "id,subject,score,published_at,absent,answers,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "student_id", student.id]], order: [["subject", "asc"]] });
       if (ownRes.error) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
       const nowMs = Date.now();
       // 공개 시점이 지난 성적만 학생에게 보인다. (비공개, 예약 상태의 성적은 제외)
@@ -42,8 +42,8 @@ export default {
       const examGroups = new Map<string, ExamMeta>();
       for (const x of own as any[]) { const m = rowMeta(x); if (m) examGroups.set(examOnlyKey(m), m); }
       const [cohortParts, cutRes] = await Promise.all([
-        Promise.all([...examGroups.values()].map(m => fetchAll((a, b) => db.from("scores").select("student_id,subject,score,absent,answers,academic_year,school_grade,exam_type,exam_date,area").eq("academic_year", m.year).eq("school_grade", m.grade).eq("exam_type", m.examType).order("id").range(a, b)))),
-        fetchAll((a, b) => db.from("grade_cutoffs").select("subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").order("id").range(a, b)),
+        Promise.all([...examGroups.values()].map(m => fetchAll((a, b) => db.select("scores", "student_id,subject,score,absent,answers,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "academic_year", m.year], ["eq", "school_grade", m.grade], ["eq", "exam_type", m.examType]], range: [a, b], order: [["id", "asc"]] })))),
+        fetchAll((a, b) => db.select("grade_cutoffs", "subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area", { range: [a, b], order: [["id", "asc"]] })),
       ]);
       if (cutRes.error || cohortParts.some((r: any) => r.error)) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
       const cuts = cutRes.data ?? [];
@@ -145,7 +145,7 @@ export default {
       const bits = path.split("/");
       if (!validPath(path) || bits.length !== 3) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
       const g = parseGroup(bits[0]);
-      const { data: own, error: ownError } = await db.from("scores").select("subject,score,absent,academic_year,school_grade,exam_type,exam_date,area").eq("student_id", verified.student.id);
+      const { data: own, error: ownError } = await db.select("scores", "subject,score,absent,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "student_id", verified.student.id]] });
       if (ownError) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
       const keys = new Set<string>();
       for (const s of own ?? []) {
@@ -168,7 +168,7 @@ export default {
       const ip = clientIp(req);
       const ipHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(ip + sessionSecret))));
       const now = Date.now();
-      const { data: attempt } = await db.from("admin_login_attempts").select("failed_count,window_start,blocked_until").eq("ip_hash", ipHash).maybeSingle();
+      const { data: attempt } = await db.select("admin_login_attempts", "failed_count,window_start,blocked_until", { where: [["eq", "ip_hash", ipHash]], single: "maybe" });
       if (attempt?.blocked_until && new Date(attempt.blocked_until).getTime() > now) return json({ error: "인증 시도 횟수가 제한을 초과하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 429);
       const matchedAdmin = accounts.find(a => String(a.code).trim().toUpperCase() === code && String(a.birthdate).trim() === birthdate);
       const valid = !!matchedAdmin;
@@ -176,10 +176,10 @@ export default {
         const withinWindow = attempt?.window_start && now - new Date(attempt.window_start).getTime() < 15 * 60 * 1000;
         const count = withinWindow ? Number(attempt.failed_count || 0) + 1 : 1;
         const values = { ip_hash: ipHash, failed_count: count, window_start: withinWindow ? attempt.window_start : new Date(now).toISOString(), blocked_until: count >= 5 ? new Date(now + 15 * 60 * 1000).toISOString() : null };
-        await db.from("admin_login_attempts").upsert(values, { onConflict: "ip_hash" });
+        await db.upsert("admin_login_attempts", values, { onConflict: "ip_hash" });
         return json({ error: count >= 5 ? "인증 시도 횟수가 제한을 초과하였습니다. 15분 후 다시 시도하여 주시기 바랍니다." : "개인식별코드 또는 생년월일이 올바르지 않습니다." }, count >= 5 ? 429 : 401);
       }
-      await db.from("admin_login_attempts").delete().eq("ip_hash", ipHash);
+      await db.delete("admin_login_attempts", { where: [["eq", "ip_hash", ipHash]] });
       const adminName = typeof matchedAdmin?.name === "string" ? matchedAdmin.name.trim() : "";
       const header = encodeJson({ alg: "HS256", typ: "JWT" });
       const payload = encodeJson({ sub: code, role: "admin", name: adminName, exp: Math.floor(now / 1000) + 2 * 60 * 60 });
@@ -209,7 +209,7 @@ export default {
     recordInBackground(db); // 관리자 요청이 오는 즉시 빠진 변경 기록을 뒤에서 보충한다. (이미 기록된 줄은 건너뛴다.)
     const audit = (act: string, summary: string) => writeAudit(adminCode, adminDisplay, act, summary);
     const studentCodeOf = async (id: unknown) => {
-      const r = await db.from("students").select("student_code").eq("id", id).maybeSingle();
+      const r = await db.select("students", "student_code", { where: [["eq", "id", id]], single: "maybe" });
       return String(r.data?.student_code ?? id ?? "");
     };
 
@@ -226,7 +226,7 @@ export default {
         const meta: any = validateFileMeta(body);
         if (meta.error) return json({ error: meta.error }, 400);
         const path = `${meta.group}/${meta.date}/${crypto.randomUUID()}-${b64url(enc.encode(originalName))}.${ext}`;
-        const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(path);
+        const { data, error } = await db.signedUploadUrl(path);
         if (error || !data?.signedUrl) return json({ error: "업로드 주소를 생성하지 못하였습니다." }, 500);
         return json({ path, signedUrl: data.signedUrl, name: originalName });
       }
@@ -234,7 +234,7 @@ export default {
         const path = String(body.path ?? "");
         const bits = path.split("/");
         if (!validPath(path) || bits.length !== 3 || !parseGroup(bits[0])) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
-        const { data, error } = await db.storage.from(BUCKET).list(`${bits[0]}/${bits[1]}`, { limit: 100, search: bits[2] });
+        const { data, error } = await db.listFiles(`${bits[0]}/${bits[1]}`, { limit: 100, search: bits[2] });
         if (error || !(data ?? []).some((f: any) => f.name === bits[2])) return json({ error: "업로드된 파일을 확인하지 못하였습니다." }, 404);
         await audit("upload_exam_file", `파일 업로드: ${describePath(path)}`);
         return json({ success: true });
@@ -264,7 +264,7 @@ export default {
         if (current === category) return json({ success: true, unchanged: true });
         const newGroup = group.replace(/-c(paper|answer|audio)$/, `-c${category}`);
         const newPath = [newGroup, ...bits.slice(1)].join("/");
-        const { error } = await db.storage.from(BUCKET).move(path, newPath);
+        const { error } = await db.moveFile(path, newPath);
         if (error) return json({ error: "자료 종류를 수정하지 못하였습니다: " + error.message }, 400);
         await audit("update_exam_file", `파일 정보 수정: ${describePath(path)} → ${describePath(newPath)}`);
         return json({ success: true, path: newPath, category });
@@ -279,7 +279,7 @@ export default {
         if (/\.zip$/i.test(path) && meta.category !== "audio") return json({ error: "ZIP 파일은 듣기평가 음원 자료로만 분류할 수 있습니다." }, 400);
         const newPath = `${meta.group}/${bits[1]}/${bits[2]}`;
         if (newPath === path) return json({ success: true, unchanged: true, path });
-        const { error } = await db.storage.from(BUCKET).move(path, newPath);
+        const { error } = await db.moveFile(path, newPath);
         if (error) return json({ error: "파일 정보를 수정하지 못하였습니다: " + error.message }, 400);
         await audit("update_exam_file", `파일 정보 수정: ${describePath(path)} → ${describePath(newPath)}`);
         return json({ success: true, path: newPath });
@@ -292,7 +292,7 @@ export default {
         bits.pop();
         const encodedName = b64url(enc.encode(name));
         const newPath = [...bits, `${crypto.randomUUID()}-${encodedName}.${name.split(".").pop()!.toLowerCase()}`].join("/");
-        const { error } = await db.storage.from(BUCKET).move(path, newPath);
+        const { error } = await db.moveFile(path, newPath);
         if (error) return json({ error: "파일명을 수정하지 못하였습니다: " + error.message }, 400);
         await audit("rename_exam_file", `파일명 수정: ${describePath(path)} → ${name}`);
         return json({ success: true, path: newPath, name });
@@ -300,32 +300,32 @@ export default {
       case "delete_exam_file": {
         const path = String(body.path ?? "");
         if (!validPath(path)) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
-        const { error } = await db.storage.from(BUCKET).remove([path]);
+        const { error } = await db.removeFiles([path]);
         if (error) return json({ error: "파일을 삭제하지 못하였습니다: " + error.message }, 400);
         await audit("delete_exam_file", `파일 삭제: ${describePath(path)}`);
         return json({ success: true });
       }
       case "dashboard": {
         const [s, c, g, k] = await Promise.all([
-          fetchAll((a, b) => db.from("students").select("id,student_code,birthdate").order("student_code").order("id").range(a, b)),
-          fetchAll((a, b) => db.from("scores").select("id,student_id,subject,score,published_at,answers,absent,academic_year,school_grade,exam_type,exam_date,area").order("subject").order("id").range(a, b)),
-          fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").order("subject").order("grade").order("id").range(a, b)),
-          fetchAll((a, b) => db.from("answer_keys").select("id,academic_year,school_grade,exam_type,area,variant,items").order("id").range(a, b)),
+          fetchAll((a, b) => db.select("students", "id,student_code,birthdate", { range: [a, b], order: [["student_code", "asc"], ["id", "asc"]] })),
+          fetchAll((a, b) => db.select("scores", "id,student_id,subject,score,published_at,answers,absent,academic_year,school_grade,exam_type,exam_date,area", { range: [a, b], order: [["subject", "asc"], ["id", "asc"]] })),
+          fetchAll((a, b) => db.select("grade_cutoffs", "id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area", { range: [a, b], order: [["subject", "asc"], ["grade", "asc"], ["id", "asc"]] })),
+          fetchAll((a, b) => db.select("answer_keys", "id,academic_year,school_grade,exam_type,area,variant,items", { range: [a, b], order: [["id", "asc"]] })),
         ]);
         if (s.error || c.error || g.error || k.error) return json({ error: "관리 데이터를 불러오지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
         return json({ students: s.data ?? [], scores: c.data ?? [], answer_keys: k.data ?? [], cutoffs: (g.data ?? []).filter((cut: any) => !isEnglish(cut.subject) && Number(cut.grade) <= 8), issues: await loadIssues(db, k.data ?? []), national: await loadNational(db) });
       }
       case "pending_summary": {
-        const k = await fetchAll((a, b) => db.from("answer_keys").select("id,academic_year,school_grade,exam_type,area,variant,items").order("id").range(a, b));
+        const k = await fetchAll((a, b) => db.select("answer_keys", "id,academic_year,school_grade,exam_type,area,variant,items", { range: [a, b], order: [["id", "asc"]] }));
         if (k.error) return json({ error: "점검 항목 항목을 불러오지 못하였습니다." }, 500);
-        const so = await db.from("admin_audit_log").select("summary").eq("action", "suspect_ok").limit(1000);
+        const so = await db.select("admin_audit_log", "summary", { where: [["eq", "action", "suspect_ok"]], limit: 1000 });
         return json({ answer_keys: k.data ?? [], issues: await loadIssues(db, k.data ?? []), suspect_ok: so.error ? [] : (so.data ?? []).map((x: any) => String(x.summary)) });
       }
       case "suspect_dismiss": {
         const sig = String(body.sig ?? "").replace(/[\u0000-\u001f]/g, "").slice(0, 300);
         if (sig.length < 3) return json({ error: "확인할 항목을 찾지 못하였습니다." }, 400);
-        await db.from("admin_audit_log").delete().eq("action", "suspect_ok").eq("summary", sig);
-        const ins = await db.from("admin_audit_log").insert({ admin_code: "suspect_ok", admin_name: adminDisplay || "관리자", action: "suspect_ok", summary: sig });
+        await db.delete("admin_audit_log", { where: [["eq", "action", "suspect_ok"], ["eq", "summary", sig]] });
+        const ins = await db.insert("admin_audit_log", { admin_code: "suspect_ok", admin_name: adminDisplay || "관리자", action: "suspect_ok", summary: sig });
         if (ins.error) return json({ error: "처리하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
         await audit("resolve_issue", `정답 오류 의심 항목을 정답 이상 없음으로 확인하였습니다. (${String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 120)})`);
         return json({ success: true });
@@ -340,7 +340,7 @@ export default {
         if (sd !== null && (!Number.isFinite(sd) || sd < 0 || sd > mx)) return json({ error: "표준편차를 확인하여 주시기 바랍니다." }, 400);
         const pc = body.participants === "" || body.participants == null ? null : Number(body.participants);
         if (pc !== null && (!Number.isInteger(pc) || pc < 1 || pc > 2000000)) return json({ error: "전국 응시자 수를 확인하여 주시기 바랍니다." }, 400);
-        const r = await db.from("national_stats").upsert({ academic_year: Number(m.year), school_grade: Number(m.grade), exam_type: m.examType, area: m.area, mean, stdev: sd, participants: pc, updated_at: new Date().toISOString() }, { onConflict: "academic_year,school_grade,exam_type,area" });
+        const r = await db.upsert("national_stats", { academic_year: Number(m.year), school_grade: Number(m.grade), exam_type: m.examType, area: m.area, mean, stdev: sd, participants: pc, updated_at: new Date().toISOString() }, { onConflict: "academic_year,school_grade,exam_type,area" });
         if (r.error) return json({ error: "전국 통계를 저장하지 못하였습니다. national_stats 표를 만들었는지 확인하시기 바랍니다." }, 500);
         await audit("save_national", `${String(body.subject).slice(0, 120)}의 전국 평균 ${mean}점을 저장하였습니다.`);
         return json({ success: true });
@@ -348,7 +348,7 @@ export default {
       case "delete_national": {
         const m = parseSubject(String(body.subject ?? ""));
         if (!m) return json({ error: "시험 정보를 확인하여 주시기 바랍니다." }, 400);
-        const r = await db.from("national_stats").delete().eq("academic_year", Number(m.year)).eq("school_grade", Number(m.grade)).eq("exam_type", m.examType).eq("area", m.area);
+        const r = await db.delete("national_stats", { where: [["eq", "academic_year", Number(m.year)], ["eq", "school_grade", Number(m.grade)], ["eq", "exam_type", m.examType], ["eq", "area", m.area]] });
         if (r.error) return json({ error: "전국 통계를 삭제하지 못하였습니다." }, 500);
         await audit("save_national", `${String(body.subject).slice(0, 120)}의 전국 통계를 삭제하였습니다.`);
         return json({ success: true });
@@ -356,8 +356,8 @@ export default {
       case "backfill_meta": {
         // 구조화 컬럼이 비어 있는 기존 행을 subject 문자열 파싱 결과로 채운다. 문자열 자체는 바꾸지 않는다.
         const [scRes, cutRes2] = await Promise.all([
-          fetchAll((a, b) => db.from("scores").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").order("id").range(a, b)),
-          fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").order("id").range(a, b)),
+          fetchAll((a, b) => db.select("scores", "id,subject,academic_year,school_grade,exam_type,exam_date,area", { range: [a, b], order: [["id", "asc"]] })),
+          fetchAll((a, b) => db.select("grade_cutoffs", "id,subject,academic_year,school_grade,exam_type,exam_date,area", { range: [a, b], order: [["id", "asc"]] })),
         ]);
         if (scRes.error || cutRes2.error) return json({ error: "보정 대상을 조회하지 못하였습니다." }, 500);
         let filledScores = 0, filledCuts = 0, skipped = 0;
@@ -365,14 +365,14 @@ export default {
           if (!metaColumnsMissing(row, true)) continue;
           const m = parseSubject(row.subject);
           if (!m) { skipped++; continue; }
-          const u = await db.from("scores").update(metaColumns(m)).eq("id", row.id);
+          const u = await db.update("scores", metaColumns(m), { where: [["eq", "id", row.id]] });
           if (u.error) skipped++; else filledScores++;
         }
         for (const row of cutRes2.data ?? []) {
           if (!metaColumnsMissing(row, false)) continue;
           const m = parseSubject(row.subject);
           if (!m) { skipped++; continue; }
-          const u = await db.from("grade_cutoffs").update(metaColumns(m)).eq("id", row.id);
+          const u = await db.update("grade_cutoffs", metaColumns(m), { where: [["eq", "id", row.id]] });
           if (u.error) skipped++; else filledCuts++;
         }
         await audit("backfill_meta", `구조화 컬럼 보정: 성적 ${filledScores}건, 등급 기준 ${filledCuts}건을 채웠습니다.${skipped ? ` 채우지 못한 행 ${skipped}건이 있습니다.` : ""}`);
@@ -403,12 +403,12 @@ export default {
         const actQ = /^[a-z_]{1,40}$/.test(String(body.act ?? "")) ? String(body.act) : "";
         const fromQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.from ?? "")) ? String(body.from) : "";
         const toQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.to ?? "")) ? String(body.to) : "";
-        let qb = db.from("admin_audit_log").select("id,created_at,admin_code,admin_name,action,summary").not("action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra)");
-        if (actQ) qb = qb.eq("action", actQ);
-        if (fromQ) qb = qb.gte("created_at", `${fromQ}T00:00:00+09:00`);
-        if (toQ) qb = qb.lte("created_at", `${toQ}T23:59:59.999+09:00`);
-        if (cleanQ) qb = qb.or(`summary.ilike.%${cleanQ}%,admin_name.ilike.%${cleanQ}%,admin_code.ilike.%${cleanQ}%`);
-        const r = await qb.order("created_at", { ascending: false }).limit(1500);
+        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra)"]];
+        if (actQ) auditWhere.push(["eq", "action", actQ]);
+        if (fromQ) auditWhere.push(["gte", "created_at", `${fromQ}T00:00:00+09:00`]);
+        if (toQ) auditWhere.push(["lte", "created_at", `${toQ}T23:59:59.999+09:00`]);
+        if (cleanQ) auditWhere.push(["or", `summary.ilike.%${cleanQ}%,admin_name.ilike.%${cleanQ}%,admin_code.ilike.%${cleanQ}%`]);
+        const r = await db.select("admin_audit_log", "id,created_at,admin_code,admin_name,action,summary", { where: auditWhere, limit: 1500, order: [["created_at", "desc"]] });
         if (r.error) return json({ error: "작업 기록을 불러오지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
         // 자동 점검이 한꺼번에 남기는 기록은 30분 이내에 이어진 같은 종류끼리 한 줄로 묶어 보여 준다. (관리자가 직접 한 작업은 묶지 않는다.)
         const FOLD = new Set(["auto_answer_key", "auto_points", "auto_read_failed", "answer_review"]);
@@ -429,7 +429,7 @@ export default {
         const birthdate = String(s?.birthdate ?? "").trim();
         if (!/^M[A-Z0-9]{5}$/.test(code) || !/^\d{8}$/.test(birthdate)) return json({ error: "개인식별코드는 M으로 시작하는 영문, 숫자 6자리, 생년월일은 숫자 8자리여야 합니다." }, 400);
         const payload = { student_code: code, birthdate };
-        const r = s.id ? await db.from("students").update(payload).eq("id", s.id).select("id").maybeSingle() : await db.from("students").insert(payload).select("id").single();
+        const r = s.id ? await db.update("students", payload, { where: [["eq", "id", s.id]], single: "maybe", returning: "id" }) : await db.insert("students", payload, { single: "single", returning: "id" });
         if (r.error) return json({ error: "학생 정보를 저장하지 못하였습니다. 코드 중복 여부를 확인하여 주시기 바랍니다." }, 400);
         if (!r.data) return json({ error: "학생을 찾지 못하였습니다." }, 404);
         await audit("save_student", `학생 ${s.id ? "수정" : "등록"}: ${code}`);
@@ -438,8 +438,8 @@ export default {
       case "delete_student": {
         const id = String(body.id ?? ""); if (!id) return json({ error: "학생 ID가 필요합니다." }, 400);
         const code = await studentCodeOf(id);
-        const c = await db.from("scores").delete().eq("student_id", id); if (c.error) return json({ error: "연결된 성적을 삭제하지 못하였습니다." }, 400);
-        const r = await db.from("students").delete().eq("id", id).select("id").maybeSingle(); if (r.error || !r.data) return json({ error: "학생을 삭제하지 못하였습니다." }, 400);
+        const c = await db.delete("scores", { where: [["eq", "student_id", id]] }); if (c.error) return json({ error: "연결된 성적을 삭제하지 못하였습니다." }, 400);
+        const r = await db.delete("students", { where: [["eq", "id", id]], single: "maybe", returning: "id" }); if (r.error || !r.data) return json({ error: "학생을 삭제하지 못하였습니다." }, 400);
         await audit("delete_student", `학생 삭제: ${code} (연결된 성적 포함)`);
         return json({ success: true });
       }
@@ -465,7 +465,7 @@ export default {
           n = gradeAnswers(keyRow.items, a);
           answersToStore = { variant: keyRow.variant, a };
         } else if (s?.keep_answers && s?.id) {
-          const prev = await db.from("scores").select("id,subject,score,answers,academic_year,school_grade,exam_type,exam_date,area").eq("id", s.id).maybeSingle();
+          const prev = await db.select("scores", "id,subject,score,answers,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "id", s.id]], single: "maybe" });
           if (prev.error || !prev.data?.answers) return json({ error: "기존 답안 기록을 확인하지 못하였습니다." }, 400);
           if (examKeyOfRow(prev.data) !== examKey(subject)) return json({ error: "정답 채점으로 입력한 성적은 시험 종류와 영역을 변경할 수 없습니다. 채점 화면에서 다시 입력하여 주시기 바랍니다." }, 400);
           n = Number(prev.data.score);
@@ -474,21 +474,21 @@ export default {
           return json({ error: `0~${maxScore}점 사이의 원점수(소수점 첫째 자리까지)를 확인하여 주시기 바랍니다.` }, 400);
         }
         if (!absent && !validScore(n, maxScore)) return json({ error: `원점수는 0~${maxScore}점 사이여야 합니다.` }, 400);
-        const siblings = await db.from("scores").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").eq("student_id", s.student_id);
+        const siblings = await db.select("scores", "id,subject,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "student_id", s.student_id]] });
         if (siblings.error) return json({ error: "성적을 저장하지 못하였습니다." }, 500);
         if ((siblings.data ?? []).some((x: any) => String(x.id) !== String(s.id ?? "") && sameSitting(x.subject, subject))) return json({ error: "동일한 학생, 시험, 영역의 성적이 이미 등록되어 있습니다." }, 409);
         // 결시는 원점수 열의 빈 값에 의존하지 않고 별도 구분 열로 저장한다. (원점수는 0으로 둔다.)
         const record: any = { student_id: s.student_id, subject, score: absent ? 0 : n, absent, ...metaColumns(v.meta) };
         if (touchAnswers) record.answers = answersToStore;
-        const r = s.id ? await db.from("scores").update(record).eq("id", s.id).select("id").maybeSingle() : await db.from("scores").insert(record).select("id").single();
+        const r = s.id ? await db.update("scores", record, { where: [["eq", "id", s.id]], single: "maybe", returning: "id" }) : await db.insert("scores", record, { single: "single", returning: "id" });
         if (r.error || !r.data) { console.error("save_score failed", r.error); return json({ error: "성적을 저장하지 못하였습니다." }, 400); }
         await audit("save_score", `성적 ${s.id ? "수정" : "등록"}: ${await studentCodeOf(s.student_id)} / ${subject} / ${absent ? "미응시" : `${n}점`}${answersToStore ? " (정답 채점)" : ""}${s.id ? "" : " / 비공개"}`);
         return json({ score: r.data, computed_score: n });
       }
       case "delete_score": {
         const id = String(body.id ?? ""); if (!id) return json({ error: "성적 ID가 필요합니다." }, 400);
-        const prev = await db.from("scores").select("student_id,subject,score").eq("id", id).maybeSingle();
-        const r = await db.from("scores").delete().eq("id", id).select("id").maybeSingle(); if (r.error || !r.data) return json({ error: "성적을 삭제하지 못하였습니다." }, 400);
+        const prev = await db.select("scores", "student_id,subject,score", { where: [["eq", "id", id]], single: "maybe" });
+        const r = await db.delete("scores", { where: [["eq", "id", id]], single: "maybe", returning: "id" }); if (r.error || !r.data) return json({ error: "성적을 삭제하지 못하였습니다." }, 400);
         await audit("delete_score", prev.data ? `성적 삭제: ${await studentCodeOf(prev.data.student_id)} / ${prev.data.subject} / ${prev.data.score}점` : `성적 삭제: ${id}`);
         return json({ success: true });
       }
@@ -499,7 +499,7 @@ export default {
         if (!subject || subject.length > 160 || !Number.isInteger(grade) || grade < 1 || grade > 8 || !validScore(min_score, maxScore)) return json({ error: `과목, 1~8등급, 0~${maxScore}점 기준 원점수(소수점 첫째 자리까지)를 확인하여 주시기 바랍니다.` }, 400);
         const v = validateWritableSubject(subject, false);
         if (v.error || !v.meta) return json({ error: v.error }, 400);
-        const sameGrade = await db.from("grade_cutoffs").select("id,subject,academic_year,school_grade,exam_type,exam_date,area").eq("grade", grade);
+        const sameGrade = await db.select("grade_cutoffs", "id,subject,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "grade", grade]] });
         if (sameGrade.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const wanted = examKey(subject);
         const found = (sameGrade.data ?? []).find((x: any) => examKeyOfRow(x) === wanted);
@@ -508,8 +508,8 @@ export default {
         const record = { subject, grade, min_score, ...metaColumns(v.meta) };
         const targetId = editId || (found ? String(found.id) : "");
         const r = targetId
-          ? await db.from("grade_cutoffs").update(record).eq("id", targetId).select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").single()
-          : await db.from("grade_cutoffs").insert(record).select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").single();
+          ? await db.update("grade_cutoffs", record, { where: [["eq", "id", targetId]], single: "single", returning: "id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area" })
+          : await db.insert("grade_cutoffs", record, { single: "single", returning: "id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area" });
         if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         await audit("save_cutoff", `등급 기준 ${editId ? "수정" : "등록"}: ${subject} / ${grade}등급 / ${min_score}점`);
         return json({ cutoff: r.data });
@@ -539,7 +539,7 @@ export default {
           if (prev && n >= prev.n) return json({ error: `${g}등급 기준 원점수(${n}점)는 ${prev.g}등급 기준 원점수(${prev.n}점)보다 낮아야 합니다.` }, 400);
           prev = { g, n };
         }
-        const exRes = await fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject,grade,academic_year,school_grade,exam_type,exam_date,area").lte("grade", 8).order("id").range(a, b));
+        const exRes = await fetchAll((a, b) => db.select("grade_cutoffs", "id,subject,grade,academic_year,school_grade,exam_type,exam_date,area", { where: [["lte", "grade", 8]], range: [a, b], order: [["id", "asc"]] }));
         if (exRes.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const key = examKey(subject);
         const existing = new Map<number, any>();
@@ -556,9 +556,9 @@ export default {
           const rec = { subject, grade: g, min_score: n, ...metaColumns(v.meta) };
           if (ex) toUpdate.push({ id: ex.id, ...rec }); else toInsert.push(rec);
         }
-        if (toDelete.length) { const r = await db.from("grade_cutoffs").delete().in("id", toDelete); if (r.error) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400); }
-        if (toUpdate.length) { const r = await db.from("grade_cutoffs").upsert(toUpdate, { onConflict: "id" }); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다." }, 400); }
-        if (toInsert.length) { const r = await db.from("grade_cutoffs").insert(toInsert); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400); }
+        if (toDelete.length) { const r = await db.delete("grade_cutoffs", { where: [["in", "id", toDelete]] }); if (r.error) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400); }
+        if (toUpdate.length) { const r = await db.upsert("grade_cutoffs", toUpdate, { onConflict: "id" }); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다." }, 400); }
+        if (toInsert.length) { const r = await db.insert("grade_cutoffs", toInsert); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400); }
         if (body.extras && typeof body.extras === "object") {
           const cleanEx: Record<string, any> = {};
           for (let g = 1; g <= 8; g++) {
@@ -569,9 +569,9 @@ export default {
             const cum = row.cum !== "" && row.cum != null && Number.isFinite(Number(row.cum)) ? Number(row.cum) : null;
             if (std !== null || pct !== null || cum !== null) cleanEx[String(g)] = { std, pct, cum };
           }
-          await db.from("admin_audit_log").delete().eq("action", "cutoff_extra").eq("admin_code", key);
+          await db.delete("admin_audit_log", { where: [["eq", "action", "cutoff_extra"], ["eq", "admin_code", key]] });
           if (Object.keys(cleanEx).length) {
-            await db.from("admin_audit_log").insert({ admin_code: key, admin_name: "시스템", action: "cutoff_extra", summary: JSON.stringify(cleanEx) });
+            await db.insert("admin_audit_log", { admin_code: key, admin_name: "시스템", action: "cutoff_extra", summary: JSON.stringify(cleanEx) });
           }
         }
         await closeIssues(db, { y: v.meta.year, g: v.meta.grade, t: v.meta.examType, a: v.meta.area, v: "" }, "등급컷");
@@ -580,7 +580,7 @@ export default {
       }
       case "delete_cutoff": {
         const id = String(body.id ?? ""); if (!id) return json({ error: "등급 컷 ID가 필요합니다." }, 400);
-        const existing = await db.from("grade_cutoffs").select("id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area").eq("id", id).maybeSingle(); if (existing.error || !existing.data) return json({ error: "등급 컷을 찾지 못하였습니다." }, 404); if (isEnglish(existing.data.subject)) return json({ error: "영어 영역은 절대평가 과목이므로 관리 대상에 해당하지 않습니다." }, 400); const r = await db.from("grade_cutoffs").delete().eq("id", id).select("id").maybeSingle(); if (r.error || !r.data) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400);
+        const existing = await db.select("grade_cutoffs", "id,subject,grade,min_score,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "id", id]], single: "maybe" }); if (existing.error || !existing.data) return json({ error: "등급 컷을 찾지 못하였습니다." }, 404); if (isEnglish(existing.data.subject)) return json({ error: "영어 영역은 절대평가 과목이므로 관리 대상에 해당하지 않습니다." }, 400); const r = await db.delete("grade_cutoffs", { where: [["eq", "id", id]], single: "maybe", returning: "id" }); if (r.error || !r.data) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400);
         await audit("delete_cutoff", `등급 기준 삭제: ${existing.data.subject} / ${existing.data.grade}등급 / ${existing.data.min_score}점`);
         return json({ success: true });
       }
@@ -612,7 +612,7 @@ export default {
         const maxScore = maxScoreForSubject(m.area);
         if (total > maxScore + 1e-6) return json({ error: `배점의 합계(${Math.round(total * 10) / 10}점)가 ${maxScore}점을 넘을 수 없습니다.` }, 400);
         const rec = { academic_year: m.year, school_grade: m.grade, exam_type: m.examType, area: m.area, variant, items, updated_at: new Date().toISOString() };
-        const up = await db.from("answer_keys").upsert(rec, { onConflict: "academic_year,school_grade,exam_type,area,variant" }).select("id").single();
+        const up = await db.upsert("answer_keys", rec, { onConflict: "academic_year,school_grade,exam_type,area,variant", single: "single", returning: "id" });
         if (up.error) return json({ error: "정답을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         const rg = await regradeScores(db, m, variant, items);
         await audit("save_answer_key", `정답 저장: ${m.year}학년도 ${m.grade}학년 ${m.examType} / ${m.area}${variant ? ` / ${variant}` : ""} / ${items.length}문항, 배점 합계 ${Math.round(total * 10) / 10}점 / 재채점 ${rg.regraded}건(점수 변경 ${rg.changed}건)`);
@@ -664,35 +664,35 @@ export default {
         if (!/^20\d{2}$/.test(y) || !["1", "2", "3"].includes(g) || !has(TYPE_CODES, from) || !has(TYPE_CODES, to) || from === to) return json({ error: "변경할 시험 명칭이 올바르지 않습니다." }, 400);
         const fc = TYPE_CODES[from], tc = TYPE_CODES[to];
         if (examTypeFits(y, g, fc) || !examTypeFits(y, g, tc) || (g !== "3" && !LOWER_GRADE_CODES.includes(tc))) return json({ error: EXAM_NAME_RULE }, 400);
-        const ak = await db.from("answer_keys").select("id,area,variant").eq("academic_year", y).eq("school_grade", g).eq("exam_type", from);
-        const tk = await db.from("answer_keys").select("area,variant").eq("academic_year", y).eq("school_grade", g).eq("exam_type", to);
+        const ak = await db.select("answer_keys", "id,area,variant", { where: [["eq", "academic_year", y], ["eq", "school_grade", g], ["eq", "exam_type", from]] });
+        const tk = await db.select("answer_keys", "area,variant", { where: [["eq", "academic_year", y], ["eq", "school_grade", g], ["eq", "exam_type", to]] });
         if (ak.error || tk.error) return json({ error: "기존 정답을 확인하지 못하였습니다." }, 500);
         const clash = (ak.data ?? []).filter((a: any) => (tk.data ?? []).some((b: any) => b.area === a.area && String(b.variant ?? "") === String(a.variant ?? "")));
         if (clash.length) return json({ error: `변경하려는 명칭(${to})으로 이미 등록된 정답이 있어 합칠 수 없습니다. (${[...new Set(clash.map((c: any) => c.area))].join(", ")})` }, 400);
         const oldPrefix = `${y}학년도 고등학교 ${g}학년 ${from}`, newPrefix = `${y}학년도 고등학교 ${g}학년 ${to}`;
         // 등급 기준은 같은 이름이 이미 있으면 합치지 않는다.
-        const cutRows = await fetchAll((a, b) => db.from("grade_cutoffs").select("id,subject").like("subject", `${oldPrefix} %`).order("id").range(a, b));
+        const cutRows = await fetchAll((a, b) => db.select("grade_cutoffs", "id,subject", { where: [["like", "subject", `${oldPrefix} %`]], range: [a, b], order: [["id", "asc"]] }));
         if (cutRows.error) return json({ error: "등급 기준을 확인하지 못하였습니다." }, 500);
         const cutSubjects = [...new Set((cutRows.data ?? []).map((r: any) => String(r.subject)))].filter(s => s.startsWith(oldPrefix + " "));
         for (const s of cutSubjects) {
-          const ex = await db.from("grade_cutoffs").select("id").eq("subject", newPrefix + s.slice(oldPrefix.length)).limit(1);
+          const ex = await db.select("grade_cutoffs", "id", { where: [["eq", "subject", newPrefix + s.slice(oldPrefix.length)]], limit: 1 });
           if (!ex.error && (ex.data ?? []).length) return json({ error: "변경하려는 명칭으로 이미 등록된 등급 기준이 있어 합칠 수 없습니다." }, 400);
         }
         let keys = 0, scoresN = 0, cuts = 0;
         if ((ak.data ?? []).length) {
-          const u = await db.from("answer_keys").update({ exam_type: to }).eq("academic_year", y).eq("school_grade", g).eq("exam_type", from);
+          const u = await db.update("answer_keys", { exam_type: to }, { where: [["eq", "academic_year", y], ["eq", "school_grade", g], ["eq", "exam_type", from]] });
           if (u.error) return json({ error: "정답의 시험 명칭을 변경하지 못하였습니다." }, 400);
           keys = (ak.data ?? []).length;
         }
         for (const [table, subjects] of [["scores", null], ["grade_cutoffs", cutSubjects]] as [string, string[] | null][]) {
           let list = subjects;
           if (!list) {
-            const rows = await fetchAll((a, b) => db.from(table).select("id,subject").like("subject", `${oldPrefix} %`).order("id").range(a, b));
+            const rows = await fetchAll((a, b) => db.select(table, "id,subject", { where: [["like", "subject", `${oldPrefix} %`]], range: [a, b], order: [["id", "asc"]] }));
             if (rows.error) return json({ error: "성적을 확인하지 못하였습니다." }, 500);
             list = [...new Set((rows.data ?? []).map((r: any) => String(r.subject)))].filter(s => s.startsWith(oldPrefix + " "));
           }
           for (const s of list) {
-            const u = await db.from(table).update({ subject: newPrefix + s.slice(oldPrefix.length) }).eq("subject", s).select("id");
+            const u = await db.update(table, { subject: newPrefix + s.slice(oldPrefix.length) }, { where: [["eq", "subject", s]], returning: "id" });
             if (u.error) return json({ error: `${table === "scores" ? "성적" : "등급 기준"}의 시험 명칭을 변경하지 못하였습니다. 같은 이름의 자료가 이미 있는지 확인하여 주시기 바랍니다.` }, 400);
             if (table === "scores") scoresN += (u.data ?? []).length; else cuts += (u.data ?? []).length;
           }
@@ -708,62 +708,62 @@ export default {
           if (!gp || gp.year !== y || gp.grade !== g || gp.typeCode !== fc) continue;
           const ng = bits[0].replace(`-m${oldM}-t${fc}-`, `-m${newM}-t${tc}-`);
           if (ng === bits[0]) continue;
-          const mv = await db.storage.from(BUCKET).move(f.path, [ng, bits[1], bits[2]].join("/"));
+          const mv = await db.moveFile(f.path, [ng, bits[1], bits[2]].join("/"));
           if (mv.error) failed++; else { moved++; oldPaths.push(String(f.path)); }
         }
-        if (oldPaths.length) { try { await db.from("admin_audit_log").delete().eq("action", "file_checked").in("summary", oldPaths); } catch { /* 무시 */ } }
+        if (oldPaths.length) { try { await db.delete("admin_audit_log", { where: [["eq", "action", "file_checked"], ["in", "summary", oldPaths]] }); } catch { /* 무시 */ } }
         try {
-          const pend = await db.from("admin_audit_log").select("id,summary").eq("action", "pending_issue").limit(500);
+          const pend = await db.select("admin_audit_log", "id,summary", { where: [["eq", "action", "pending_issue"]], limit: 500 });
           const ids = (pend.data ?? []).filter((r: any) => { try { const p = JSON.parse(r.summary); return p.y === y && p.g === g && p.t === from; } catch { return false; } }).map((r: any) => r.id);
-          if (ids.length) await db.from("admin_audit_log").delete().in("id", ids);
+          if (ids.length) await db.delete("admin_audit_log", { where: [["in", "id", ids]] });
         } catch { /* 무시 */ }
         await audit("rename_exam_type", `시험 명칭 변경: ${oldPrefix} → ${to} (파일 ${moved}건, 정답 ${keys}건, 성적 ${scoresN}건, 등급 기준 ${cuts}건${failed ? `, 이동하지 못한 파일 ${failed}건` : ""})`);
         return json({ success: true, files: moved, keys, scores: scoresN, cuts, failed });
       }
       case "file_check_state": {
         const ver = /^p[0-9a-z]{1,8}$/.test(String(body.ver ?? "")) ? String(body.ver) : "p0";
-        const r = await fetchAll((a, b) => db.from("admin_audit_log").select("summary").eq("action", "file_checked").eq("admin_code", ver).order("id").range(a, b));
+        const r = await fetchAll((a, b) => db.select("admin_audit_log", "summary", { where: [["eq", "action", "file_checked"], ["eq", "admin_code", ver]], range: [a, b], order: [["id", "asc"]] }));
         return json({ paths: r.error ? [] : (r.data ?? []).map((x: any) => String(x.summary)) });
       }
       case "mark_files_checked": {
         const ver = /^p[0-9a-z]{1,8}$/.test(String(body.ver ?? "")) ? String(body.ver) : "p0";
         const paths = (Array.isArray(body.paths) ? body.paths : []).map((x: unknown) => String(x ?? "").slice(0, 300)).filter(Boolean).slice(0, 60);
         if (paths.length) {
-          await db.from("admin_audit_log").delete().eq("action", "file_checked").eq("admin_code", ver).in("summary", paths);
-          await db.from("admin_audit_log").insert(paths.map((p: string) => ({ admin_code: ver, admin_name: "시스템", action: "file_checked", summary: p })));
+          await db.delete("admin_audit_log", { where: [["eq", "action", "file_checked"], ["eq", "admin_code", ver], ["in", "summary", paths]] });
+          await db.insert("admin_audit_log", paths.map((p: string) => ({ admin_code: ver, admin_name: "시스템", action: "file_checked", summary: p })));
         }
         return json({ success: true });
       }
       case "answer_review_status": {
         const ver = /^review-[a-z0-9-]{1,16}$/.test(String(body.version ?? "")) ? String(body.version) : "review-1";
-        const f = await db.from("admin_audit_log").select("id").eq("action", "answer_review").eq("admin_code", ver).limit(1);
+        const f = await db.select("admin_audit_log", "id", { where: [["eq", "action", "answer_review"], ["eq", "admin_code", ver]], limit: 1 });
         return json({ done: !f.error && (f.data ?? []).length > 0 });
       }
       case "answer_review_done": {
         const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
         const ver = /^review-[a-z0-9-]{1,16}$/.test(String(body.version ?? "")) ? String(body.version) : "review-1";
         const files = Math.max(0, Math.min(9999, Number(body.files) || 0));
-        await db.from("admin_audit_log").insert({ admin_code: ver, admin_name: (adminDisplay || "관리자"), action: "answer_review", summary: `기존에 등록된 정답 및 해설, 문제지 파일 ${files}건을 ${ver === "review-manual" ? "다시" : "자동으로"} 점검하였습니다. ${clip(body.summary, 300)}` });
+        await db.insert("admin_audit_log", { admin_code: ver, admin_name: (adminDisplay || "관리자"), action: "answer_review", summary: `기존에 등록된 정답 및 해설, 문제지 파일 ${files}건을 ${ver === "review-manual" ? "다시" : "자동으로"} 점검하였습니다. ${clip(body.summary, 300)}` });
         return json({ success: true });
       }
       case "resolve_issue": {
         const id = String(body.id ?? ""), mode = String(body.mode ?? "");
         if (!/^is-[0-9a-f]{12}$/.test(id) || !["apply", "keep"].includes(mode)) return json({ error: "처리 방식이 올바르지 않습니다." }, 400);
-        const row = await db.from("admin_audit_log").select("id,summary").eq("action", "pending_issue").eq("admin_code", id).maybeSingle();
+        const row = await db.select("admin_audit_log", "id,summary", { where: [["eq", "action", "pending_issue"], ["eq", "admin_code", id]], single: "maybe" });
         if (row.error || !row.data) return json({ error: "이미 처리되었거나 찾을 수 없는 항목입니다." }, 404);
         let p: any = null;
         try { p = JSON.parse(row.data.summary); } catch { /* 아래에서 처리 */ }
-        if (!p) { await db.from("admin_audit_log").delete().eq("id", row.data.id); return json({ error: "항목 정보를 읽지 못하여 목록에서 제거하였습니다." }, 400); }
+        if (!p) { await db.delete("admin_audit_log", { where: [["eq", "id", row.data.id]] }); return json({ error: "항목 정보를 읽지 못하여 목록에서 제거하였습니다." }, 400); }
         const label = `${p.y}학년도 ${p.g}학년 ${p.t} / ${p.a}${p.v ? ` / ${p.v}` : ""} / ${p.w}`;
         if (mode === "keep") {
-          await db.from("admin_audit_log").insert({ admin_code: id, admin_name: "시스템", action: "issue_kept", summary: String((p.k === "conflict" ? p.f : p.r) ?? "") });
-          await db.from("admin_audit_log").delete().eq("id", row.data.id);
+          await db.insert("admin_audit_log", { admin_code: id, admin_name: "시스템", action: "issue_kept", summary: String((p.k === "conflict" ? p.f : p.r) ?? "") });
+          await db.delete("admin_audit_log", { where: [["eq", "id", row.data.id]] });
           await audit("resolve_issue", `점검 항목 처리: ${label} / ${p.k === "conflict" ? "기존 값 유지" : "확인 완료로 표시"}`);
           return json({ success: true });
         }
         if (p.k !== "conflict") return json({ error: "파일 값으로 변경할 수 없는 항목입니다." }, 400);
         const m: ExamMeta = { year: p.y, grade: p.g, examType: p.t, date: "", dateEnd: "", area: p.a };
-        const cur = await db.from("answer_keys").select("id,items").eq("academic_year", m.year).eq("school_grade", m.grade).eq("exam_type", m.examType).eq("area", m.area).eq("variant", p.v ?? "").maybeSingle();
+        const cur = await db.select("answer_keys", "id,items", { where: [["eq", "academic_year", m.year], ["eq", "school_grade", m.grade], ["eq", "exam_type", m.examType], ["eq", "area", m.area], ["eq", "variant", p.v ?? ""]], single: "maybe" });
         if (cur.error || !cur.data || !Array.isArray(cur.data.items)) return json({ error: "기존 정답을 찾지 못하였습니다." }, 404);
         const f = String(p.f ?? "").split(",");
         const items = cur.data.items.map((it: any, i: number) => {
@@ -774,18 +774,18 @@ export default {
         });
         const sum = Math.round(items.reduce((a: number, x: any) => a + (Number(x.pts) || 0), 0) * 10) / 10;
         if (sum > maxScoreForSubject(m.area) + 1e-6) return json({ error: `변경 후 배점의 합계(${sum}점)가 만점을 넘어 변경하지 못하였습니다.` }, 400);
-        const up = await db.from("answer_keys").upsert({ academic_year: m.year, school_grade: m.grade, exam_type: m.examType, area: m.area, variant: p.v ?? "", items, updated_at: new Date().toISOString() }, { onConflict: "academic_year,school_grade,exam_type,area,variant" }).select("id").single();
+        const up = await db.upsert("answer_keys", { academic_year: m.year, school_grade: m.grade, exam_type: m.examType, area: m.area, variant: p.v ?? "", items, updated_at: new Date().toISOString() }, { onConflict: "academic_year,school_grade,exam_type,area,variant", single: "single", returning: "id" });
         if (up.error) return json({ error: "정답을 저장하지 못하였습니다." }, 400);
         const complete = items.every((x: any) => Number(x.pts) > 0 && String(x.ans ?? "") !== "");
         const rg = complete ? await regradeScores(db, m, p.v ?? "", items as AnswerItem[]) : { regraded: 0, changed: 0 };
-        await db.from("admin_audit_log").delete().eq("id", row.data.id);
+        await db.delete("admin_audit_log", { where: [["eq", "id", row.data.id]] });
         await audit("resolve_issue", `점검 항목 처리: ${label} / 파일 값으로 변경(다른 문항 ${(p.d ?? []).length}개)${complete ? ` / 재채점 ${rg.regraded}건(점수 변경 ${rg.changed}건)` : ""}`);
         return json({ success: true, regraded: rg.regraded, changed: rg.changed });
       }
       case "delete_answer_key": {
         const id = String(body.id ?? ""); if (!id) return json({ error: "정답 ID가 필요합니다." }, 400);
-        const prev = await db.from("answer_keys").select("academic_year,school_grade,exam_type,area,variant").eq("id", id).maybeSingle();
-        const r = await db.from("answer_keys").delete().eq("id", id).select("id").maybeSingle();
+        const prev = await db.select("answer_keys", "academic_year,school_grade,exam_type,area,variant", { where: [["eq", "id", id]], single: "maybe" });
+        const r = await db.delete("answer_keys", { where: [["eq", "id", id]], single: "maybe", returning: "id" });
         if (r.error || !r.data) return json({ error: "정답을 삭제하지 못하였습니다." }, 400);
         await audit("delete_answer_key", prev.data ? `정답 삭제: ${prev.data.academic_year}학년도 ${prev.data.school_grade}학년 ${prev.data.exam_type} / ${prev.data.area}${prev.data.variant ? ` / ${prev.data.variant}` : ""}` : `정답 삭제: ${id}`);
         return json({ success: true });
@@ -804,7 +804,7 @@ export default {
           when = t.toISOString();
         } else return json({ error: "공개 방식이 올바르지 않습니다." }, 400);
         for (const part of chunk(ids, 200)) {
-          const r = await db.from("scores").update({ published_at: when }).in("id", part);
+          const r = await db.update("scores", { published_at: when }, { where: [["in", "id", part]] });
           if (r.error) return json({ error: "공개 설정을 저장하지 못하였습니다." }, 400);
         }
         const label = mode === "now" ? "즉시 공개" : mode === "hide" ? "비공개 전환" : `예약 공개(${new Date(String(when)).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour12: false })})`;

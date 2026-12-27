@@ -30,7 +30,7 @@ export async function doRecordChanges(db: any, releasesIn: ChangeRelease[]) {
   const releases = mergeReleases(releasesIn);
   const all = releases.flatMap(r => r.changes.map((summary, i) => ({ r, summary: String(summary).slice(0, 500), i, key: `${r.version}#${i + 1}` })));
   if (all.every(x => recordedKeys.has(x.key))) return; // 이 서버에서 이미 확인한 내용이면 조회 없이 끝낸다.
-  const found = await fetchAll((a, b) => db.from("admin_audit_log").select("admin_code").eq("action", "system_update").order("id").range(a, b));
+  const found = await fetchAll((a, b) => db.select("admin_audit_log", "admin_code", { where: [["eq", "action", "system_update"]], range: [a, b], order: [["id", "asc"]] }));
   if (found.error) return;
   const codes = new Set((found.data ?? []).map((x: any) => String(x.admin_code)));
   const rows: any[] = [];
@@ -49,14 +49,14 @@ export async function doRecordChanges(db: any, releasesIn: ChangeRelease[]) {
   });
   let allOk = true;
   for (const part of chunk(rows, 20)) {
-    let ins = await db.from("admin_audit_log").insert(part);
-    if (ins.error) ins = await db.from("admin_audit_log").insert(part.map(({ created_at, ...rest }) => rest));
+    let ins = await db.insert("admin_audit_log", part);
+    if (ins.error) ins = await db.insert("admin_audit_log", part.map(({ created_at, ...rest }) => rest));
     if (ins.error) {
       for (const row of part) {
-        let single = await db.from("admin_audit_log").insert(row);
+        let single = await db.insert("admin_audit_log", row);
         if (single.error) {
           const { created_at, ...rest } = row;
-          single = await db.from("admin_audit_log").insert(rest);
+          single = await db.insert("admin_audit_log", rest);
         }
         if (single.error) allOk = false;
       }
