@@ -1,4 +1,4 @@
-import { parseSubject, TYPE_LABELS, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_LABELS_LEGACY, AREA_CODES, CATEGORY_LABELS, has, BUCKET } from "./exam-meta";
+import { parseSubject, rowMeta, TYPE_LABELS, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_LABELS_LEGACY, AREA_CODES, CATEGORY_LABELS, has, BUCKET } from "./exam-meta";
 import { chunk } from "./audit";
 // ---------------------------------------------------------------------------
 // 시험 자료 파일 처리
@@ -87,6 +87,12 @@ export async function listExamFiles(db: any, accept?: (g: { year: string; grade:
 // 파일 접근 권한 키: 학생이 응시한 시험, 영역의 자료만 열람할 수 있다.
 export const accessKeyOf = (subject: unknown) => {
   const m = parseSubject(subject);
+  if (!m || !has(TYPE_CODES, m.examType) || !has(AREA_CODES, m.area)) return null;
+  return `${m.year}|${m.grade}|${TYPE_CODES[m.examType]}|${AREA_CODES[m.area]}`;
+};
+
+export const accessKeyOfRow = (row: any) => {
+  const m = rowMeta(row);
   if (!m || !has(TYPE_CODES, m.examType) || !has(AREA_CODES, m.area)) return null;
   return `${m.year}|${m.grade}|${TYPE_CODES[m.examType]}|${AREA_CODES[m.area]}`;
 };
