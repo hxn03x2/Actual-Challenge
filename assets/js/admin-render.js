@@ -15,7 +15,7 @@ function genStudentCode(existing){const d="0123456789",a="ABCDEFGHJKLMNPQRSTUVWX
 
 function applyPermissionView(){
   if(window.__adminPerm!=="view")return;
-  if(!$("permNotice"))content.insertAdjacentHTML("afterbegin",'<div class="notice perm-notice" id="permNotice">조회 권한입니다. 자료 확인만 가능합니다.</div>');
+  if(!$("permNotice"))content.insertAdjacentHTML("afterbegin",'<div class="notice perm-notice" id="permNotice">조회 권한으로 로그인하였습니다. 등록, 수정, 삭제 작업은 할 수 없으며, 자료 확인만 가능합니다.</div>');
   content.querySelectorAll("button,input,select,textarea").forEach(el=>{
     if(el.closest(".search")||el.classList.contains("sort-head")||el.hasAttribute("data-goto")||el.hasAttribute("data-page")||el.id==="auditImportant"||el.closest("#auditFilter"))return;
     el.disabled=true;
