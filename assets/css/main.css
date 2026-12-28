@@ -614,7 +614,7 @@ body.pp-on .cutoff-grid .cutoff-item:nth-child(4n+1){border-left:0!important}
 .exam-file-area>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:13px 2px;font-size:13px;font-weight:650}
 .exam-file-area>summary::-webkit-details-marker{display:none}
 .exam-file-area-name::before{content:"▸";display:inline-block;margin-right:8px;color:#777;transition:transform .15s}
-.exam-file-area[open] .exam-file-area-name::before{transform:rotate(90deg)}
+.exam-file-area .exam-file-area-name::before{transform:rotate(90deg)}
 .exam-file-count{font-size:11px;font-weight:500;color:#777}
 .exam-file-list{list-style:none;margin:0;padding:0 0 8px}
 .exam-file-list li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid #edeef0;font-size:12px}
@@ -934,7 +934,7 @@ body.stu-on{background:#f2f3f5}
 .file-year-head h3{font-size:15px;font-weight:700;margin:0;letter-spacing:-.04em}
 .file-year-head h3::before{content:"▸";display:inline-block;margin-right:9px;transition:transform .15s}
 .file-ygroup[open]>summary{border-bottom:1px solid #d8d9db}
-.file-ygroup[open] .file-year-head h3::before{transform:rotate(90deg)}
+.file-ygroup .file-year-head h3::before{transform:rotate(90deg)}
 .file-year-head span{font-size:11px;color:#666;white-space:nowrap}
 .file-year-body{padding:12px;background:#f9fafc}
 .file-year-body .file-category{margin:0 0 10px;background:#fff}
@@ -1730,20 +1730,6 @@ body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{p
 @media(max-width:720px){.admin-wrap{padding:14px 12px 24px}.admin-grid{grid-template-columns:1fr;gap:12px}.admin-main{padding:14px 12px}body.stu-on .result-view{padding:16px 14px!important}.preview-frame{padding:16px 14px!important}}
 
 /* ===== 편의성 개선: 일괄 입력, 점검 항목 이동, 정오표 표시 범위 ===== */
-.admin .bulk-box{border:1px solid #d4d5d7;background:#fff;margin:10px 0;padding:0}
-.admin .bulk-box>summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:700;list-style:none}
-.admin .bulk-box>summary::-webkit-details-marker{display:none}
-.admin .bulk-box>summary::before{content:"+";display:inline-block;width:16px;color:#5f6062;font-weight:400}
-.admin .bulk-box[open]>summary::before{content:"−"}
-.admin .bulk-box .field-note,.admin .bulk-box textarea,.admin .bulk-box .actions,.admin .bulk-box .bulk-sum,.admin .bulk-box .tablewrap{margin-left:14px;margin-right:14px}
-.admin .bulk-box textarea{width:calc(100% - 28px);box-sizing:border-box;border:1px solid #c5c6c8;border-radius:0;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
-.admin .bulk-box .actions{margin-top:8px;margin-bottom:12px}
-.admin .bulk-sum{font-size:12.5px;font-weight:700;padding:8px 0 6px;border-top:1px solid #dddee0}
-.admin .bulk-table td input{width:100%;box-sizing:border-box;border:1px solid #d4d5d7;border-radius:0;padding:5px 7px;font:inherit;font-size:13px}
-.admin .bulk-table tr.bulk-bad{background:#f4f5f7}
-.admin .bulk-err{color:#a3281f;font-size:12px}
-.admin .bulk-warn{color:#5f6062;font-size:12px}
-.admin .bulk-ok{color:#2f6f4a;font-size:12px;font-weight:600}
 .goto-highlight{outline:2px solid #222325!important;outline-offset:2px}
 .sheet-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sheet-sum .sheet-score{font-size:14px;font-weight:700;color:#222325}
@@ -1807,8 +1793,7 @@ body.pp-on .result-view,body.pp-on .preview-frame{padding:0!important}
 .result-meta{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 }
-/* 요약, 여러 파일 올리기, 세션 안내, 공개 예정 안내 */
-.home-table td{text-align:left}.home-table .home-num{font-weight:700;white-space:nowrap}
+/* 여러 파일 올리기, 세션 안내, 공개 예정 안내 */
 .multi-upload{border-top:1px solid #111;border-bottom:1px solid #d4d5d7;padding:14px 0;margin:16px 0}
 .multi-upload h3{font-size:14px;margin:0 0 6px}
 .drop-zone{border:1px dashed #8a8b8d;padding:22px;text-align:center;color:#444;font-size:13px;line-height:2}
@@ -1913,7 +1898,6 @@ body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 .notice-item:first-of-type{border-top:0}
 .notice-item h3{font-size:13.5px;margin:0 0 3px}
 .notice-item p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;color:#222}
-.admin-perm-tag{font-size:11px;font-weight:400;color:#555;border:1px solid #bbb;padding:1px 5px;vertical-align:1px}
 .perm-notice{margin-bottom:12px}
 .tr-year{border-top:1px solid #d8d8d8}
 .tr-year>summary{display:flex;justify-content:space-between;padding:7px 2px;font-size:12.5px;font-weight:700;color:#111;cursor:pointer;list-style:none}
@@ -1949,3 +1933,202 @@ body.stu-on .tr-kpis>div,.preview-frame .tr-kpis>div{background:#fff!important;b
   .issue-code{font-size:24px;font-weight:800;letter-spacing:.14em}
   .issue-foot{margin-top:22px;font-size:12px;text-align:right}
 }
+
+/* 요약 화면 제거, 권한 표시 제거, 추이 화면 정리 (2026-12-28-17) */
+.last-login-wrap{margin:0 0 14px}
+.last-login-table{min-width:0}
+.last-login-table td:first-child{width:150px;font-weight:700;white-space:nowrap}
+.last-login-table td{text-align:left}
+.result-head{flex-wrap:nowrap!important}
+.result-head>div:first-child{flex:1 1 auto;min-width:0;width:auto!important}
+.result-head>.actions{flex:0 0 auto;flex-wrap:nowrap;margin-left:auto;align-self:flex-start;padding-top:2px}
+.result-head>.actions .btn{white-space:nowrap}
+@media(max-width:720px){
+  .result-head{flex-direction:row!important;align-items:flex-start!important}
+  .result-head>.actions{width:auto!important}
+  .result-head>.actions .btn{flex:0 0 auto;padding:8px 9px;font-size:12px}
+}
+.tr-card{grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr)}
+.tr-row{grid-template-columns:80px minmax(0,1fr) auto 44px}
+.tr-row>span:nth-child(2){white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;line-height:1.45}
+.tr-legend{border-top:1px solid #d8d8d8;border-bottom:1px solid #d8d8d8;padding:7px 0;flex-wrap:wrap;row-gap:4px}
+@media(max-width:860px){.tr-card{grid-template-columns:1fr}}
+@media(max-width:480px){.tr-row{grid-template-columns:74px minmax(0,1fr) auto 40px}}
+
+.score-entry{border-top:2px solid #111;border-bottom:1px solid #bbb}
+.score-entry h3{font-size:15px;margin:0 0 6px}
+
+/* ===== 디자인 전면 재검토 (2026-12-28-18) =====
+   공식 문서 양식: 검정·흰색·중성 회색, 얇은 선, 굵기로 위계, 각진 모서리,
+   촘촘한 간격. 배지·카드 중첩·회색 면을 걷어내고 표와 선으로 구획합니다. */
+
+/* --- 기본 밀도와 위계 --- */
+body{font-size:14px;line-height:1.45}
+.admin-wrap{max-width:1180px;padding:18px 22px 36px}
+.admin-head{padding-bottom:12px;margin-bottom:16px;border-bottom:2px solid #111}
+.admin-head h1{font-size:21px}
+.admin-grid{grid-template-columns:168px minmax(0,1fr);gap:24px}
+.admin-main{background:#fff!important;border:0!important;min-height:0;padding:0 0 8px}
+.admin-title{margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #111}
+.admin-main h2{font-size:18px;margin:0}
+.admin-main h3{font-size:14px}
+.formbox{border-top:1px solid #111;border-bottom:1px solid #d4d4d4;padding:12px 0;margin:12px 0}
+.field{margin:0 0 12px}
+.field label{margin-bottom:5px}
+.field input,.field select,.field textarea,.search input{border:1px solid #a3a3a3;min-height:36px;padding:7px 9px;background:#fff}
+.search{margin:10px 0}
+.table th,.table td{padding:6px 8px}
+.table th{background:#f2f2f2;color:#111;border-bottom:1px solid #a3a3a3}
+.table td{border-bottom:1px solid #e0e0e0}
+.score-table th,.score-table td{padding:6px 9px}
+.empty{padding:14px 4px;text-align:left}
+.notice{background:#fff;border-left:3px solid #111;padding:8px 11px;margin:10px 0;color:#222}
+.admin-msg{margin-top:9px}
+.btn{min-height:34px;padding:6px 12px;border:1px solid #111}
+.btn.small{min-height:28px;padding:4px 9px}
+.btn.quiet{border-color:#a3a3a3}
+
+/* --- 왼쪽 메뉴: 상자를 없애고 선으로만 구획 --- */
+.admin .nav{border-top:2px solid #111}
+.admin .nav .nav-section{border:0;background:#fff;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #d4d4d4}
+.admin .nav .nav-group{display:block;padding:6px 10px 3px;font-size:11px;font-weight:700;color:#555;letter-spacing:.04em}
+.admin .nav button[data-view]{padding:7px 10px 7px 18px!important;font-size:13px;color:#333}
+.admin .nav button[data-view].active{background:#fff!important;color:#111!important;font-weight:700;box-shadow:inset 3px 0 0 #111!important}
+.admin .nav .nav-logout{padding:8px 10px;border-top:1px solid #d4d4d4;color:#333}
+
+/* --- 상태 배지 제거: 굵은 글씨와 밑선으로 구분 --- */
+.admin .pub-tag,.admin .ak-card strong span.ak-badge,.abs-tag,.sh-chip,.log-important-tag{
+  display:inline;border:0;background:#fff;padding:0;margin-right:8px;
+  font-size:12px;font-weight:700;color:#111;vertical-align:baseline;white-space:nowrap}
+.admin .pub-tag.on{color:#111;border-bottom:2px solid #111}
+.admin .pub-tag.wait{color:#444;border-bottom:1px dashed #666}
+.admin .pub-tag.off{color:#9c2b21;border-bottom:1px solid #9c2b21}
+.admin .ak-card strong span.ak-badge{color:#444;font-weight:600}
+.admin .ak-card strong span.ak-badge.red{color:#9c2b21;font-weight:700}
+.abs-tag{color:#555;font-weight:600}
+.sh-chip{margin-right:14px}
+.sh-chip.good{color:#2f6f4a}
+.sh-chip.bad{color:#9c2b21}
+.log-important-tag{border-bottom:2px solid #111}
+
+/* --- 체크박스·라디오: 각지게 --- */
+input[type="checkbox"],input[type="radio"]{
+  -webkit-appearance:none;appearance:none;width:16px;height:16px;margin:0;flex:none;
+  border:1.5px solid #333;background:#fff;vertical-align:-3px;cursor:pointer;position:relative}
+input[type="radio"]{border-radius:50%!important}
+input[type="checkbox"]:checked{background:#111;border-color:#111}
+input[type="checkbox"]:checked::after{content:"✓";position:absolute;inset:0;color:#fff;
+  font-size:12px;font-weight:700;line-height:14px;text-align:center}
+input[type="radio"]:checked{background:#111;box-shadow:inset 0 0 0 3px #fff!important}
+input[type="checkbox"]:disabled,input[type="radio"]:disabled{border-color:#bbb;cursor:default}
+input[type="checkbox"]:focus-visible,input[type="radio"]:focus-visible{outline:1px solid #111;outline-offset:2px}
+
+/* --- 비활성 입력칸: 회색 면 대신 문서의 빈칸 --- */
+input:disabled,select:disabled,textarea:disabled{
+  background:#fff!important;color:#999;border-color:#d4d4d4!important;border-style:dashed;cursor:default}
+button:disabled{opacity:.45;cursor:default}
+
+/* --- 카드 중첩 제거: 표와 선으로 구획 --- */
+.admin .pub-bulk{border:0;border-top:2px solid #111;border-bottom:1px solid #d4d4d4;padding:12px 0;margin:0 0 12px}
+.admin .pub-bulk-head{border-bottom:1px solid #d4d4d4;padding-bottom:8px;margin-bottom:10px}
+.admin .pub-group{border:0!important;border-top:1px solid #111!important;padding:10px 0!important;margin:0 0 4px!important;background:#fff!important}
+.admin .pub-arow{border-top:1px solid #e0e0e0!important;padding:8px 0 8px 22px!important;background:#fff!important}
+.admin .score-student-groups{gap:0}
+.admin .score-student-group{border:0;border-top:1px solid #111}
+.admin .score-student-group>summary{padding:9px 2px;background:#fff}
+.admin .ak-group,.admin .cutoff-group,.admin .file-group,.admin .file-ygroup,.file-year{
+  border:0!important;border-top:1px solid #111!important;background:#fff!important;padding:10px 0!important;margin:0 0 6px!important}
+.admin .ak-card{border:0!important;border-top:1px solid #e0e0e0!important;background:#fff!important;padding:9px 0!important}
+.cutoff-exam-group{border:0;border-top:1px solid #111;padding:0 0 6px;margin:12px 0 18px}
+.cutoff-exam-heading{padding:9px 0 8px}
+.stats,.admin .access-summary{border:0;border-top:2px solid #111;border-bottom:1px solid #d4d4d4;margin:0 0 14px;background:#fff}
+.stat,.admin .access-summary>div{padding:10px 14px 10px 0}
+.admin .access-summary>div+div{border-left:1px solid #e0e0e0;padding-left:14px}
+.notice-box{border:0;border-top:2px solid #111;border-bottom:1px solid #d4d4d4;padding:10px 0;margin:0 0 12px}
+.multi-upload{padding:12px 0;margin:12px 0}
+.drop-zone{padding:16px;border-color:#a3a3a3}
+.preview-dialog,.admin .file-edit-dialog{background:#fff;border:1px solid #111;padding:18px}
+.logout-panel{border:1px solid #111;padding:20px}
+.admin #cf .grade-result{background:#fff;border:0;border-top:2px solid #111;border-bottom:1px solid #d4d4d4}
+
+/* --- 반복 버튼: 표 안 동작은 밑줄 글자로 --- */
+.row-actions{gap:10px;align-items:baseline}
+.row-actions .btn,.admin .pub-actions .btn,.admin .pub-at .btn{
+  border:0!important;background:#fff!important;min-height:0;padding:2px 1px;
+  font-size:12.5px;font-weight:600;color:#111;text-decoration:underline;text-underline-offset:3px}
+.row-actions .btn.danger{color:#9c2b21!important}
+.row-actions .btn:hover,.admin .pub-actions .btn:hover{color:#555!important}
+.admin .pub-actions{gap:12px;align-items:baseline}
+
+/* --- 선택 탭·등급 선택: 알약 상자 대신 밑선 --- */
+.tr-grade-pills{background:#fff;border:0;border-bottom:1px solid #d4d4d4;padding:0;gap:14px}
+.tr-grade-pills button{padding:5px 1px;color:#555}
+.tr-grade-pills button[aria-selected="true"]{background:#fff;color:#111;font-weight:700;border-bottom:2px solid #111;box-shadow:none!important}
+.seg{border:0!important;border-bottom:1px solid #d4d4d4!important;height:auto}
+.sheet-legend .lg{border-radius:0!important}
+
+/* --- 추이: 상자 대신 선 구획 --- */
+body.stu-on .tr-card,.preview-frame .tr-card{border:0!important;border-top:2px solid #111!important;border-bottom:1px solid #d4d4d4!important}
+body.stu-on .tr-right,.preview-frame .tr-right{background:#fff!important;border-left:1px solid #e0e0e0!important}
+body.stu-on .tr-kpis>div,.preview-frame .tr-kpis>div{border:0!important;border-bottom:1px solid #e0e0e0!important;padding:7px 10px 7px 0!important}
+.tr-areas button{border-color:#a3a3a3!important;padding:6px 13px!important}
+
+/* --- 로그인·학생 화면 밀도 --- */
+.shell{padding:24px 20px 40px}
+.login-kicker{margin:0 0 16px}
+.login h1{font-size:26px}
+.login-intro{margin:0 0 22px}
+.login .field{margin:0 0 14px}
+.login-foot{margin-top:20px}
+.result-head{padding-bottom:10px!important}
+.result-summary{margin-bottom:18px}
+.summary-item{padding:12px 14px 13px 0}
+.result-section{margin-top:16px!important}
+.result-actions{margin-top:20px;padding-top:12px}
+.exam-picker select{border-color:#a3a3a3}
+.result-tabs button{padding:6px 2px}
+
+@media(max-width:720px){
+  .admin-wrap{padding:12px 12px 26px}
+  .admin-grid{gap:14px}
+  .admin-main{padding:0}
+  .admin .nav{border-top:0;border-bottom:2px solid #111}
+  .admin .nav .nav-section{border-bottom:0;margin:0;padding:0;display:contents}
+  .admin .nav .nav-group{display:none}
+  .admin .nav button[data-view]{padding:8px 10px!important}
+  .admin .pub-arow{padding-left:0!important}
+}
+.ak-badge{display:inline;border:0;background:#fff;padding:0;margin-right:8px;font-size:12px;font-weight:600;color:#444;vertical-align:baseline;white-space:nowrap}
+.ak-badge.red{color:#9c2b21;font-weight:700}
+.admin .ak-list{border-top:1px solid #111}
+
+/* --- 정정 반영: 공개 초록색 유지, 좌우 여백 통일, 버튼 통일 --- */
+.admin .pub-tag.on{color:#2f6f4a;border-bottom:2px solid #2f6f4a}
+.admin-wrap{padding:18px 26px 36px}
+.admin-main{padding:0 18px 8px;border-left:1px solid #e0e0e0!important}
+.admin .formbox,.admin .pub-bulk,.admin .pub-group,.admin .ak-group,.admin .cutoff-group,
+.admin .file-group,.admin .file-ygroup,.admin .score-student-group{box-sizing:border-box}
+.admin .grid2{gap:0 14px}
+.admin .field input,.admin .field select,.admin .field textarea{box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;min-height:36px;
+  padding:0 14px;border:1px solid #111;background:#fff;color:#111;
+  font-size:13px;font-weight:600;line-height:1;white-space:nowrap}
+.btn:hover{background:#f2f2f2}
+.btn.primary{background:#111;color:#fff;font-weight:700}
+.btn.primary:hover{background:#282828}
+.btn.quiet{border-color:#a3a3a3;font-weight:500}
+.btn.danger{border-color:#a3a3a3;color:#9c2b21}
+.btn.small{height:30px;min-height:30px;padding:0 10px;font-size:12px}
+.btn:disabled,.btn.primary:disabled{background:#fff!important;color:#999!important;
+  border:1px dashed #c4c4c4!important;opacity:1;cursor:default}
+.row-actions .btn,.admin .pub-actions .btn,.admin .pub-at .btn{height:auto;min-height:0;padding:2px 1px}
+.lookup-btn{height:44px;min-height:44px}
+@media(max-width:720px){
+  .admin-wrap{padding:12px 14px 26px}
+  .admin-main{padding:0 2px 8px;border-left:0!important}
+  .btn{height:38px;min-height:38px}
+}
+.row-actions .btn,.admin .pub-actions .btn,.admin .pub-at .btn{border:0!important;background:#fff!important}
+.admin .formbox{border-top:1px solid #d4d4d4}
+.admin .pub-at{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.admin .pub-ghead,.admin .pub-arow{min-width:0}

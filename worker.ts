@@ -246,7 +246,7 @@ export default {
     // 권한별 쓰기 제한은 화면이 아니라 서버에서 강제한다. 옛 토큰에 권한 정보가 없으면 기존 전체 권한으로 본다.
     const permission = ["view", "input", "full"].includes(String(claims.perm ?? "")) ? String(claims.perm) : "full";
     const READ_ACTIONS = new Set(["dashboard", "pending_summary", "access_log", "audit_log", "list_exam_files", "get_exam_file_url", "file_check_state", "answer_review_status", "list_notices", "record_changes", "admin_logout"]);
-    const INPUT_ACTIONS = new Set(["save_student", "save_score", "save_cutoff", "save_cutoffs", "save_answer_key", "save_national", "create_exam_upload", "confirm_exam_upload", "update_exam_file", "rename_exam_file", "bulk_result_log", "auto_answer_key", "auto_points", "log_auto_failure", "mark_files_checked", "answer_review_done"]);
+    const INPUT_ACTIONS = new Set(["save_student", "save_score", "save_cutoff", "save_cutoffs", "save_answer_key", "save_national", "create_exam_upload", "confirm_exam_upload", "update_exam_file", "rename_exam_file", "auto_answer_key", "auto_points", "log_auto_failure", "mark_files_checked", "answer_review_done"]);
     if (permission === "view" && !READ_ACTIONS.has(action)) return json({ error: "조회 권한으로는 등록, 수정, 삭제 작업을 할 수 없습니다. 전체 권한 또는 입력 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
     if (permission === "input" && !READ_ACTIONS.has(action) && !INPUT_ACTIONS.has(action)) return json({ error: "입력 권한으로는 삭제, 공개 설정, 공지 관리 작업을 할 수 없습니다. 전체 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
     const adminDisplay = String(claims.name ?? "");
@@ -396,12 +396,6 @@ export default {
         const r = await db.delete("national_stats", { where: [["eq", "academic_year", Number(m.year)], ["eq", "school_grade", Number(m.grade)], ["eq", "exam_type", m.examType], ["eq", "area", m.area]] });
         if (r.error) return json({ error: "전국 통계를 삭제하지 못하였습니다." }, 500);
         await audit("save_national", `${displayLabel({ ...m, date: "", dateEnd: "" })}의 전국 통계를 삭제하였습니다.`);
-        return json({ success: true });
-      }
-      case "bulk_result_log": {
-        const summary = String(body.summary ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
-        if (!summary) return json({ error: "일괄 등록 결과 내용이 필요합니다." }, 400);
-        await audit("bulk_result", summary);
         return json({ success: true });
       }
       case "record_changes": {
