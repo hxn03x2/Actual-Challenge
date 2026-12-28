@@ -2359,3 +2359,12 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .admin-name-label{font-size:11px;letter-spacing:.08em;color:#666}
 
 .result-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+
+/* 후속 수정 (2026-12-28-50): 관리자 이름 표시를 고급스럽고 깔끔하게 재구성 */
+.admin-name-tag{display:flex!important;flex-direction:column;align-items:flex-end;gap:3px;border-left:0!important;padding:1px 0 7px!important;border-bottom:1px solid #111;text-align:right}
+.admin-name-label{font-size:10px;font-weight:600;letter-spacing:.28em;color:#777;line-height:1}
+.admin-name-line{display:flex;align-items:baseline;gap:.14em;font-size:15px;line-height:1.15;color:#111}
+.admin-name-line strong{font-weight:700;letter-spacing:.06em;margin-right:0!important}
+.admin-name-honorific{font-size:13px;font-weight:400;color:#444}
+@media(max-width:640px){.admin-name-tag{align-items:flex-start;text-align:left}.admin-name-line{font-size:14px}}
