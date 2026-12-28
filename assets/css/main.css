@@ -1884,7 +1884,7 @@ body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 
 .admin-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;}
 .admin-name-tag{font-size:13px;font-weight:400;color:#111;white-space:nowrap;padding-bottom:4px;}
-.admin-name-tag strong{font-weight:700;}
+.admin-name-tag strong{font-weight:700;margin-right:.12em;}
 
 /* 규모 대응: 목록 나누어 보기, 공지, 코드 발급 안내문, 추이 문서 양식 (2026-12-28-16) */
 .pager{display:flex;align-items:center;gap:12px;justify-content:flex-end;padding:10px 0 2px;font-size:13px;color:#333}
