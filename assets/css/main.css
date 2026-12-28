@@ -2796,3 +2796,7 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .tr-admin .tr-row{padding:9px 4px!important}
 .tr-admin .tr-note{margin-top:16px!important;padding-top:12px!important}
 @media(max-width:760px){.tr-admin .tr-card{padding:14px!important;column-gap:0!important}.tr-admin .tr-left{padding:4px 2px 10px!important}.tr-admin .tr-right{margin:10px 0 0!important;padding:14px 2px 6px!important;border-left:0!important;border-top:1px solid #dedfe1!important}.tr-admin .tr-summary>div{padding:13px 10px 12px!important}.tr-admin .tr-summary>div:first-child{padding-left:12px!important}}
+
+/* 2026-12-28-89 statistics grade underline and detail bottom line */
+.tr-admin .tr-grades button{padding-bottom:1px!important}
+.tr-admin .tr-detail>div:nth-child(3),.tr-admin .tr-detail>div:nth-child(4){padding-bottom:6px!important}
