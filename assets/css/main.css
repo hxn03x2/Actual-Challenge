@@ -2139,3 +2139,19 @@ body .preview-frame .section-head,body .result-view .section-head{border-bottom:
 
 body .preview-frame .result-meta>div,body .result-view .result-meta>div{border-bottom:0!important}
 body .preview-frame .result-meta>div:nth-child(-n+3),body .result-view .result-meta>div:nth-child(-n+3){border-bottom:1px solid #b8b9bb!important}
+
+/* 후속 수정 (2026-12-28-31): 인쇄 방향, 안내문 자간, 성적표 양식, 버튼 배치 */
+.result-head .eyebrow{letter-spacing:0!important;font-size:11px!important;color:#444!important}
+.exam-picker{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.exam-picker label{flex:none;font-size:12.5px;font-weight:650}
+.exam-picker select{flex:1 1 auto;min-width:0;min-height:42px;border:1px solid #bcbdbf;border-radius:0;background:#fff;padding:9px 11px}
+body .preview-frame .result-meta>div:nth-child(3),body .result-view .result-meta>div:nth-child(3){grid-row:span 2;align-items:flex-start}
+#fileForm .actions{justify-content:flex-end;margin-top:2px}
+#fileForm{padding-bottom:14px}
+@media print{
+  @page{size:auto;margin:10mm}
+  .exam-picker{display:none!important}
+}
+@media print and (orientation:portrait){
+  body{display:none!important}
+}
