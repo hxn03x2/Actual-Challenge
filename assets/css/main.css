@@ -2155,3 +2155,38 @@ body .preview-frame .result-meta>div:nth-child(3),body .result-view .result-meta
 @media print and (orientation:portrait){
   body{display:none!important}
 }
+
+/* 후속 수정 (2026-12-28-32): 같은 화면 인쇄, 성적표 양식, 버튼 배치 */
+#printSheet{display:none}
+body.printing #printSheet{display:block}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body.printing>*:not(#printSheet){display:none!important}
+  body.printing #printSheet{display:block!important}
+  #printSheet .exam-picker,#printSheet .result-tabs,#printSheet .sheet-controls,#printSheet .shcol,#printSheet .result-actions,#printSheet .pending-notice,#printSheet .preview-label{display:none!important}
+}
+@media print and (orientation:portrait){
+  body.printing #printSheet{display:none!important}
+  body>*{display:none!important}
+}
+.issue-page{border:1px solid #111;padding:9mm 12mm;height:158mm;max-height:158mm;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;page-break-after:always;background:#fff;color:#111;word-break:keep-all}
+.issue-page:last-child{page-break-after:auto}
+.issue-kicker{font-size:11px;letter-spacing:0;margin:0 0 8px;color:#444;font-weight:600}
+.issue-head{border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:16px}
+.issue-head h2{font-size:20px;white-space:nowrap;margin:0;font-weight:700}
+.issue-intro{font-size:13px;line-height:1.8;margin:0 0 18px}
+.issue-table{width:72%;margin:0 auto;border-collapse:collapse;border-top:1.5px solid #000;border-bottom:1.5px solid #000}
+.issue-table th,.issue-table td{border-bottom:1px solid #c9cacc;padding:11px 12px;text-align:center;vertical-align:middle;font-size:13px}
+.issue-table th{width:104px;background:#f4f4f5;font-weight:700;white-space:nowrap}
+.issue-name{width:30%;font-size:14px;font-weight:600}
+.issue-code{font-size:15px;font-weight:700;letter-spacing:.02em}
+.issue-sub{font-size:14px;margin:18px 0 7px;padding-bottom:6px;border-bottom:1px solid #999}
+.issue-steps{font-size:13px;line-height:1.9;margin:0;padding-left:20px}
+.issue-note{font-size:12.5px;line-height:1.7;margin:14px 0 0;padding-top:12px;border-top:1px solid #c9cacc;color:#333}
+.issue-foot{margin-top:auto;padding-top:18px;font-size:13px;font-weight:700;color:#222325;text-align:right}
+body .preview-frame{border:1px solid #111!important;background:#fff!important;padding:22px 26px!important;margin-top:14px!important}
+body .preview-frame .result-head{border-bottom:2px solid #000!important;padding-bottom:12px!important;margin-bottom:4px!important}
+body .preview-frame .result-head h1{font-size:22px!important;margin:2px 0 0!important}
+#akForm .actions{justify-content:flex-end!important;margin-top:2px!important}
+#akForm{padding-bottom:14px!important}
+.score-entry .score-entry-actions{margin-top:2px!important}
