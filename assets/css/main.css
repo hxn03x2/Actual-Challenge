@@ -2327,3 +2327,23 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   #printSheet .issue-sub{padding-bottom:12px!important}
   #printSheet .issue-steps{margin-top:10px!important}
 }
+
+/* 후속 수정 (2026-12-28-48): 안내문 조회 방법 배치, 성적표 인쇄 겹침 수정 */
+@media print{
+  /* 성명·개인식별코드 표와 조회 방법을 떨어뜨리고, 조회 방법은 아래쪽에 배치합니다. */
+  #printSheet .issue-sub{margin-top:38px!important}
+  /* 번호의 시작 지점을 조회 방법 제목의 시작 지점과 맞추고 간격을 조금 더 띄웁니다. */
+  #printSheet .issue-steps{margin:16px 0 0!important;padding-left:0!important;list-style-position:inside!important}
+  #printSheet .issue-steps li{margin:0 0 10px!important;padding-left:0!important;line-height:1.55!important}
+  /* 인쇄 영역에 남아 있던 줄 높이 0 규칙이 글자를 겹치게 하였으므로 정상 줄 높이로 되돌립니다. */
+  body.printing>#printSheet{font-size:14px!important;line-height:1.5!important}
+  #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{line-height:1.5!important}
+  #printSheet .result-meta span,#printSheet .result-meta strong{display:block!important;line-height:1.45!important;height:auto!important}
+  #printSheet .score-table td,#printSheet .score-table th{line-height:1.45!important;height:auto!important;vertical-align:middle!important}
+  #printSheet .cutoff-item,#printSheet .cutoff-item *{line-height:1.5!important;height:auto!important}
+  #printSheet h1,#printSheet h2,#printSheet h3{line-height:1.35!important;height:auto!important}
+  /* 출력에서 제외하기로 한 구역은 인쇄용 화면에서도 확실히 제외합니다. */
+  body.printing #printSheet .pa-section,body.printing #printSheet .pa-wrap,body.printing #printSheet .exam-files,body.printing #printSheet .exam-files-head{display:none!important}
+}
+/* 영역별 성적 분석은 위 내용과 중복되어 화면과 인쇄 모두에서 없앱니다. */
+.pa-section,.pa-wrap{display:none!important}
