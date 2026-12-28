@@ -2807,3 +2807,9 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .tr-admin .tr-grades button{line-height:1.1!important;padding-top:2px!important;padding-bottom:0!important;margin-bottom:-1px!important}
 .tr-admin .tr-detail>div:nth-child(3),.tr-admin .tr-detail>div:nth-child(4){padding-bottom:0!important}
 .tr-admin .tr-right .tr-side-head{padding-top:3px!important;margin-top:0!important}
+
+/* 2026-12-28-91 statistics grade tab spacing and record heading spacing */
+.tr-admin .tr-grades button{line-height:1.35!important;padding-top:9px!important;padding-bottom:8px!important;margin-bottom:-1px!important}
+.tr-admin .tr-detail>div:nth-child(3),.tr-admin .tr-detail>div:nth-child(4){padding-bottom:8px!important}
+.tr-admin .tr-right .tr-side-head{padding-top:10px!important;padding-bottom:8px!important;margin-top:6px!important}
+.tr-admin .tr-right .tr-side-head:first-child{margin-top:0!important}
