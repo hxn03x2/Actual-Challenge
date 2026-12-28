@@ -2291,3 +2291,11 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   /* iPad 인쇄 여백과 머리글·바닥글을 감안하여 양식 높이를 인쇄 가능 높이보다 충분히 낮게 둡니다. */
   #printSheet .issue-page{height:156mm!important;max-height:156mm!important;margin:0!important;page-break-inside:avoid!important;break-inside:avoid!important;page-break-after:avoid!important;break-after:avoid!important}
 }
+
+/* 후속 수정 (2026-12-28-44): 가로 인쇄 빈 종이 제거, 세로 유지 */
+@media print and (orientation:landscape){
+  html,body{height:auto!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important}
+  body.printing>#printSheet{display:block!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;font-size:0!important;line-height:0!important;page-break-after:avoid!important;break-after:avoid!important}
+  #printSheet .issue-page{height:138mm!important;max-height:138mm!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important;page-break-inside:avoid!important;break-inside:avoid!important}
+  #printSheet .issue-page:last-child{page-break-after:avoid!important;break-after:avoid!important}
+}
