@@ -2481,3 +2481,42 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .login-enter{animation:loginEnter .34s cubic-bezier(.2,.8,.25,1) both}
 @media(prefers-reduced-motion:reduce){.login-enter{animation:none}}
 @media print{.login-enter{animation:none!important}}
+
+/* 후속 수정 (2026-12-28-71): 휴대폰 화면 조회 점검 */
+@media screen and (max-width:720px){
+  html,body{overflow-x:clip}
+  .shell{padding:18px 12px 36px!important}
+  .login{width:100%!important;max-width:430px!important;padding:22px 16px!important}
+  .login h1{white-space:normal!important;word-break:keep-all;line-height:1.3!important}
+  .login h1 .h1-sub{display:block!important;white-space:normal!important;margin:0 0 2px!important}
+  .login-kicker{letter-spacing:.1em!important;word-break:keep-all}
+  .login input,.exam-picker select{font-size:16px!important;min-height:48px!important}
+  body.stu-on .result-view,.preview-frame{padding:14px 10px!important;max-width:100%!important}
+  .result-head{flex-direction:column!important;gap:10px!important}
+  .result-head>div:first-child{min-width:0;max-width:100%}
+  .result-head h1{word-break:keep-all;line-height:1.3!important}
+  .result-head .result-tabs{gap:20px!important}
+  .result-head>.actions{width:100%!important;justify-content:flex-end!important;padding-bottom:10px!important}
+  .result-head>.actions .btn{min-height:44px!important;flex:0 1 auto!important}
+  .exam-picker{flex-direction:column!important;align-items:stretch!important;gap:7px!important}
+  .exam-picker select{width:100%!important;min-width:0!important;max-width:100%!important;text-overflow:ellipsis}
+  .result-meta>div{padding:12px 10px!important;min-width:0!important}
+  .result-meta strong{overflow-wrap:anywhere}
+  .result-view .tablewrap,.preview-frame .tablewrap{overflow-x:visible!important;max-width:100%!important}
+  .result-view .table,.preview-frame .table{min-width:0!important;width:100%!important}
+  .result-view .score-table th,.result-view .score-table td,.preview-frame .score-table th,.preview-frame .score-table td{padding:9px 4px!important;font-size:12px!important;white-space:normal!important;word-break:keep-all}
+  .result-view .score-table th:first-child,.result-view .score-table td:first-child,.preview-frame .score-table th:first-child,.preview-frame .score-table td:first-child{padding-left:6px!important}
+  .sheet-panel{padding:14px 6px 12px!important}
+  .sheet-top,.sheet-legend{flex-wrap:wrap!important;row-gap:6px}
+  .sheet-grid{gap:0 8px!important}
+  .cutoff-grid.cols-3,.cutoff-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .cutoff-grid .cutoff-item{padding:13px 11px!important;min-width:0!important}
+  .exam-file-list li{grid-template-columns:minmax(0,1fr) auto!important;gap:3px 10px!important}
+  .exam-file-cat{grid-column:1/-1}
+  .exam-file-list .btn{min-height:40px}
+  .tr-areas,.tr-metric{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  .tr-areas button,.tr-metric button{flex:0 0 auto;min-height:40px}
+  .tr-bar{flex-wrap:wrap!important;gap:8px}
+  .tr-chart svg{max-width:100%;height:auto}
+  .confirm-box{padding:22px 18px 18px!important}
+}
