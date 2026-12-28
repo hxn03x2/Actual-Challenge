@@ -1746,9 +1746,6 @@ select{background-image:linear-gradient(45deg,transparent 49%,#555 50%),linear-g
 /* 그림자와 장식 배경을 걷어냅니다. */
 *{box-shadow:none!important}
 .skel{background:#e9eaec!important;animation:none!important}
-.sheet-legend .lg{border:1px solid #b8b9bb}
-.sheet-legend .lg.pick{outline:1px solid #2f6f4a;outline-offset:1px}
-.sh-b.pick{outline:1.5px solid #2f6f4a;outline-offset:1px}
 .field input:focus,.field select:focus,.field textarea:focus,.search input:focus{border-color:#111!important;outline:1px solid #111;outline-offset:-1px}
 /* 성적표: 카드가 아니라 문서로 구성합니다. */
 body.stu-on{background:#fff!important}
@@ -1774,7 +1771,6 @@ body.stu-on .result-view,.preview-frame{border:0!important;background:#fff!impor
 body.stu-on .cutoff-grid,.preview-frame .cutoff-grid{gap:0!important;border:1px solid #b8b9bb!important;border-right:0!important;border-bottom:0!important}
 body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{background:#fff!important;border:0!important;border-right:1px solid #b8b9bb!important;border-bottom:1px solid #b8b9bb!important;padding:8px 12px!important}
 .cutoff-title{border-bottom:1px solid #111!important;padding-bottom:5px!important;margin-bottom:4px!important}
-.sheet-panel,.sheet-row .sheet-panel{background:#fff!important;border:0!important;padding:10px 12px!important}
 .pa-list{border:1px solid #b8b9bb;border-bottom:0}
 .pa-row{border-bottom:1px solid #d4d5d7;padding:8px 12px}
 .pa-track{background:#e9eaec!important}
@@ -2077,8 +2073,6 @@ body.stu-on .result-view,.preview-frame{padding:8px 4px 24px!important}
 }
 
 /* 후속 수정 (2026-12-28-27) */
-.sh-row.right{background:#e9f4ec}
-.sh-row.x{background:#f9ecea}
 .student-name-value{border-bottom:1px solid #d8d9db;padding-bottom:1px}
 @media print{
   @page{size:A4 landscape;margin:12mm}
@@ -2088,3 +2082,5 @@ body.stu-on .result-view,.preview-frame{padding:8px 4px 24px!important}
   .issue-table td.issue-code{text-align:center}
   .issue-foot{letter-spacing:0;font-weight:700;color:#222325}
 }
+
+/* 후속 수정 (2026-12-28-28): 정오표는 요청 당시 형태로 복원하였습니다. */
