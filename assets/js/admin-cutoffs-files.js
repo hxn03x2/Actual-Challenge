@@ -68,7 +68,7 @@ function initMultiUpload(list,markOpen){
     const m=it.meta;
     if(!m.academicYear||!m.schoolGrade||!m.examType||!m.areaCode||!m.category){it.state="분류를 모두 선택하여 주시기 바랍니다.";fail++;continue}
     if(!/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(it.file.name)){it.state="올릴 수 없는 파일 형식입니다.";fail++;continue}
-    try{it.state="올리는 중입니다.";paint();
+    try{it.state="업로드 중";paint();
      const ticket=await call("create_exam_upload",{fileName:it.file.name,fileSize:it.file.size,...m});
      const res=await fetch(ticket.signedUrl,{method:"PUT",body:it.file});
      if(!res.ok)throw Error("파일 업로드에 실패했습니다. (오류 코드 "+res.status+")");
