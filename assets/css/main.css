@@ -971,8 +971,8 @@ body.stu-on{background:#f2f3f5}
 .sheet-legend .lg.pick{box-shadow:0 0 0 2px #fff,0 0 0 3px #2f6f4a}
 .sheet-legend .lg.bad{background:#c24a42}
 .sheet-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
-.sh-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-bottom:1px solid #edeef0}
-.sh-row.x{background:#f4f5f7}
+.sh-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-bottom:1px solid #edeef0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sh-row.x{background:#f9ecea}
 .sh-n{flex:none;width:20px;text-align:right;font-size:11px;font-weight:700;color:#5f6062;font-variant-numeric:tabular-nums}
 .sh-row.x .sh-n{color:#b8423a}
 .sh-bs{display:flex;gap:6px}
@@ -1003,7 +1003,7 @@ tr.sheet-on>td{background:#f8f9fb}
 tr.sheet-row>td{padding:0!important;border-top:0}
 .sheet-row .sheet-panel{margin:0;border:0;border-top:1px solid #dddee0;background:#fafbfd;padding:16px 16px 14px}
 @media(max-width:480px){.sheet-open{font-size:12px;gap:6px}.sheet-row .sheet-panel{padding:14px 10px 12px}}
-@media print{.shcol,tr.sheet-row{display:none!important}}
+@media print{.shcol{display:none!important}.sheet-controls{display:none!important}.sh-row.right{background:#e9f4ec!important}.sh-row.x{background:#f9ecea!important}}
 /* 성적표 / 성적 추이 탭 */
 .result-tabs{display:flex;gap:26px;margin:0 0 20px;border-bottom:1px solid #d4d5d7}
 .result-tabs button{margin:0 0 -1px;padding:12px 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:#868789;font:inherit;font-size:14px;font-weight:450;cursor:pointer;transition:color .15s,border-color .15s}
@@ -1762,13 +1762,6 @@ body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{p
 .admin .bulk-ok{color:#2f6f4a;font-size:12px;font-weight:600}
 .goto-highlight{outline:2px solid #222325!important;outline-offset:2px}
 .sheet-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.sheet-filter{display:inline-flex;border:1px solid #cfd0d2}
-.sheet-filter button{min-height:32px;padding:0 12px;border:0;border-left:1px solid #cfd0d2;border-radius:0;background:#fff;color:#5f6062;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.sheet-filter button:first-child{border-left:0}
-.sheet-filter button[aria-pressed="true"]{background:#222325;color:#fff}
 .sheet-sum .sheet-score{font-size:14px;font-weight:700;color:#222325}
-.sh-row.right{background:#f2f6f3}
+.sh-row.right{background:#e9f4ec}
 .sh-row.right .sh-n{color:#2f6f4a;font-weight:700}
-.sh-row.sh-hidden{display:none}
-.sheet-filter-empty{margin:10px 0 0;font-size:12.5px;color:#5f6062}
-@media print{.sheet-controls{display:none!important}.sh-row.sh-hidden{display:flex!important}.sheet-filter-empty{display:none!important}}
