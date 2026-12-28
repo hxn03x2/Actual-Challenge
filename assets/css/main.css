@@ -2132,3 +2132,156 @@ body.stu-on .tr-kpis>div,.preview-frame .tr-kpis>div{border:0!important;border-b
 .admin .formbox{border-top:1px solid #d4d4d4}
 .admin .pub-at{min-width:0;flex-wrap:wrap;justify-content:flex-end}
 .admin .pub-ghead,.admin .pub-arow{min-width:0}
+
+/* ===== 디자인 재작업 (2026-12-28-19) =====
+   하나의 기준: 흰 바탕, 검정 글자, 중성 회색 선(강한 선 #111, 보통 선 #d9d9d9),
+   본문 14px, 표 13px, 보조 12px, 제목 17px. 상자와 그림자 없이 글자와 선으로만 구획합니다. */
+body,.admin{background:#fff}
+.admin-wrap{max-width:1180px;padding:20px 24px 40px}
+.admin-head{border-bottom:1px solid #111;padding-bottom:12px;margin-bottom:18px}
+.admin-head h1{font-size:20px;font-weight:700}
+.admin-grid{grid-template-columns:164px minmax(0,1fr);gap:32px}
+.card{background:transparent!important;border:0!important;box-shadow:none!important}
+.admin-main{padding:0;border-left:0!important}
+.admin-title{margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #111}
+.admin-main h2{font-size:17px;font-weight:700}
+.admin-main h3{font-size:14px;font-weight:700}
+.muted{font-size:12px;color:#666;line-height:1.55}
+
+/* 왼쪽 메뉴: 박스 없이 글자와 얇은 선만 */
+.admin .nav{border-top:0;background:transparent}
+.admin .nav .nav-section{background:transparent;border:0;border-bottom:1px solid #e5e5e5;margin:0;padding:8px 0}
+.admin .nav .nav-section:first-child{padding-top:0}
+.admin .nav .nav-group{display:block;padding:0 0 4px;font-size:11px;font-weight:700;color:#888;letter-spacing:.05em}
+.admin .nav button[data-view]{display:block;width:100%;text-align:left;background:transparent!important;border:0;
+  padding:5px 0 5px 10px!important;font-size:13px;font-weight:500;color:#444;text-decoration:none!important;text-shadow:none!important}
+.admin .nav button[data-view]:hover{color:#111;text-decoration:none!important}
+.admin .nav button[data-view].active{color:#111!important;font-weight:700;box-shadow:inset 2px 0 0 #111!important}
+.admin .nav .nav-status{padding:8px 0 0;font-size:12px;color:#666}
+.admin .nav .nav-logout{display:block;width:100%;text-align:left;background:transparent;border:0;
+  padding:10px 0 0 10px;font-size:13px;font-weight:500;color:#444}
+.admin .nav .nav-logout:hover{color:#111}
+
+/* 버튼: 전부 같은 형태의 각진 칸, 밑줄 글자 형태 없음 */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:34px;min-height:34px;padding:0 13px;
+  border:1px solid #111;background:#fff;color:#111;font-size:13px;font-weight:600;line-height:1;
+  text-decoration:none!important;white-space:nowrap;box-shadow:none!important}
+.btn:hover{background:#f2f2f2}
+.btn.primary{background:#111;color:#fff;font-weight:700}
+.btn.primary:hover{background:#2b2b2b}
+.btn.quiet{border-color:#a8a8a8;font-weight:500}
+.btn.danger{border-color:#a8a8a8;color:#9c2b21}
+.btn.small{height:28px;min-height:28px;padding:0 9px;font-size:12px}
+.btn:disabled,.btn.primary:disabled{background:#fff!important;color:#a8a8a8!important;
+  border:1px dashed #c9c9c9!important;opacity:1;cursor:default}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row-actions .btn,.admin .pub-actions .btn,.admin .pub-at .btn{
+  height:28px;min-height:28px;padding:0 9px;border:1px solid #a8a8a8!important;background:#fff!important;
+  font-size:12px;font-weight:500;color:#111;text-decoration:none!important}
+.row-actions .btn:hover,.admin .pub-actions .btn:hover{background:#f2f2f2!important;color:#111!important}
+.row-actions .btn.danger{color:#9c2b21!important}
+#studentLogout{height:34px;padding:0 13px;border:1px solid #a8a8a8;background:#fff;color:#111;
+  font-size:13px;font-weight:500;text-decoration:none!important}
+.lookup-btn{height:42px;min-height:42px}
+
+/* 입력칸과 표 */
+.field{margin:0 0 12px}
+.field label{font-size:12px;font-weight:600;color:#333;margin-bottom:5px}
+.field input,.field select,.field textarea,.search input{
+  border:1px solid #a8a8a8;background:#fff;min-height:34px;padding:7px 9px;font-size:13px;box-shadow:none!important}
+.field input:focus,.field select:focus,.field textarea:focus,.search input:focus{
+  border-color:#111;outline:1px solid #111;outline-offset:-1px;box-shadow:none!important}
+.search{margin:10px 0;gap:6px}
+.tablewrap{border-top:1px solid #111;overflow:auto}
+.table{border-collapse:collapse;width:100%;font-size:13px}
+.table th{padding:7px 8px;background:#fff;color:#333;font-size:12px;font-weight:700;
+  text-align:left;border-bottom:1px solid #111;white-space:nowrap}
+.table td{padding:7px 8px;color:#222;border-bottom:1px solid #e5e5e5;vertical-align:middle}
+.score-table th,.score-table td{padding:7px 9px}
+.empty{padding:16px 0;text-align:left;font-size:13px;color:#666}
+.notice{background:#fff;border-left:2px solid #111;padding:8px 11px;margin:10px 0;font-size:12.5px;color:#222}
+.formbox{border-top:1px solid #111;border-bottom:1px solid #d9d9d9;padding:12px 0;margin:12px 0}
+.stats,.admin .access-summary{border:0;border-top:1px solid #111;border-bottom:1px solid #d9d9d9;background:#fff;margin:0 0 14px}
+.stat,.admin .access-summary>div{padding:10px 14px 10px 0}
+.admin .pub-group,.admin .ak-group,.admin .cutoff-group,.admin .file-group,.admin .file-ygroup,
+.admin .score-student-group,.cutoff-exam-group{
+  border:0!important;border-top:1px solid #111!important;background:#fff!important;padding:10px 0!important;margin:0 0 6px!important}
+.admin .pub-arow,.admin .ak-card{border:0!important;border-top:1px solid #e5e5e5!important;background:#fff!important;padding:8px 0!important}
+.admin .pub-arow{padding-left:20px!important}
+.admin .score-student-group>summary{padding:8px 0;background:#fff}
+details>summary{cursor:pointer}
+
+/* 점검 항목: 표의 한 줄로 */
+.todo-actions{align-items:center;gap:10px;margin:0 0 12px}
+.todo-progress{font-size:12.5px;color:#555}
+.todo-note{font-size:12.5px;color:#444;line-height:1.6;margin:0 0 10px}
+.todo-table{min-width:720px}
+.todo-table td{white-space:normal;vertical-align:top;padding-top:8px;padding-bottom:8px}
+.todo-kind{font-size:12.5px;font-weight:600;color:#444;white-space:nowrap}
+.todo-kind.red{color:#9c2b21;font-weight:700}
+.todo-kind-cell{width:104px}
+.todo-title{font-weight:600;color:#111;min-width:220px}
+.todo-detail{color:#444;line-height:1.55}
+.todo-table .row-actions{flex-wrap:nowrap}
+.last-login-wrap{margin:0 0 12px}
+.last-login-table td{padding:7px 8px}
+
+/* 상태 표시: 굵은 글씨와 밑선, 공개는 초록 유지 */
+.admin .pub-tag,.abs-tag,.sh-chip,.log-important-tag{
+  display:inline;border:0;background:#fff;padding:0;margin-right:8px;
+  font-size:12.5px;font-weight:700;color:#111;white-space:nowrap}
+.admin .pub-tag.on{color:#2f6f4a;border-bottom:2px solid #2f6f4a}
+.admin .pub-tag.wait{color:#444;border-bottom:1px dashed #888}
+.admin .pub-tag.off{color:#9c2b21;border-bottom:1px solid #9c2b21}
+.ak-badge{display:inline;border:0;background:#fff;padding:0;margin-right:8px;font-size:12.5px;font-weight:600;color:#444;white-space:nowrap}
+.ak-badge.red{color:#9c2b21;font-weight:700}
+
+/* 로그인·학생 화면 */
+.shell{padding:28px 20px 44px}
+.login{width:min(100%,360px)}
+.login h1{font-size:24px;font-weight:700}
+.login-intro{font-size:13px;color:#666;margin:0 0 24px}
+.login .field{margin:0 0 14px}
+.result-head{border-bottom:1px solid #111;padding-bottom:12px}
+.result-head h1{font-size:22px;font-weight:700}
+.result-summary{border-bottom:1px solid #d9d9d9;margin-bottom:16px}
+.summary-item{padding:12px 14px 12px 0}
+.result-section{margin-top:18px}
+.section-head h2{font-size:15px;font-weight:700}
+.result-tabs button{text-decoration:none!important}
+body.stu-on .tr-card,.preview-frame .tr-card{border:0!important;border-top:1px solid #111!important;border-bottom:1px solid #d9d9d9!important}
+.tr-areas button{border:1px solid #a8a8a8!important;padding:6px 12px!important;background:#fff}
+.tr-grade-pills button{text-decoration:none!important}
+.sheet-open span{text-decoration:none!important}
+
+@media(max-width:720px){
+  .admin-wrap{padding:14px 14px 28px}
+  .admin-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .admin .nav{border-bottom:1px solid #111;padding-bottom:8px}
+  .admin .nav .nav-section{border-bottom:0;margin:0;padding:0;display:contents}
+  .admin .nav .nav-group{display:none}
+  .admin .nav button[data-view]{width:auto;padding:6px 8px!important}
+  .admin .nav button[data-view].active{box-shadow:inset 0 -2px 0 #111!important}
+  .admin .nav .nav-logout{width:auto;padding:6px 8px}
+  .admin-main{padding:0}
+  .admin .pub-arow{padding-left:0!important}
+  .btn{height:36px;min-height:36px}
+  .btn.small,.row-actions .btn{height:30px;min-height:30px}
+}
+
+/* 재작업 보정: 흰 바탕, 메뉴 세로선 제거, 로그인 문서 양식 */
+body,body.stu-on,.admin{background:#fff!important;color:#111!important}
+.admin .nav button[data-view]{border-left:0!important;background:transparent!important}
+.admin .nav button[data-view].active{background:transparent!important}
+.admin .nav .nav-section{border-left:0!important}
+.row-actions{flex-wrap:nowrap}
+.table td{padding-top:6px;padding-bottom:6px}
+.shell{justify-content:flex-start;padding-top:64px}
+.login{border-top:2px solid #111;padding-top:22px}
+.login-kicker{display:block!important;font-size:11px;font-weight:700;letter-spacing:.14em;color:#666;margin:0 0 12px}
+.login-foot{display:flex!important;margin-top:22px;padding-top:12px;border-top:1px solid #d9d9d9;
+  font-size:11px;color:#777;justify-content:space-between}
+@media(max-width:720px){.shell{padding-top:36px}}
+.admin .pub-tag{background:transparent!important;border-top:0!important;border-left:0!important;border-right:0!important;padding:0!important}
+.admin .pub-group{padding:8px 0!important}
+.admin .pub-arow{padding-top:6px!important;padding-bottom:6px!important}
