@@ -49,19 +49,19 @@ export const validateFileMeta = (body: any) => {
 };
 
 export async function listExamFiles(db: any, accept?: (g: { year: string; grade: string; typeCode: string; area: string; date: string }, groupOnly?: boolean) => boolean) {
-  const { data: groups, error } = await db.listFiles("", { limit: 1000, sortBy: { column: "name", order: "asc" } });
+  const { data: groups, error } = await db.listFiles("", { limit: 1000 });
   if (error) return { files: [] as any[], error: String(error.message) };
   const files: any[] = [];
   const targets = (groups ?? []).filter((g: any) => g.id === null && !g.metadata).map((g: any) => ({ g, p: parseGroup(g.name) }))
     .filter((x: any) => x.p && !(["1", "2"].includes(x.p.grade) && !LOWER_GRADE_CODES.includes(x.p.typeCode)))
     .filter((x: any) => !accept || accept({ year: x.p.year, grade: x.p.grade, typeCode: x.p.typeCode, area: x.p.area, date: "" }, true));
   // 분류 폴더와 날짜 폴더를 순차로 읽으면 느려지므로 일정 개수씩 병렬로 조회한다.
-  for (const part of chunk(targets, 8)) {
+  for (const part of chunk(targets, 32)) {
     await Promise.all(part.map(async ({ g, p }: any) => {
       const { data: dates } = await db.listFiles(g.name, { limit: 1000 });
       await Promise.all((dates ?? []).filter((d: any) => d.id === null && !d.metadata).map(async (d: any) => {
         if (accept && !accept({ year: p.year, grade: p.grade, typeCode: p.typeCode, area: p.area, date: d.name })) return;
-        const { data: children } = await db.listFiles(`${g.name}/${d.name}`, { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
+        const { data: children } = await db.listFiles(`${g.name}/${d.name}`, { limit: 1000 });
         for (const f of children ?? []) {
           if (!f.id || !/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(f.name)) continue;
           files.push({
