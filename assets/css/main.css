@@ -226,12 +226,6 @@ body{letter-spacing:-.025em;line-height:1.42;background:#f2f3f5}
 .admin-main #cutTable .record-exam{font-size:13px;}
 .admin-main #bf .field-note{margin:0;line-height:1.5;}
 .admin-main #bf .field-note+.field-note{margin-top:3px;}
-.welcome-overlay{position:fixed;inset:0;z-index:110;background:rgba(249,250,251,.72);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);animation:welcomeFade .18s ease-out;}
-.welcome-panel{width:min(320px,calc(100% - 40px));padding:21px 22px 19px;background:#fff;border:1px solid #dfe0e2;text-align:center;box-shadow:0 10px 32px rgba(0,0,0,.05);animation:welcomeRise .22s ease-out;}
-.welcome-mark{display:flex;width:24px;height:24px;align-items:center;justify-content:center;margin:0 auto 10px;border-radius:50%;background:#ebecee;color:#333;font-size:13px;}
-.welcome-panel strong{display:block;font-size:14px;font-weight:650;letter-spacing:-.025em;}
-.welcome-panel>span:last-child{display:block;margin-top:5px;font-size:11px;color:#777;}
-@keyframes welcomeFade{from{opacity:0}to{opacity:1}}@keyframes welcomeRise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:900px){.admin-main #cf .grid2,.admin-main #cutForm .grid2{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:560px){.admin-main #cf .grid2,.admin-main #cutForm .grid2{grid-template-columns:1fr;}}
 
@@ -251,19 +245,9 @@ body{letter-spacing:-.025em;line-height:1.42;background:#f2f3f5}
 .admin-main #bf .field-note+.field-note{margin-top:0;margin-bottom:4px;}
 .admin-main #bf #bdata{margin-top:4px;}
 .admin-main .admin-title>p.muted{margin-top:10px;}
-.welcome-panel{padding:20px 22px 18px;}
-.welcome-panel strong{line-height:1.5;}
 @media(max-width:900px){.admin-main #cf .grid2,.admin-main #cutForm .grid2{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;}}
 @media(max-width:560px){.admin-main #cf .grid2,.admin-main #cutForm .grid2{grid-template-columns:1fr;}}
 
-/* Admin welcome toast: restrained, non-blocking and lightweight. */
-.welcome-overlay{position:fixed;inset:0;z-index:110;display:flex;align-items:flex-start;justify-content:flex-end;padding:22px;pointer-events:none;background:transparent;backdrop-filter:none;animation:none;}
-.welcome-panel{display:flex;align-items:center;gap:13px;width:min(390px,calc(100vw - 32px));padding:17px 19px;background:#fff;border:1px solid #d5d6d8;border-left:2px solid #222325;text-align:left;box-shadow:0 8px 28px rgba(0,0,0,.08);animation:welcomeRise .24s ease-out;}
-.welcome-mark{flex:0 0 25px;width:25px;height:25px;margin:0;background:#eeeff1;color:#262729;font-size:12px;}
-.welcome-panel strong{display:block;font-size:13px;font-weight:500;letter-spacing:-.02em;line-height:1.65;color:#222;}
-.welcome-panel span:last-child{display:block;margin-top:2px;font-size:11px;font-weight:400;color:#777;line-height:1.5;}
-@keyframes welcomeRise{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:560px){.welcome-overlay{padding:12px}.welcome-panel{width:calc(100vw - 24px);padding:14px 15px}}
 
 
 .admin-main #sf #scode::placeholder,.admin-main #sf #sbirth::placeholder{font-family:inherit;font-size:12px;font-weight:400;letter-spacing:normal;color:#828385;}
@@ -1776,12 +1760,10 @@ select{background-image:linear-gradient(45deg,transparent 49%,#555 50%),linear-g
 /* 그림자와 장식 배경을 걷어냅니다. */
 *{box-shadow:none!important}
 .skel{background:#e9eaec!important;animation:none!important}
-.welcome-mark{background:#fff;border:1px solid #b8b9bb}
 .sheet-legend .lg{border:1px solid #b8b9bb}
 .sheet-legend .lg.pick{outline:1px solid #2f6f4a;outline-offset:1px}
 .sh-b.pick{outline:1.5px solid #2f6f4a;outline-offset:1px}
 .field input:focus,.field select:focus,.field textarea:focus,.search input:focus{border-color:#111!important;outline:1px solid #111;outline-offset:-1px}
-.logout-overlay,.welcome-overlay{backdrop-filter:none!important;background:rgba(255,255,255,.92)!important}
 /* 성적표: 카드가 아니라 문서로 구성합니다. */
 body.stu-on{background:#fff!important}
 body.stu-on .result-view,.preview-frame{border:0!important;background:#fff!important;padding:8px 4px 24px!important}
@@ -1914,3 +1896,6 @@ body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 .admin .access-table tr.access-unusual td{background:#f9ecea}
 .admin .access-table tr.access-unusual td:first-child{border-left:3px solid #9c2b21}
 @media(max-width:720px){.admin .access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin .access-summary>div:nth-child(3){border-left:0}.admin .access-summary>div:nth-child(n+3){border-top:1px solid #e3e4e6}.admin .access-table{min-width:680px}}
+
+.admin-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;}
+.admin-name-tag{font-size:13px;font-weight:700;color:#111;white-space:nowrap;padding-bottom:4px;}

@@ -22,7 +22,11 @@ function homeView(){
  const todos=typeof todoItems==="function"?todoItems():[];
  const logins=window.__recentLogins||[];
  const row=(label,value,view,note)=>`<tr><td>${label}</td><td class="home-num">${value}</td><td>${note}</td><td><button type="button" class="btn small" data-goto="${view}">해당 화면 열기</button></td></tr>`;
+ const lastLogin=window.__adminLastLogin?new Date(window.__adminLastLogin).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false}):"기록이 없습니다";
  content.innerHTML=`<div class="admin-title"><h2>요약</h2><p class="muted">지금 확인할 것만 모았습니다. ${today} 기준입니다.</p></div>
+ <div class="tablewrap"><table class="table home-table"><tbody>
+ <tr><td>마지막 로그인 시각</td><td colspan="3">${esc(lastLogin)}</td></tr>
+ </tbody></table></div>
  <div class="tablewrap"><table class="table home-table"><thead><tr><th>확인 항목</th><th>건수</th><th>내용</th><th></th></tr></thead><tbody>
  ${row("오늘 공개 예정인 성적",scheduled.length+"건","publish",exams.size?[...exams].map(([k,v])=>esc(k)+" "+v+"건").join(", "):"오늘 공개 예정인 성적이 없습니다.")}
  ${row("오늘 공개된 성적",publishedToday.length+"건","publish","오늘 공개 시점이 지난 성적입니다.")}

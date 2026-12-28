@@ -210,8 +210,9 @@ export default {
       const key = await crypto.subtle.importKey("raw", enc.encode(sessionSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
       const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(unsigned)));
       recordInBackground(db);
+      const { data: previousLogin } = await db.select("admin_audit_log", "created_at", { where: [["eq", "admin_code", code], ["eq", "action", "admin_login"]], order: [["created_at", "desc"]], limit: 1, single: "maybe" });
       await writeAudit(code, adminName, "admin_login", "관리자 로그인");
-      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName });
+      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName, last_login_at: previousLogin?.created_at ?? null });
     }
 
     // All management operations require a short-lived, server-signed token.
