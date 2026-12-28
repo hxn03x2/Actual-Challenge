@@ -154,4 +154,3 @@
 - `answer_keys(academic_year, school_grade, exam_type, area, variant)`
 - `admin_audit_log(action, created_at desc)`, `admin_audit_log(admin_code, created_at desc)`
 
-공지 사항은 별도 표를 만들지 않고 `admin_audit_log`에 `action = 'notice_store'`로 구분하여 보관합니다. 공지 등록, 수정, 내리기, 삭제는 각각 `notice_save`, `notice_delete` 작업으로 작업 기록에 남습니다.

@@ -16,7 +16,8 @@
 create table if not exists students (
   id           bigint generated always as identity primary key,  -- [불명] uuid일 수 있음
   student_code text not null unique,
-  birthdate    text not null check (birthdate ~ '^[0-9]{8}$')
+  birthdate    text not null check (birthdate ~ '^[0-9]{8}$'),
+  name         text  -- 학생 이름 (2026-12-28 추가, 마이그레이션 실행 후 사용)
 );
 
 create table if not exists scores (

@@ -5,7 +5,7 @@ const keyMatch=(k,i)=>String(k.academic_year)===String(i.y)&&String(k.school_gra
 const conflictsOf=k=>issueRows.filter(i=>i.k==="conflict"&&keyMatch(k,i));
 const keyTitleOf=k=>`${k.academic_year}학년도 고등학교 ${k.school_grade}학년 ${k.exam_type} / ${k.area}${k.variant?`(${k.variant})`:""}`;
 const issueTitleOf=i=>`${i.y}학년도 고등학교 ${i.g}학년 ${i.t} / ${i.a}${i.v?`(${i.v})`:""}`;
-const fixedType=(y,g,t)=>{const n=Number(y);if(!n)return "";if(t==="9월 전국연합학력평가"&&n>=2027)return "8월 전국연합학력평가";if(t==="8월 전국연합학력평가"&&n<=2026)return "9월 전국연합학력평가";if(t==="9월 대학수학능력시험 모의평가"&&n>=2027)return "8월 대학수학능력시험 모의평가";if(t==="8월 대학수학능력시험 모의평가"&&n<=2026)return "9월 대학수학능력시험 모의평가";if(String(g)==="3"){if(t==="5월 전국연합학력평가"&&n<2024)return "4월 전국연합학력평가";if(t==="4월 전국연합학력평가"&&n>=2024)return "5월 전국연합학력평가";return ""}if(t==="10월 전국연합학력평가"&&n<2024)return "11월 전국연합학력평가";if(t==="11월 전국연합학력평가"&&n>=2024)return "10월 전국연합학력평가";return ""};
+const fixedType=(y,g,t)=>{const n=Number(y);if(!n||n<2024)return "";if(t==="9월 전국연합학력평가"&&n>=2027)return "8월 전국연합학력평가";if(t==="8월 전국연합학력평가"&&n<=2026)return "9월 전국연합학력평가";if(t==="9월 대학수학능력시험 모의평가"&&n>=2027)return "8월 대학수학능력시험 모의평가";if(t==="8월 대학수학능력시험 모의평가"&&n<=2026)return "9월 대학수학능력시험 모의평가";if(String(g)==="3"){if(t==="5월 전국연합학력평가"&&n<2024)return "4월 전국연합학력평가";if(t==="4월 전국연합학력평가"&&n>=2024)return "5월 전국연합학력평가";return ""}if(t==="10월 전국연합학력평가"&&n<2024)return "11월 전국연합학력평가";if(t==="11월 전국연합학력평가"&&n>=2024)return "10월 전국연합학력평가";return ""};
 let suspectOk=new Set();
 /* 객관적 기준: 응시 5명 이상, 정답률 40% 미만, 가장 많이 고른 오답이 응시자의 절반 이상이면 등록 정답을 의심한다. */
 function suspectItems(){const out=[];try{const by=new Map();(scores||[]).forEach(sc=>{if(isAbsRow(sc)||!sc.answers||!Array.isArray(sc.answers.a))return;const p=resultParts(sc);const k=`${p.year}|${p.schoolGrade}|${p.event}|${p.area}|${String(sc.answers.variant||"")}`;if(!by.has(k))by.set(k,[]);by.get(k).push(sc)});
@@ -33,7 +33,7 @@ function todoItems(){const out=suspectItems();
    for(let i=0;i<present.length-1;i++){const g=present[i],next=present[i+1];const v=Number(byGrade.get(g).min_score),nv=Number(byGrade.get(next).min_score);if(Number.isFinite(v)&&Number.isFinite(nv)&&nv>v)problems.push(`${next}등급 기준 원점수 ${fmt(nv)}점이 ${g}등급 기준 원점수 ${fmt(v)}점보다 높아 등급 순서와 원점수 순서가 뒤집혔습니다.`);else if(Number.isFinite(v)&&Number.isFinite(nv)&&nv===v)problems.push(`${g}등급과 ${next}등급의 기준 원점수가 ${fmt(v)}점으로 같습니다.`)}
    const dupGrades=[1,2,3,4,5,6,7,8].filter(g=>rows.filter(c=>Number(c.grade)===g).length>1);
    if(dupGrades.length)problems.push(`${dupGrades.map(g=>g+"등급").join(", ")} 기준이 중복되어 등록되어 있습니다.`);
-   if(problems.length)out.push({t:"cutoff-check",y:parts.year,g:parts.schoolGrade,ty:parts.event,a:first.area,title:`${parts.exam} / ${first.area}`,detail:problems.join(" ")});
+   if(problems.length)out.push({t:"cutoff-check",y:parts.year,g:parts.schoolGrade,ty:parts.event,a:first.area,title:`${parts.exam} / ${first.area}`,detail:"실제 자료 오류입니다. 등급 기준 관리에서 해당 시험의 기준 원점수를 확인하여 수정하여 주시기 바랍니다. "+problems.join(" ")});
  });
  const missScores=(scores||[]).filter(sc=>metaMissing(sc,true)).length,missCuts=(cutoffs||[]).filter(c=>metaMissing(c,false)).length;
  if(missScores||missCuts)out.push({t:"meta-missing",title:"시험 정보 수동 확인 필요",detail:`구조화 컬럼(학년도, 학년, 시험 종류, 응시일, 영역)이 비어 있는 행이 성적 ${missScores}건, 등급 기준 ${missCuts}건 있습니다. 표시 문자열 컬럼을 삭제하기 전에, 삭제 전 백업 자료를 근거로 해당 행의 구조화 컬럼을 채워야 합니다. 컬럼 삭제 후에는 이 행들의 시험 정보를 복원할 수 없으며, 화면에는 "기타 시험"으로 표시됩니다.`});
@@ -42,13 +42,16 @@ function paintBadges(){const it=todoItems();const set=(v,on)=>{const b=document.
 async function refreshBadges(){try{const d=await call("pending_summary");answerKeys=d.answer_keys||answerKeys;issueRows=d.issues||[];suspectOk=new Set(d.suspect_ok||[]);paintBadges()}catch(e){}}
 function todoView(){const order={"meta-missing":0,naming:0,"cutoff-check":0.5,conflict:1,suspect:1.5,readfail:2,draft:3,missing:4};const items=todoItems().sort((a,b)=>order[a.t]-order[b.t]||a.title.localeCompare(b.title,"ko",{numeric:true}));
  const badge=t=>t==="meta-missing"?'<span class="ak-badge red">수동 확인 필요</span>':t==="suspect"?'<span class="ak-badge red">정답 오류 의심</span>':t==="cutoff-check"?'<span class="ak-badge red">등급 기준 점검</span>':t==="naming"?'<span class="ak-badge">명칭 정리</span>':t==="conflict"?'<span class="ak-badge red">내용 상이</span>':t==="readfail"?'<span class="ak-badge red">읽기 실패</span>':t==="draft"?'<span class="ak-badge">편집 대기</span>':'<span class="ak-badge">선택과목 누락</span>';
- const acts=(x,xi)=>(x.t==="meta-missing"?"":`<button class="btn quiet small" data-todo-goto="${xi}">해당 화면 열기</button>`)+(x.t==="suspect"?`<button class="btn quiet small" data-todo-open="${esc(x.id)}">정답 관리에서 열기</button><button class="btn quiet small" data-suspect-ok="${esc(x.sig)}" data-suspect-title="${esc(x.title)}">정답 이상 없음</button>`:x.t==="naming"?`<button class="btn quiet small" data-naming="${esc(x.naming)}">명칭 변경</button>`:x.t==="conflict"?`<button class="btn quiet small" data-issue-apply="${esc(x.id)}">파일 값으로 변경</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">기존 값 유지</button>${x.keyId?`<button class="btn quiet small" data-todo-open="${esc(x.keyId)}">정답 관리</button>`:""}`:x.t==="readfail"?(x.w==="등급컷"?`<button class="btn quiet small" data-todo-cutoffs="1">등급 기준 관리</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">확인 완료</button>`:`<button class="btn quiet small" data-todo-files="1">파일 관리</button><button class="btn quiet small" data-todo-open="">정답 관리</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">확인 완료</button>`):`<button class="btn quiet small" data-todo-open="${esc(x.id||"")}">정답 관리에서 열기</button>`);
+ const acts=(x,xi)=>(x.t==="meta-missing"?"":`<button class="btn quiet small" data-todo-goto="${xi}">해당 화면 열기</button>`)+(x.t==="suspect"?`<button class="btn quiet small" data-todo-open="${esc(x.id)}" data-todo-idx="${xi}">정답 관리에서 열기</button><button class="btn quiet small" data-suspect-ok="${esc(x.sig)}" data-suspect-title="${esc(x.title)}">정답 이상 없음</button>`:x.t==="naming"?`<button class="btn quiet small" data-naming="${esc(x.naming)}">명칭 변경</button>`:x.t==="conflict"?`<button class="btn quiet small" data-issue-apply="${esc(x.id)}">파일 값으로 변경</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">기존 값 유지</button>${x.keyId?`<button class="btn quiet small" data-todo-open="${esc(x.keyId)}" data-todo-idx="${xi}">정답 관리</button>`:""}`:x.t==="readfail"?(x.w==="등급컷"?`<button class="btn quiet small" data-todo-cutoffs="${xi}">등급 기준 관리</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">확인 완료</button>`:`<button class="btn quiet small" data-todo-files="${xi}">파일 관리</button><button class="btn quiet small" data-todo-open="" data-todo-idx="${xi}">정답 관리</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">확인 완료</button>`):`<button class="btn quiet small" data-todo-open="${esc(x.id||"")}" data-todo-idx="${xi}">정답 관리에서 열기</button>`);
  const lastLogin=window.__adminLastLogin?new Date(window.__adminLastLogin).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false}):"기록이 없습니다";
  content.innerHTML=`<div class="admin-title"><h2>점검 항목</h2><p class="muted">직접 확인하거나 수정해야 하는 항목입니다. 해결되면 목록에서 자동으로 사라집니다.</p></div><div class="tablewrap last-login-wrap"><table class="table last-login-table"><tbody><tr><td>마지막 로그인 시각</td><td>${esc(lastLogin)}</td></tr></tbody></table></div><div class="actions todo-actions"><button class="btn quiet" id="todoReview">전체 파일 다시 검토</button></div><div id="todoList">${items.length?`<div class="ak-list todo-list">${items.map((x,xi)=>`<div class="ak-card"><div><strong>${badge(x.t)}${esc(x.title)}</strong><span class="muted">${esc(x.detail)}</span></div><div class="row-actions">${acts(x,xi)}</div></div>`).join("")}</div>`:'<div class="empty">확인하실 항목이 없습니다.</div>'}</div>`;
  $("todoReview").onclick=()=>{runAnswerReview(true)};if(reviewRunning){const b=$("todoReview");b.disabled=true;b.textContent=($("reviewStatus")||{}).textContent||"점검 중"}
  $("todoList").onclick=async e=>{const so=e.target.closest("[data-suspect-ok]");if(so){if(!confirm("등록된 정답이 맞는 것으로 확인하시겠습니까?\n정답이 바뀌지 않는 한 이 항목은 다시 표시되지 않습니다."))return;so.disabled=true;try{await call("suspect_dismiss",{sig:so.dataset.suspectOk,title:so.dataset.suspectTitle||""});suspectOk.add(so.dataset.suspectOk);say("확인 완료로 처리하였습니다.","success");await render("todo")}catch(err){say(err.message,"error");so.disabled=false}return}const nm=e.target.closest("[data-naming]");if(nm){const [y,g,from,to]=nm.dataset.naming.split("|");if(!confirm(`${y}학년도 고등학교 ${g}학년의 시험 명칭을 '${from}'에서 '${to}'(으)로 변경하시겠습니까?\n해당 시험의 파일, 정답, 성적, 등급 기준이 함께 옮겨집니다.`))return;nm.disabled=true;try{const d=await call("rename_exam_type",{year:y,grade:g,from,to});say(`시험 명칭을 변경하였습니다. (파일 ${d.files||0}건, 정답 ${d.keys||0}건, 성적 ${d.scores||0}건, 등급 기준 ${d.cuts||0}건)${d.failed?` 이동하지 못한 파일 ${d.failed}건은 다시 시도해 주시기 바랍니다.`:""}`,d.failed?"error":"success");await render("todo");runAnswerReview(false)}catch(err){say(err.message,"error");nm.disabled=false}return}const ap=e.target.closest("[data-issue-apply]");if(ap){if(!confirm("저장된 값을 파일에서 읽은 값으로 바꾸시겠습니까?\n이미 채점된 성적은 새 정답, 배점으로 다시 계산됩니다."))return;ap.disabled=true;try{const d=await call("resolve_issue",{id:ap.dataset.issueApply,mode:"apply"});say(`파일의 값으로 변경하였습니다.${d.regraded?` 채점된 성적 ${d.regraded}건을 다시 계산하였으며, 점수가 바뀐 성적은 ${d.changed}건입니다.`:""}`,"success");await render("todo")}catch(err){say(err.message,"error");ap.disabled=false}return}
   const kp=e.target.closest("[data-issue-keep]");if(kp){if(!confirm("저장된 값을 그대로 두고 이 항목을 확인 완료로 처리하시겠습니까?"))return;kp.disabled=true;try{await call("resolve_issue",{id:kp.dataset.issueKeep,mode:"keep"});say("확인 완료로 처리하였습니다.","success");await render("todo")}catch(err){say(err.message,"error");kp.disabled=false}return}
-  const fl=e.target.closest("[data-todo-files]");if(fl){await render("files");return}const ct=e.target.closest("[data-todo-cutoffs]");if(ct){await render("cutoffs");return}
+  const fillExam=(prefix,x)=>{if(!x||!x.y)return;const set=(id,v)=>{const el=$(id);if(el&&v!=null&&v!==""){el.value=v;el.dispatchEvent(new Event("change",{bubbles:true}))}};set(prefix+"Year",x.y);set(prefix+"SchoolGrade",x.g);if(typeof updateExamOptions==="function")updateExamOptions(prefix,x.ty);set(prefix+"Type",x.ty);set(prefix+"Area",x.a)};
+  const fillFiles=x=>{if(!x||!x.y)return;const set=(id,v)=>{const el=$(id);if(el&&v!=null&&v!==""){el.value=v;el.dispatchEvent(new Event("change",{bubbles:true}))}};set("fileYear",x.y);set("fileGrade",x.g);set("fileType",x.ty);const areaSel=$("fileArea");if(areaSel&&x.a){const opt=[...areaSel.options].find(o=>o.textContent.trim()===x.a);if(opt)areaSel.value=opt.value}};
+  const fl=e.target.closest("[data-todo-files]");if(fl){const x=items[Number(fl.dataset.todoFiles)];await render("files");fillFiles(x);return}
+  const ct=e.target.closest("[data-todo-cutoffs]");if(ct){const x=items[Number(ct.dataset.todoCutoffs)];await render("cutoffs");fillExam("cut",x);return}
   const go=e.target.closest("[data-todo-goto]");
   if(go){
     const x=items[Number(go.dataset.todoGoto)];if(!x)return;
@@ -56,12 +59,14 @@ function todoView(){const order={"meta-missing":0,naming:0,"cutoff-check":0.5,co
     const openDetails=sel=>{const d=document.querySelector(sel);if(d){d.open=true;let p=d.parentElement;while(p){if(p.tagName==="DETAILS")p.open=true;p=p.parentElement}}return d};
     if(x.t==="cutoff-check"||(x.t==="readfail"&&x.w==="등급컷")){
       await render("cutoffs");
+      fillExam("cut",x);
       const q=$("cutSearch");if(q){q.value=x.t==="cutoff-check"?`${x.y}학년도 ${x.ty}`:`${x.y}학년도`;q.dispatchEvent(new Event("input"))}
       setTimeout(()=>{const cards=[...document.querySelectorAll("#cutTable .cutoff-area")];highlight(cards.find(c=>c.textContent.includes(x.a))||document.querySelector("#cutTable .cutoff-group"))},250);
       return;
     }
     if(x.t==="readfail"){
       await render("files");
+      fillFiles(x);
       setTimeout(()=>{
         openDetails(`details[data-ykey="${CSS.escape(x.y+"|"+x.g)}"]`);
         openDetails(`details[data-gkey="${CSS.escape(x.y+"|"+x.g+"|"+x.ty)}"]`);
@@ -78,8 +83,7 @@ function todoView(){const order={"meta-missing":0,naming:0,"cutoff-check":0.5,co
       return;
     }
     if(x.y&&$("akYear")){
-      $("akYear").value=x.y;$("akSchoolGrade").value=x.g;updateExamOptions("ak",x.ty);$("akType").value=x.ty;$("akArea").value=x.a;
-      $("akArea").dispatchEvent(new Event("change",{bubbles:true}));
+      fillExam("ak",x);
       const variant=(x.miss&&x.miss[0])||x.v||"";
       if(variant&&$("akVariant")){$("akVariant").value=variant;$("akVariant").dispatchEvent(new Event("change",{bubbles:true}))}
       highlight($("akForm"));
@@ -89,7 +93,7 @@ function todoView(){const order={"meta-missing":0,naming:0,"cutoff-check":0.5,co
     highlight(cards.find(c=>c.textContent.includes(x.ty||""))||$("akList"));
     return;
   }
-  const op=e.target.closest("[data-todo-open]");if(op){const id=op.dataset.todoOpen;await render("answers");if(id)document.querySelector(`[data-akedit="${CSS.escape(id)}"]`)?.click()}}}
+  const op=e.target.closest("[data-todo-open]");if(op){const id=op.dataset.todoOpen;const x=items[Number(op.dataset.todoIdx)];await render("answers");const editBtn=id?document.querySelector(`[data-akedit="${CSS.escape(id)}"]`):null;if(editBtn)editBtn.click();else fillExam("ak",x)}}}
 /* 고등학교 3학년을 고르면 사회탐구, 과학탐구 영역은 영역 선택 목록에서 숨긴다. (이미 등록된 자료를 수정할 때에는 등록된 값을 유지한다.) */
 const AREA_PAIRS=[["cSchoolGrade","cArea"],["cutSchoolGrade","cutArea"],["akSchoolGrade","akArea"],["fileGrade","fileArea"],["editGrade","editArea"]];
 const INQ_LABELS=["사회탐구 영역","과학탐구 영역"];

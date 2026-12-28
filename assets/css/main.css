@@ -1957,3 +1957,57 @@ body.stu-on .tr-kpis>div,.preview-frame .tr-kpis>div{background:#fff!important;b
 
 .score-entry{border-top:2px solid #111;border-bottom:1px solid #bbb}
 .score-entry h3{font-size:15px;margin:0 0 6px}
+
+/* 후속 수정 (2026-12-28-22): 메뉴 스크롤, 작업 기록 색 구분, 버튼 색, 간격, 학생 이름 */
+.admin-grid{align-items:start}
+.admin .nav{position:sticky;top:20px;max-height:calc(100svh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:720px){.admin .nav{position:static;max-height:none;overflow-x:auto;overflow-y:hidden}}
+.log-item{border-left:1px solid #dddee0!important;font-weight:400}
+.log-item::before{width:3px;background:var(--lc,#9a9b9d)}
+.log-item[data-cat="delete"]{--lc:#9c2b21}
+.log-item[data-cat="publish"]{--lc:#2e6b34}
+.log-item[data-cat="system"]{--lc:#6b5b2e}
+.log-item[data-cat="login"]{--lc:#5b6b7a}
+.log-item[data-cat="student"]{--lc:#6f8e7a}
+.log-item[data-cat="score"]{--lc:#7a5b6b}
+.log-item[data-cat="file"]{--lc:#5b7a6e}
+.log-item .log-who,.log-item .log-act{font-weight:400}
+.log-item[data-cat="delete"] .log-act{color:#9c2b21}
+.log-item[data-cat="publish"] .log-act{color:#2e6b34}
+.log-item[data-cat="system"] .log-act{color:#6b5b2e}
+.log-item[data-cat="login"] .log-act{color:#5b6b7a}
+.log-item[data-cat="student"] .log-act{color:#52715e}
+.log-item[data-cat="score"] .log-act{color:#7a5b6b}
+.log-item[data-cat="file"] .log-act{color:#41685a}
+.admin .btn.primary{background:#3f4042!important;border-color:#3f4042!important;color:#fff!important}
+.admin .btn.primary:hover{background:#555657!important;border-color:#555657!important}
+.btn.primary{background:#3f4042;border-color:#3f4042}
+.btn.primary:hover{background:#555657}
+#cutForm .actions{margin-top:22px}
+.cut-grades{margin-bottom:4px}
+.score-entry .field{margin-bottom:14px}
+.score-entry .grid2{row-gap:2px}
+.score-entry-actions{justify-content:flex-end;margin-top:18px}
+.multi-upload{border:1px solid #dddee0;background:#fff;padding:16px 18px;margin:16px 0}
+.multi-upload h3{font-size:14px;margin:0 0 6px}
+.multi-upload .muted{margin-bottom:12px}
+.drop-zone{border:1px dashed #b8b9bb;background:#f9fafc;padding:26px 18px;text-align:center;color:#555;font-size:13px;line-height:1.9}
+.drop-zone.over{background:#f1f2f4;border-color:#555}
+.drop-zone .btn{margin-top:8px}
+.multi-table select{border-radius:0}
+.admin #st .table th,.admin #st .table td{border-radius:0}
+.admin #st input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:16px;height:16px;border:1px solid #8a8b8d;border-radius:0;background:#fff;margin:0;vertical-align:middle;cursor:pointer;position:relative}
+.admin #st input[type="checkbox"]:checked{background:#3f4042;border-color:#3f4042}
+.admin #st input[type="checkbox"]:checked::after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.admin #st .issue-pick,.admin #st .issue-pick-head{width:34px;padding-right:2px!important;text-align:center}
+.student-name-cell{white-space:nowrap}
+.student-name-mask{color:#b0b1b3;font-size:12px;margin-right:8px}
+.student-name-value{display:none;color:#8a8b8d;margin-right:8px}
+tr.name-shown .student-name-value{display:inline}
+tr.name-shown .student-name-mask{display:none}
+.name-reveal{border:0;background:transparent;padding:2px 0;font-size:12px;color:#777;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.name-reveal:active{color:#333}
+.sf-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.sf-row .field{flex:1 1 200px;margin-bottom:0}
+.sf-row .btn{flex:0 0 auto}
+@media print{.issue-name{font-size:15px}}
