@@ -5,13 +5,22 @@ import { parseGroup, describePath, validPath, validateFileMeta, listExamFiles, c
 import { AnswerItem, findAnswerKey, AUTO_N, INQ_AREAS, autoCount, VARIANT_LIST, hasVariantsFor, MATH_PTS_OLD, mathShortAt, mathPtsAt, NET_ERR, Issue, sha12, issueId, openIssue, closeIssues, loadIssues, autoKey, sanitizeAnswers, gradeAnswers, regradeScores } from "./src/answer-keys";
 import { recordChanges, recordInBackground, recordSystemUpdate, fetchAll, chunk, ChangeRelease } from "./src/audit";
 import { createDataAccess, Env } from "./src/db";
+// 운영 데이터베이스에 표시 문자열 컬럼(subject)이 남아 있고 빈 값을 허용하지 않으면,
+// 구조화 컬럼만으로 새 행을 넣을 때 데이터베이스가 삽입을 거부합니다. 그 경우에만
+// 표시 문자열을 함께 넣어 다시 저장하여, 컬럼 삭제 전후 모두 저장할 수 있게 합니다.
+const insertWithLegacySubject = async (db: any, table: string, rows: any, label: string, opts?: any) => {
+  const first = await db.insert(table, rows, opts);
+  if (!first.error || !/subject/i.test(String(first.error.message || ""))) return first;
+  const withSubject = Array.isArray(rows) ? rows.map((r: any) => ({ ...r, subject: label })) : { ...rows, subject: label };
+  return db.insert(table, withSubject, opts);
+};
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-28-71. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-28-72. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-71" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-72" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -541,7 +550,7 @@ export default {
         // 결시는 원점수 열의 빈 값에 의존하지 않고 별도 구분 열로 저장한다. (원점수는 0으로 둔다.)
         const record: any = { student_id: s.student_id, score: absent ? 0 : n, absent, ...metaColumns(v.meta) };
         if (touchAnswers) record.answers = answersToStore;
-        const r = s.id ? await db.update("scores", record, { where: [["eq", "id", s.id]], single: "maybe", returning: "id" }) : await db.insert("scores", record, { single: "single", returning: "id" });
+        const r = s.id ? await db.update("scores", record, { where: [["eq", "id", s.id]], single: "maybe", returning: "id" }) : await insertWithLegacySubject(db, "scores", record, label, { single: "single", returning: "id" });
         if (r.error || !r.data) { console.error("save_score failed", r.error); return json({ error: "성적을 저장하지 못하였습니다." }, 400); }
         await audit("save_score", `성적 ${s.id ? "수정" : "등록"}: ${await studentCodeOf(s.student_id)} / ${label} / ${absent ? "미응시" : `${n}점`}${answersToStore ? " (정답 채점)" : ""}${s.id ? "" : " / 비공개"}`);
         return json({ score: r.data, computed_score: n });
@@ -570,7 +579,7 @@ export default {
         const targetId = editId || (found ? String(found.id) : "");
         const r = targetId
           ? await db.update("grade_cutoffs", record, { where: [["eq", "id", targetId]], single: "single", returning: "id,grade,min_score,academic_year,school_grade,exam_type,exam_date,area" })
-          : await db.insert("grade_cutoffs", record, { single: "single", returning: "id,grade,min_score,academic_year,school_grade,exam_type,exam_date,area" });
+          : await insertWithLegacySubject(db, "grade_cutoffs", record, label, { single: "single", returning: "id,grade,min_score,academic_year,school_grade,exam_type,exam_date,area" });
         if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         await audit("save_cutoff", `등급 기준 ${editId ? "수정" : "등록"}: ${label} / ${grade}등급 / ${min_score}점`);
         return json({ cutoff: r.data });
@@ -619,7 +628,7 @@ export default {
         }
         if (toDelete.length) { const r = await db.delete("grade_cutoffs", { where: [["in", "id", toDelete]] }); if (r.error) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400); }
         for (const row of toUpdate) { const { id, ...values } = row; const r = await db.update("grade_cutoffs", values, { where: [["eq", "id", id]] }); if (r.error) return json({ error: "등급 기준 원점수를 저장하지 못하였습니다." }, 400); }
-        if (toInsert.length) { const r = await db.insert("grade_cutoffs", toInsert); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400); }
+        if (toInsert.length) { const r = await insertWithLegacySubject(db, "grade_cutoffs", toInsert, label); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400); }
         if (body.extras && typeof body.extras === "object") {
           const cleanEx: Record<string, any> = {};
           for (let g = 1; g <= 8; g++) {
