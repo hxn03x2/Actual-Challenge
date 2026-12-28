@@ -101,26 +101,26 @@ export function htmlToText(html: string): string {
 }
 export const CUTOFF_HOST = /(^|\.)(megastudy\.net|ebsi\.co\.kr)$/i;
 
-export async function loadCutoffExtras(db: any): Promise<Record<string, Record<string, { std?: number | null; pct?: number | null; cum?: number | null }>>> {
+export async function loadCutoffExtras(db: any): Promise<Record<string, Record<string, { std?: number | null; cum?: number | null }>>> {
   try {
     const r = await fetchAll((a, b) => db.select("admin_audit_log", "admin_code,summary", { where: [["eq", "action", "cutoff_extra"]], range: [a, b], order: [["id", "asc"]] }));
     if (r.error) return {};
     const out: Record<string, any> = {};
     for (const row of r.data ?? []) {
-      try { out[String(row.admin_code)] = JSON.parse(String(row.summary)); } catch { /* ignore */ }
+      try { const parsed = JSON.parse(String(row.summary)); for (const grade of Object.values(parsed ?? {})) if (grade && typeof grade === "object") delete (grade as any).pct; out[String(row.admin_code)] = parsed; } catch { /* ignore */ }
     }
     return out;
   } catch { return {}; }
 }
 export function estimateFromCutoffs(score: number, areaCuts: any[], extraMap: any) {
-  if (!areaCuts.length || !extraMap) return { est_std: null, est_pct: null, est_cum: null };
+  if (!areaCuts.length || !extraMap) return { est_std: null, est_cum: null };
   const pts = areaCuts
     .map((c: any) => {
       const ex = extraMap[String(c.grade)] ?? {};
-      return { g: Number(c.grade), min: Number(c.min_score), std: ex.std != null ? Number(ex.std) : null, pct: ex.pct != null ? Number(ex.pct) : null, cum: ex.cum != null ? Number(ex.cum) : null };
+      return { g: Number(c.grade), min: Number(c.min_score), std: ex.std != null ? Number(ex.std) : null, cum: ex.cum != null ? Number(ex.cum) : null };
     })
     .sort((a: any, b: any) => b.min - a.min);
-  const pick = (key: "std" | "pct" | "cum") => {
+  const pick = (key: "std" | "cum") => {
     const valid = pts.filter((p: any) => p[key] != null && Number.isFinite(p[key]));
     if (!valid.length) return null;
     if (score >= valid[0].min) return valid[0][key];
@@ -135,7 +135,7 @@ export function estimateFromCutoffs(score: number, areaCuts: any[], extraMap: an
     }
     return null;
   };
-  return { est_std: pick("std"), est_pct: pick("pct"), est_cum: pick("cum") };
+  return { est_std: pick("std"), est_cum: pick("cum") };
 }
 
 // 같은 시험, 영역이면서 응시 일자가 7일 이내이면 같은 응시 회차로 본다. (성적 중복 판정)
