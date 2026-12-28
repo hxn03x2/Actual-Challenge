@@ -93,10 +93,9 @@ export const accessKeyOfRow = (row: any) => {
 
 export async function signedDownload(db: any, path: string) {
   const downloadName = displayNameFromStored(path.split("/").pop() ?? "");
-  const { data, error } = await db.signedDownloadUrl(path, 60 * 60);
+  // 파일명은 서명 전에 포함하여야 하며, 서명한 주소에 값을 덧붙이면 서명 불일치 오류가 발생합니다.
+  const { data, error } = await db.signedDownloadUrl(path, 60 * 60, downloadName);
   if (error || !data?.signedUrl) return null;
-  // download 파라미터를 직접 한 번만 인코딩하여, 업로드한 원래 파일명 그대로 저장되도록 한다.
-  const url = data.signedUrl + (data.signedUrl.includes("?") ? "&" : "?") + "download=" + encodeURIComponent(downloadName);
-  return { url, name: downloadName };
+  return { url: data.signedUrl, name: downloadName };
 }
 
