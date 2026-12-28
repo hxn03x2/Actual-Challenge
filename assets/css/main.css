@@ -2368,3 +2368,7 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .admin-name-line strong{font-weight:700;letter-spacing:.06em;margin-right:0!important}
 .admin-name-honorific{font-size:13px;font-weight:400;color:#444}
 @media(max-width:640px){.admin-name-tag{align-items:flex-start;text-align:left}.admin-name-line{font-size:14px}}
+
+/* 후속 수정 (2026-12-28-51): 관리자 이름 표시는 이름님만, 크기 조금 확대 */
+.admin-name-tag{display:block!important;border:0!important;padding:0!important;font-size:15px!important;line-height:1.2;text-align:right}
+.admin-name-tag strong{font-weight:700;margin-right:.12em!important}
