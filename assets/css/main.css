@@ -2233,3 +2233,19 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   body.printing>#printSheet{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
   #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;page-break-inside:avoid!important;break-inside:avoid!important}
 }
+
+/* 후속 수정 (2026-12-28-40): 가로 인쇄 한 장, 세로 모습 유지 */
+@media print and (orientation:landscape){
+  @page{size:A4 landscape;margin:0}
+  html,body{width:100%!important;height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
+  body.printing>#printSheet{display:block!important;width:100%!important;max-width:none!important;height:100vh!important;max-height:100vh!important;margin:0!important;padding:8mm!important;box-sizing:border-box!important;overflow:hidden!important;visibility:visible!important}
+  #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{display:flex!important;flex-direction:column!important;width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;margin:0!important;padding:10mm 12mm!important;box-sizing:border-box!important;overflow:hidden!important;page-break-inside:avoid!important;break-inside:avoid!important;page-break-after:auto!important;break-after:auto!important}
+  #printSheet .issue-page>* ,#printSheet .result-view>* ,#printSheet .preview-frame>*{max-width:none!important}
+  #printSheet table{width:100%!important;max-width:none!important}
+}
+@media print and (orientation:portrait){
+  @page{size:A4 portrait;margin:0}
+  html,body{width:auto!important;height:auto!important;overflow:visible!important}
+  body.printing>#printSheet{width:100%!important;height:auto!important;max-height:none!important;padding:0!important;overflow:visible!important}
+  #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important}
+}
