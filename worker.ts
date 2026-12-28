@@ -9,9 +9,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-28-43. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-28-53. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-43" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-53" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -24,8 +24,16 @@ export default {
     const body: any = await req.json().catch(() => ({}));
     const action = String(body?.action ?? "");
 
-    const writeAudit = async (adminCode: string, adminName: string, act: string, summary: string) => {
-      try { await db.insert("admin_audit_log", { admin_code: adminCode, admin_name: adminName, action: act, summary: String(summary).slice(0, 500) }); } catch { /* 기록 실패가 업무를 중단시키지 않도록 한다. */ }
+    const writeAudit = async (adminCode: string, adminName: string, act: string, summary: string): Promise<boolean> => {
+      // db.insert는 실패해도 예외를 던지지 않고 error를 돌려주므로, 결과를 확인하지 않으면
+      // 작업 기록이 조용히 누락됩니다. 실패하면 다시 시도하고 성공 여부를 돌려줍니다.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const r = await db.insert("admin_audit_log", { admin_code: adminCode, admin_name: adminName, action: act, summary: String(summary).slice(0, 500) });
+          if (!r.error) return true;
+        } catch { /* 아래에서 다시 시도합니다. */ }
+      }
+      return false;
     };
 
 
@@ -273,7 +281,12 @@ export default {
         if (!validPath(path) || bits.length !== 3 || !parseGroup(bits[0])) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
         const { data, error } = await db.listFiles(`${bits[0]}/${bits[1]}`, { limit: 100, search: bits[2] });
         if (error || !(data ?? []).some((f: any) => f.name === bits[2])) return json({ error: "업로드된 파일을 확인하지 못하였습니다." }, 404);
-        await audit("upload_exam_file", `파일 업로드: ${describePath(path)}`);
+        const summary = `파일 업로드: ${describePath(path)}`;
+        // 확인 요청이 재시도되어도 같은 업로드가 두 번 기록되지 않게 합니다.
+        const existing = await db.select("admin_audit_log", "id", { where: [["eq", "action", "upload_exam_file"], ["eq", "summary", summary]], limit: 1 });
+        if (!existing.error && (existing.data ?? []).length) return json({ success: true, already_recorded: true });
+        const recorded = await audit("upload_exam_file", summary);
+        if (!recorded) return json({ error: "파일은 업로드되었으나 작업 기록을 남기지 못하였습니다. 다시 시도하여 주시기 바랍니다." }, 500);
         return json({ success: true });
       }
       case "list_exam_files": {
