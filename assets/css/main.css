@@ -2169,3 +2169,51 @@ body.printing #printSheet{display:block}
 @media print and (orientation:portrait){
   html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
 }
+
+/* 후속 수정 (2026-12-28-38): 정오표 배경만 은은하게, 동그라미와 색상 안내 복원, 인쇄 한 장, 버튼 여백 제거 */
+.sh-row.right{background:#eef6f0!important}
+.sh-row.x{background:#fbf0ee!important}
+.sh-b.ok{background:#2f6f4a!important;border-color:#2f6f4a!important;color:#fff!important;box-shadow:none!important}
+.sh-b.ok.pick{background:#2f6f4a!important;border-color:#2f6f4a!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #2f6f4a!important}
+.sh-b.bad{background:#c24a42!important;border-color:#c24a42!important;color:#fff!important;box-shadow:none!important}
+.sheet-legend .lg{border-radius:50%!important;box-sizing:border-box}
+.sheet-legend .lg.ok{background:#2f6f4a!important;border:0!important;box-shadow:none!important}
+.sheet-legend .lg.pick{background:#2f6f4a!important;border:0!important;box-shadow:0 0 0 2px #fff,0 0 0 3px #2f6f4a!important}
+.sheet-legend .lg.bad{background:#c24a42!important;border:0!important;box-shadow:none!important}
+.score-entry .score-entry-actions{grid-column:2/-1!important;align-self:end!important;margin:0!important;padding:0!important}
+.score-entry .score-entry-actions label{display:none!important}
+.score-entry .score-entry-actions .actions{justify-content:flex-end!important;width:100%;margin:0!important}
+@media(max-width:430px){.score-entry .score-entry-actions{grid-column:1/-1!important}}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{margin:0!important;padding:0!important;width:auto!important;height:auto!important;background:#fff!important}
+  body.printing>*{display:none!important}
+  body.printing>#printSheet{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+  #printSheet .result-view,#printSheet .preview-frame{display:block!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:10mm 12mm!important;box-sizing:border-box!important}
+  #printSheet .issue-page{display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:11mm 13mm!important;box-sizing:border-box!important;border:1px solid #111!important;page-break-inside:avoid!important;break-inside:avoid!important}
+  #printSheet .issue-page:not(:last-child){page-break-after:always!important;break-after:page!important}
+  #printSheet .issue-page:last-child{page-break-after:auto!important;break-after:auto!important}
+  #printSheet .exam-picker,#printSheet .result-tabs,#printSheet .sheet-controls,#printSheet .shcol,#printSheet .result-actions,#printSheet .pending-notice,#printSheet .preview-label,#printSheet .exam-files,#printSheet .exam-files-head,#printSheet .pa-section,#printSheet .pa-wrap,#printSheet .trend-pane,#printSheet .sheet-section,#printSheet button{display:none!important}
+  #printSheet .report-pane,#printSheet .report-pane.hidden{display:block!important}
+  #printSheet .result-section{display:block!important;margin:14px 0 0!important;break-inside:avoid!important}
+  #printSheet .result-head{padding-bottom:10px!important;margin-bottom:12px!important}
+  #printSheet .result-head h1{font-size:24px!important}
+  #printSheet .tablewrap,#printSheet .score-table-wrap{overflow:visible!important}
+  #printSheet .table,#printSheet .score-table{width:100%!important;min-width:0!important}
+  #printSheet .score-table td,#printSheet .score-table th{padding:8px 10px!important;font-size:13px!important}
+  #printSheet .cutoff-grid{margin-top:8px!important}
+  #printSheet .sh-row.right{background:#eef6f0!important}
+  #printSheet .sh-row.x{background:#fbf0ee!important}
+}
+@media print and (orientation:portrait){
+  html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+}
+@media print and (max-aspect-ratio:1/1){
+  html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+}
+@media print and (max-width:220mm){
+  html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+}
+@media print and (min-height:250mm){
+  html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+}
