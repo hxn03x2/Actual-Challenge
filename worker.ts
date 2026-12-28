@@ -134,17 +134,16 @@ export default {
         });
       }
       const fileResult = await listExamFiles(db, g => accessKeys.has(`${g.year}|${g.grade}|${g.typeCode}|${g.area}`));
-      return json({ scores, files: fileResult.files });
+      const pending = (ownRes.data ?? []).filter((x: any) => !x.published_at || new Date(x.published_at).getTime() > nowMs).map((x: any) => ({ academic_year: x.academic_year ?? null, school_grade: x.school_grade ?? null, exam_type: x.exam_type ?? null, area: x.area ?? null, published_at: x.published_at ?? null }));
+      return json({ scores, files: fileResult.files, pending_publications: pending });
     }
 
     // Student file download: identity and exam participation are verified on the server.
-    if (action === "student_file_url") {
+    if (action === "student_file_url" || action === "student_file_urls") {
       const verified = await verifyStudent(db, req, sessionSecret, body.student_code, body.birthdate);
       if (verified.failure) return verified.failure;
-      const path = String(body.path ?? "");
-      const bits = path.split("/");
-      if (!validPath(path) || bits.length !== 3) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
-      const g = parseGroup(bits[0]);
+      const paths = action === "student_file_urls" ? (Array.isArray(body.paths) ? body.paths.map((x: any) => String(x)).slice(0, 100) : []) : [String(body.path ?? "")];
+      if (!paths.length) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
       const { data: own, error: ownError } = await db.select("scores", "score,absent,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "student_id", verified.student.id]] });
       if (ownError) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
       const keys = new Set<string>();
@@ -153,10 +152,16 @@ export default {
         const k = accessKeyOfRow(s);
         if (k) keys.add(k);
       }
-      if (!g || !keys.has(`${g.year}|${g.grade}|${g.typeCode}|${g.area}`)) return json({ error: "해당 파일에 대한 열람 권한이 없습니다." }, 403);
-      const d = await signedDownload(db, path);
-      if (!d) return json({ error: "다운로드 주소를 생성하지 못하였습니다." }, 404);
-      return json(d);
+      const urls: any[] = [];
+      for (const path of paths) {
+        const bits = path.split("/");
+        const g = bits.length === 3 ? parseGroup(bits[0]) : null;
+        if (!validPath(path) || !g || !keys.has(`${g.year}|${g.grade}|${g.typeCode}|${g.area}`)) return json({ error: "해당 파일에 대한 열람 권한이 없습니다." }, 403);
+        const d = await signedDownload(db, path);
+        if (!d) return json({ error: "다운로드 주소를 생성하지 못하였습니다." }, 404);
+        urls.push({ path, url: (d as any).url });
+      }
+      return action === "student_file_urls" ? json({ urls }) : json(urls[0]);
     }
 
     // Admin sign-in uses the shared input screen; credentials remain server-side.
@@ -313,7 +318,8 @@ export default {
           fetchAll((a, b) => db.select("answer_keys", "id,academic_year,school_grade,exam_type,area,variant,items", { range: [a, b], order: [["id", "asc"]] })),
         ]);
         if (s.error || c.error || g.error || k.error) return json({ error: "관리 데이터를 불러오지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
-        return json({ students: s.data ?? [], scores: c.data ?? [], answer_keys: k.data ?? [], cutoffs: (g.data ?? []).filter((cut: any) => !isEnglish(cut.area) && Number(cut.grade) <= 8), issues: await loadIssues(db, k.data ?? []), national: await loadNational(db) });
+        const recentLogins = await db.select("admin_audit_log", "admin_code,created_at", { where: [["eq", "action", "student_login"]], order: [["created_at", "desc"]], limit: 5 });
+        return json({ recent_student_logins: recentLogins.error ? [] : (recentLogins.data ?? []), students: s.data ?? [], scores: c.data ?? [], answer_keys: k.data ?? [], cutoffs: (g.data ?? []).filter((cut: any) => !isEnglish(cut.area) && Number(cut.grade) <= 8), issues: await loadIssues(db, k.data ?? []), national: await loadNational(db) });
       }
       case "pending_summary": {
         const k = await fetchAll((a, b) => db.select("answer_keys", "id,academic_year,school_grade,exam_type,area,variant,items", { range: [a, b], order: [["id", "asc"]] }));
