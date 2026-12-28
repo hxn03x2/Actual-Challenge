@@ -2075,3 +2075,16 @@ body.stu-on .result-view,.preview-frame{padding:8px 4px 24px!important}
   .issue-table th{width:120px}
   .issue-table td.issue-name{width:34%}
 }
+
+/* 후속 수정 (2026-12-28-27) */
+.sh-row.right{background:#e9f4ec}
+.sh-row.x{background:#f9ecea}
+.student-name-value{border-bottom:1px solid #d8d9db;padding-bottom:1px}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  .issue-table{width:72%;margin:0 auto}
+  .issue-table th{width:104px;text-align:center}
+  .issue-table td.issue-name{width:30%;text-align:center}
+  .issue-table td.issue-code{text-align:center}
+  .issue-foot{letter-spacing:0;font-weight:700;color:#222325}
+}
