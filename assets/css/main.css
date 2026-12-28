@@ -1691,7 +1691,7 @@ body.pp-on .cutoff-grid .cutoff-line strong{font-size:12px!important;color:#1819
 
 /* 후속 수정 (2026-12-28-35): 성적표 조회란을 처음 작업한 상태로 복원하였습니다. 개편 이후 덧붙은 성적표 화면 규칙을 걷어내고 원래 규칙이 그대로 적용되게 하였습니다. */
 .table,.stat-nums,.q-grid{font-variant-numeric:tabular-nums}
-/* 디자인 정리 2026-12-28: 색상 체계 통일 후 간격·버튼 위계·숫자 정렬을 한곳에서 조정합니다. */
+/* 디자인 정리 2026-12-28: 색상 체계 통일 후 간격 및 버튼 위계 및 숫자 정렬을 한곳에서 조정합니다. */
 body{font-variant-numeric:tabular-nums}
 /* 빈 공간 축소: 관리자 레이아웃 */
 .admin-wrap{max-width:1320px;padding:20px 24px 32px}
@@ -1713,7 +1713,7 @@ body{font-variant-numeric:tabular-nums}
 .btn.danger{color:#b42318!important}
 .admin .btn.danger{background:#fff!important;border-color:#d4d4d4!important;color:#b42318!important}
 .admin .btn.danger:hover{background:#fff!important;border-color:#b42318!important;color:#b42318!important}
-/* 상태 배지: 색 배경을 걷어내고 글자·테두리로 구분합니다. 예약은 점선 테두리입니다 */
+/* 상태 배지: 색 배경을 걷어내고 글자 및 테두리로 구분합니다. 예약은 점선 테두리입니다 */
 .admin .pub-tag{background:#fff}
 .admin .pub-tag.on{background:#fff}
 .admin .pub-tag.off{background:#fff}
@@ -2218,7 +2218,7 @@ body.printing #printSheet{display:block}
   html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
 }
 
-/* 후속 수정 (2026-12-28-39): 정답·파일 관리 버튼 여백 제거, 세로 유지·가로 한 장 */
+/* 후속 수정 (2026-12-28-39): 정답 및 파일 관리 버튼 여백 제거, 세로 유지 및 가로 한 장 */
 #akMake,#fileUploadBtn{margin-left:auto!important}
 form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .actions:has(>#akMake),.actions:has(>#fileUploadBtn){display:flex!important;justify-content:flex-end!important;margin:-14px 0 0!important;padding:0!important}
@@ -2250,7 +2250,7 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important}
 }
 
-/* 후속 수정 (2026-12-28-41): 파일 다운로드 서명, 인쇄 가로 한 장·세로 유지 */
+/* 후속 수정 (2026-12-28-41): 파일 다운로드 서명, 인쇄 가로 한 장 및 세로 유지 */
 /* 인쇄용 화면은 일반 화면에서 항상 숨깁니다. 미리보기에서 방향을 바꿔 다시 그릴 때도 그대로 남아 있어야 합니다. */
 @media screen{
   #printSheet{display:none!important}
@@ -2288,7 +2288,7 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 @media print and (orientation:landscape){
   html,body{height:auto!important;max-height:none!important;overflow:visible!important}
   body.printing>#printSheet{height:auto!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;page-break-after:avoid!important;break-after:avoid!important}
-  /* iPad 인쇄 여백과 머리글·바닥글을 감안하여 양식 높이를 인쇄 가능 높이보다 충분히 낮게 둡니다. */
+  /* iPad 인쇄 여백과 머리글 및 바닥글을 감안하여 양식 높이를 인쇄 가능 높이보다 충분히 낮게 둡니다. */
   #printSheet .issue-page{height:156mm!important;max-height:156mm!important;margin:0!important;page-break-inside:avoid!important;break-inside:avoid!important;page-break-after:avoid!important;break-after:avoid!important}
 }
 
@@ -2330,7 +2330,7 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 
 /* 후속 수정 (2026-12-28-48): 안내문 조회 방법 배치, 성적표 인쇄 겹침 수정 */
 @media print{
-  /* 성명·개인식별코드 표와 조회 방법을 떨어뜨리고, 조회 방법은 아래쪽에 배치합니다. */
+  /* 성명 및 개인식별코드 표와 조회 방법을 떨어뜨리고, 조회 방법은 아래쪽에 배치합니다. */
   #printSheet .issue-sub{margin-top:38px!important}
   /* 번호의 시작 지점을 조회 방법 제목의 시작 지점과 맞추고 간격을 조금 더 띄웁니다. */
   #printSheet .issue-steps{margin:16px 0 0!important;padding-left:0!important;list-style-position:inside!important}
@@ -2348,7 +2348,7 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 /* 영역별 성적 분석은 위 내용과 중복되어 화면과 인쇄 모두에서 없앱니다. */
 .pa-section,.pa-wrap{display:none!important}
 
-/* 후속 수정 (2026-12-28-49): 성적표 출력 시험 자료·응시 일자 칸 제거, 관리자 이름 표시 보완 */
+/* 후속 수정 (2026-12-28-49): 성적표 출력 시험 자료 및 응시 일자 칸 제거, 관리자 이름 표시 보완 */
 @media print{
   body.printing #printSheet .result-section:has(#resultFiles),
   body.printing #printSheet .result-section:has(#previewFiles){display:none!important}
@@ -2458,3 +2458,12 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .operation-service-featured td{background:#e9f2ec!important}
 .operation-service-featured .operation-service-name{font-weight:700}
 .operation-state::before{border-radius:50%!important}
+
+/* 후속 수정 (2026-12-28-67): 강조 행 상태 색상, 안내문 성명 및 개인식별코드 크기 */
+.operation-service-featured.is-ok td{background:#e9f2ec!important}
+.operation-service-featured.is-warn td{background:#fbeae8!important}
+.operation-service-featured.is-muted td{background:#eeeeee!important}
+.issue-table th,.issue-table td{font-size:15px!important}
+.issue-table .issue-name{font-size:16px!important}
+.issue-table .issue-code{font-size:17px!important}
+@media print{#printSheet .issue-table th,#printSheet .issue-table td{font-size:15px!important}#printSheet .issue-table .issue-name{font-size:16px!important}#printSheet .issue-table .issue-code{font-size:17px!important}}
