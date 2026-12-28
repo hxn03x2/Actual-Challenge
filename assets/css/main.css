@@ -2474,3 +2474,10 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 
 /* 후속 수정 (2026-12-28-69): 학생 성적표 버튼 우측 배치 */
 .result-view .result-head>.actions{margin-left:auto!important;justify-content:flex-end!important}
+
+
+/* 후속 수정 (2026-12-28-70): 로그인 화면에서 넘어갈 때의 전환 애니메이션 */
+@keyframes loginEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.login-enter{animation:loginEnter .34s cubic-bezier(.2,.8,.25,1) both}
+@media(prefers-reduced-motion:reduce){.login-enter{animation:none}}
+@media print{.login-enter{animation:none!important}}
