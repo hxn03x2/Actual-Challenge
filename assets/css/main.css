@@ -2217,3 +2217,19 @@ body.printing #printSheet{display:block}
 @media print and (min-height:250mm){
   html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
 }
+
+/* 후속 수정 (2026-12-28-39): 정답·파일 관리 버튼 여백 제거, 세로 유지·가로 한 장 */
+#akMake,#fileUploadBtn{margin-left:auto!important}
+form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
+.actions:has(>#akMake),.actions:has(>#fileUploadBtn){display:flex!important;justify-content:flex-end!important;margin:-14px 0 0!important;padding:0!important}
+@media print and (orientation:portrait){
+  html,body{display:block!important;visibility:visible!important;height:auto!important;overflow:visible!important}
+  body.printing>#printSheet{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;visibility:visible!important}
+  #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important}
+}
+@media print and (orientation:landscape){
+  @page{size:A4 landscape;margin:8mm}
+  html,body{width:100%!important;height:auto!important;overflow:visible!important}
+  body.printing>#printSheet{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+  #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;page-break-inside:avoid!important;break-inside:avoid!important}
+}
