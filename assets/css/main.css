@@ -1835,6 +1835,10 @@ body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 .admin .access-summary>div+div{border-left:1px solid #e3e4e6}
 .admin .access-summary span{display:block;font-size:12px;color:#5f6062;margin-bottom:4px}
 .admin .access-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
+.admin .access-table tr.access-admin td:first-child{border-left:3px solid #393a3c}
+.admin .access-table tr.access-student td:first-child{border-left:3px solid #6f8e7a}
+.admin .access-table tr.access-admin .access-kind{color:#393a3c;font-weight:600}
+.admin .access-table tr.access-student .access-kind{color:#52715e;font-weight:600}
 .admin .access-table tr.access-failed td{background:#f7f7f8}
 .admin .access-table tr.access-unusual td{background:#f9ecea}
 .admin .access-table tr.access-unusual td:first-child{border-left:3px solid #9c2b21}
