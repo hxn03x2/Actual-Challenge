@@ -2119,3 +2119,27 @@ body.printing #printSheet{display:block}
 @media print and (max-aspect-ratio:1/1){
   html,body{display:none!important}
 }
+
+/* 후속 수정 (2026-12-28-36): A4 가로 한 장 인쇄, 정오표 범례, 출력 정리 */
+.sheet-legend .lg{border-radius:50%!important}
+.pa-section,.pa-wrap{display:none!important}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{margin:0!important;padding:0!important}
+  body.printing>*{display:none!important}
+  body.printing>#printSheet{display:block!important;width:297mm!important;height:209mm!important;max-height:209mm!important;overflow:hidden!important;margin:0!important;padding:0!important}
+  #printSheet .issue-page{width:297mm!important;height:209mm!important;max-height:209mm!important}
+  #printSheet .exam-picker,#printSheet .result-tabs,#printSheet .sheet-controls,#printSheet .shcol,#printSheet .result-actions,#printSheet .pending-notice,#printSheet .preview-label,#printSheet .exam-files,#printSheet .exam-files-head,#printSheet .pa-section,#printSheet .pa-wrap,#printSheet .trend-pane,#printSheet button{display:none!important}
+  #printSheet .result-view,#printSheet .preview-frame{padding:10mm 12mm!important;box-sizing:border-box!important}
+}
+@media print and (orientation:portrait){
+  html,body,body.printing>#printSheet{display:none!important}
+}
+@media print and (max-aspect-ratio:1/1){
+  html,body,body.printing>#printSheet{display:none!important}
+}
+.sheet-legend .lg.ok{background:#fff!important;border:2px solid #2f6f4a!important;box-sizing:border-box}
+.sheet-legend .lg.pick{background:#2f6f4a!important;border:2px solid #2f6f4a!important;box-shadow:none!important;box-sizing:border-box}
+.sheet-legend .lg.ok{border-color:#7fae90!important}
+.sheet-legend .lg.pick{background:#7fae90!important;border-color:#7fae90!important}
+.sheet-legend .lg.bad{background:#d99a94!important}
