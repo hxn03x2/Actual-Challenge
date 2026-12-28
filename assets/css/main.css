@@ -2312,3 +2312,18 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   #printSheet .issue-page{height:132mm!important;max-height:132mm!important;page-break-inside:avoid!important;break-inside:avoid!important}
   #printSheet .issue-page:last-child{page-break-after:avoid!important;break-after:avoid!important}
 }
+
+/* 후속 수정 (2026-12-28-47): 안내문 간격, 팝업창 애니메이션 */
+@keyframes popupFade{from{opacity:0}to{opacity:1}}
+@keyframes popupRise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.confirm-overlay,.file-edit-overlay,.preview-modal,.logout-overlay{animation:popupFade .18s ease-out}
+.confirm-box,.file-edit-dialog,.preview-modal>* ,.logout-panel{animation:popupRise .22s cubic-bezier(.2,.8,.25,1)}
+#adminMessage.toast{transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.25,1),visibility .22s}
+@media (prefers-reduced-motion:reduce){.confirm-overlay,.file-edit-overlay,.preview-modal,.logout-overlay,.confirm-box,.file-edit-dialog,.preview-modal>* ,.logout-panel{animation:none}}
+@media print{
+  /* 낫표 제목과 아래 줄 간격을 조금 붙이고, 조회 방법과 밑 줄 간격은 조금 더 넓힙니다. */
+  #printSheet .issue-head{padding-bottom:7px!important;margin-bottom:14px!important}
+  #printSheet .issue-kicker{margin-bottom:12px!important}
+  #printSheet .issue-sub{padding-bottom:12px!important}
+  #printSheet .issue-steps{margin-top:10px!important}
+}
