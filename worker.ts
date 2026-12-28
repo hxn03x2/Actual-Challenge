@@ -26,6 +26,15 @@ export default {
       try { await db.insert("admin_audit_log", { admin_code: adminCode, admin_name: adminName, action: act, summary: String(summary).slice(0, 500) }); } catch { /* 기록 실패가 업무를 중단시키지 않도록 한다. */ }
     };
 
+    // 공지는 작업 기록 표에 구분하여 보관한다. (별도 표를 새로 만들지 않아 기존 환경에서도 바로 동작한다.)
+    const loadNotices = async (database: any) => {
+      const r = await database.select("admin_audit_log", "admin_code,summary,created_at", { where: [["eq", "action", "notice_store"]], limit: 200, order: [["created_at", "desc"]] });
+      if (r.error) return [];
+      const out: any[] = [];
+      for (const row of r.data ?? []) { try { const n = JSON.parse(String(row.summary ?? "")); if (n && n.id) out.push(n); } catch { /* 형식이 잘못된 공지 기록은 건너뛴다. */ } }
+      return out.sort((a, b) => String(b.updated_at ?? "").localeCompare(String(a.updated_at ?? "")));
+    };
+
     // Student lookup is public, but identity is checked on the server.
     if (action === "lookup_student") {
       const verified = await verifyStudent(db, req, sessionSecret, body.student_code, body.birthdate);
@@ -142,7 +151,8 @@ export default {
       }
       const fileResult = await listExamFiles(db, g => accessKeys.has(`${g.year}|${g.grade}|${g.typeCode}|${g.area}`));
       const pending = (ownRes.data ?? []).filter((x: any) => !x.published_at || new Date(x.published_at).getTime() > nowMs).map((x: any) => ({ academic_year: x.academic_year ?? null, school_grade: x.school_grade ?? null, exam_type: x.exam_type ?? null, area: x.area ?? null, published_at: x.published_at ?? null }));
-      return json({ scores, files: fileResult.files, pending_publications: pending });
+      const noticeRows = await loadNotices(db);
+      return json({ scores, files: fileResult.files, pending_publications: pending, notices: noticeRows.filter((n: any) => n.active).map((n: any) => ({ title: n.title, body: n.body, updated_at: n.updated_at })) });
     }
 
     // Student file download: identity and exam participation are verified on the server.
@@ -182,7 +192,7 @@ export default {
     if (action === "admin_login") {
       const code = String(body.admin_code ?? body.code ?? "").trim().toUpperCase();
       const birthdate = String(body.birthdate ?? "").trim();
-      let accounts: Array<{ code: string; birthdate: string; name?: string }>;
+      let accounts: Array<{ code: string; birthdate: string; name?: string; role?: string; permission?: string }>;
       try { accounts = JSON.parse(accountsRaw); } catch { return json({ error: "관리자 계정 설정 형식이 올바르지 않습니다." }, 500); }
       const ip = clientIp(req);
       const ipHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(ip + sessionSecret))));
@@ -204,15 +214,19 @@ export default {
       }
       await db.delete("admin_login_attempts", { where: [["eq", "ip_hash", ipHash]] });
       const adminName = typeof matchedAdmin?.name === "string" ? matchedAdmin.name.trim() : "";
+      // 권한: role 또는 permission에 view(조회), input(입력), full(전체) 중 하나를 적는다. 적지 않으면 기존과 같은 전체 권한이다.
+      const rawPerm = String(matchedAdmin?.role ?? matchedAdmin?.permission ?? "full").trim().toLowerCase();
+      const permission = ["view", "input", "full"].includes(rawPerm) ? rawPerm : "full";
+      const permissionLabel = permission === "view" ? "조회 권한" : permission === "input" ? "입력 권한" : "전체 권한";
       const header = encodeJson({ alg: "HS256", typ: "JWT" });
-      const payload = encodeJson({ sub: code, role: "admin", name: adminName, exp: Math.floor(now / 1000) + 2 * 60 * 60 });
+      const payload = encodeJson({ sub: code, role: "admin", perm: permission, name: adminName, exp: Math.floor(now / 1000) + 2 * 60 * 60 });
       const unsigned = `${header}.${payload}`;
       const key = await crypto.subtle.importKey("raw", enc.encode(sessionSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
       const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(unsigned)));
       recordInBackground(db);
       const { data: previousLogin } = await db.select("admin_audit_log", "created_at", { where: [["eq", "admin_code", code], ["eq", "action", "admin_login"]], order: [["created_at", "desc"]], limit: 1, single: "maybe" });
-      await writeAudit(code, adminName, "admin_login", "관리자 로그인");
-      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName, last_login_at: previousLogin?.created_at ?? null });
+      await writeAudit(code, adminName, "admin_login", `관리자 로그인 (${permissionLabel})`);
+      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName, permission, permission_label: permissionLabel, last_login_at: previousLogin?.created_at ?? null });
     }
 
     // All management operations require a short-lived, server-signed token.
@@ -229,6 +243,12 @@ export default {
     if (!validSig || claims?.role !== "admin" || !claims?.sub || Number(claims.exp) <= Math.floor(Date.now() / 1000)) return json({ error: "관리자 인증이 만료되었거나 유효하지 않습니다." }, 401);
 
     const adminCode = String(claims.sub);
+    // 권한별 쓰기 제한은 화면이 아니라 서버에서 강제한다. 옛 토큰에 권한 정보가 없으면 기존 전체 권한으로 본다.
+    const permission = ["view", "input", "full"].includes(String(claims.perm ?? "")) ? String(claims.perm) : "full";
+    const READ_ACTIONS = new Set(["dashboard", "pending_summary", "access_log", "audit_log", "list_exam_files", "get_exam_file_url", "file_check_state", "answer_review_status", "list_notices", "record_changes", "admin_logout"]);
+    const INPUT_ACTIONS = new Set(["save_student", "save_score", "save_cutoff", "save_cutoffs", "save_answer_key", "save_national", "create_exam_upload", "confirm_exam_upload", "update_exam_file", "rename_exam_file", "bulk_result_log", "auto_answer_key", "auto_points", "log_auto_failure", "mark_files_checked", "answer_review_done"]);
+    if (permission === "view" && !READ_ACTIONS.has(action)) return json({ error: "조회 권한으로는 등록, 수정, 삭제 작업을 할 수 없습니다. 전체 권한 또는 입력 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
+    if (permission === "input" && !READ_ACTIONS.has(action) && !INPUT_ACTIONS.has(action)) return json({ error: "입력 권한으로는 삭제, 공개 설정, 공지 관리 작업을 할 수 없습니다. 전체 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
     const adminDisplay = String(claims.name ?? "");
     recordInBackground(db); // 관리자 요청이 오는 즉시 빠진 변경 기록을 뒤에서 보충한다. (이미 기록된 줄은 건너뛴다.)
     const audit = (act: string, summary: string) => writeAudit(adminCode, adminDisplay, act, summary);
@@ -338,7 +358,7 @@ export default {
         ]);
         if (s.error || c.error || g.error || k.error) return json({ error: "관리 데이터를 불러오지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하시기 바랍니다." }, 500);
         const recentLogins = await db.select("admin_audit_log", "admin_code,created_at", { where: [["eq", "action", "student_login"]], order: [["created_at", "desc"]], limit: 5 });
-        return json({ recent_student_logins: recentLogins.error ? [] : (recentLogins.data ?? []), students: s.data ?? [], scores: c.data ?? [], answer_keys: k.data ?? [], cutoffs: (g.data ?? []).filter((cut: any) => !isEnglish(cut.area) && Number(cut.grade) <= 8), issues: await loadIssues(db, k.data ?? []), national: await loadNational(db) });
+        return json({ recent_student_logins: recentLogins.error ? [] : (recentLogins.data ?? []), students: s.data ?? [], scores: c.data ?? [], answer_keys: k.data ?? [], cutoffs: (g.data ?? []).filter((cut: any) => !isEnglish(cut.area) && Number(cut.grade) <= 8), issues: await loadIssues(db, k.data ?? []), national: await loadNational(db), notices: await loadNotices(db), permission });
       }
       case "pending_summary": {
         const k = await fetchAll((a, b) => db.select("answer_keys", "id,academic_year,school_grade,exam_type,area,variant,items", { range: [a, b], order: [["id", "asc"]] }));
@@ -409,7 +429,7 @@ export default {
         const actQ = /^[a-z_]{1,40}$/.test(String(body.act ?? "")) ? String(body.act) : "";
         const fromQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.from ?? "")) ? String(body.from) : "";
         const toQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.to ?? "")) ? String(body.to) : "";
-        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra,student_login_failed,admin_login_failed)"]];
+        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra,student_login_failed,admin_login_failed,notice_store)"]];
         if (actQ) auditWhere.push(["eq", "action", actQ]);
         if (fromQ) auditWhere.push(["gte", "created_at", `${fromQ}T00:00:00+09:00`]);
         if (toQ) auditWhere.push(["lte", "created_at", `${toQ}T23:59:59.999+09:00`]);
@@ -808,6 +828,30 @@ export default {
         const label = mode === "now" ? "즉시 공개" : mode === "hide" ? "비공개 전환" : `예약 공개(${new Date(String(when)).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour12: false })})`;
         await audit("set_publication", `성적 공개 설정: ${label} / ${ids.length}건${body.label ? ` / ${String(body.label).slice(0, 120)}` : ""}`);
         return json({ updated: ids.length, published_at: when });
+      }
+      case "list_notices": {
+        return json({ notices: await loadNotices(db) });
+      }
+      case "save_notice": {
+        const title = String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+        const noticeBody = String(body.body ?? "").trim().slice(0, 1000);
+        if (!title || !noticeBody) return json({ error: "공지 제목과 내용을 입력하여 주시기 바랍니다." }, 400);
+        const id = /^[A-Za-z0-9-]{8,60}$/.test(String(body.id ?? "")) ? String(body.id) : crypto.randomUUID();
+        const notice = { id, title, body: noticeBody, active: body.active !== false, updated_at: new Date().toISOString() };
+        await db.delete("admin_audit_log", { where: [["eq", "action", "notice_store"], ["eq", "admin_code", id]] });
+        const ins = await db.insert("admin_audit_log", { admin_code: id, admin_name: adminDisplay || "관리자", action: "notice_store", summary: JSON.stringify(notice).slice(0, 4000) });
+        if (ins.error) return json({ error: "공지를 저장하지 못하였습니다." }, 500);
+        await audit("notice_save", `공지 ${body.id ? "수정" : "등록"}: ${title} (${notice.active ? "게시 중" : "내림"})`);
+        return json({ success: true, notice });
+      }
+      case "delete_notice": {
+        const id = String(body.id ?? "");
+        if (!/^[A-Za-z0-9-]{8,60}$/.test(id)) return json({ error: "공지 정보를 확인하여 주시기 바랍니다." }, 400);
+        const existing = (await loadNotices(db)).find((n: any) => n.id === id);
+        const r = await db.delete("admin_audit_log", { where: [["eq", "action", "notice_store"], ["eq", "admin_code", id]] });
+        if (r.error) return json({ error: "공지를 삭제하지 못하였습니다." }, 500);
+        await audit("notice_delete", `공지 삭제: ${existing ? existing.title : id}`);
+        return json({ success: true });
       }
       default: return json({ error: "지원하지 않는 작업입니다." }, 400);
     }

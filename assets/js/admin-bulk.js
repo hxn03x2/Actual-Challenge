@@ -66,6 +66,16 @@ function parseBulkScores(text,ctx){
   }
   return rows;
 }
+function bulkDownloadFailed(kind,failed){
+  if(!failed.length)return;
+  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const lines=[["행","입력 내용","실패 사유"].map(cell).join(",")].concat(failed.map(f=>[f.line,f.raw,f.reason].map(cell).join(",")));
+  const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=kind==="students"?"학생-일괄-등록-실패-행.csv":"성적-일괄-등록-실패-행.csv";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function bulkFailedButtonHtml(id,count){return count?`<button type="button" class="btn quiet" id="${id}">실패한 ${count}행 표 파일로 내려받기</button>`:""}
 function bulkStatusHtml(r){
   if(r.errors.length)return `<span class="bulk-err">${r.errors.map(esc).join("<br>")}</span>`;
   if(r.warnings.length)return `<span class="bulk-warn">${r.warnings.map(esc).join("<br>")}</span>`;
@@ -88,7 +98,7 @@ function mountBulkStudents(){
     <td><input data-bulk-code="${i}" value="${esc(r.code)}" maxlength="6" autocomplete="off" aria-label="${r.line}행 개인식별코드"></td>
     <td><input data-bulk-birth="${i}" value="${esc(r.birthdate)}" maxlength="8" inputmode="numeric" autocomplete="off" aria-label="${r.line}행 생년월일"></td>
     <td>${bulkStatusHtml(r)}</td></tr>`).join("")}</tbody></table></div>
-    <div class="actions"><button type="button" class="btn primary" id="bulkStudentSave" ${ok?"":"disabled"}>선택한 ${ok}명 등록</button></div>
+    <div class="actions"><button type="button" class="btn primary" id="bulkStudentSave" ${ok?"":"disabled"}>선택한 ${ok}명 등록</button>${bulkFailedButtonHtml("bulkStudentFailed",rows.filter(r=>r.errors.length).length)}</div>
     <p class="field-note">미리보기에서 개인식별코드와 생년월일을 고칠 수 있습니다. 고친 뒤에는 미리보기를 다시 눌러 상태를 확인하여 주시기 바랍니다.</p>`;
     box.querySelectorAll("[data-bulk-inc]").forEach(cb=>cb.onchange=()=>{rows[Number(cb.dataset.bulkInc)].include=cb.checked;draw()});
     const reparse=()=>{
@@ -102,6 +112,7 @@ function mountBulkStudents(){
       rows=parseBulkStudents(text,students,genStudentCode);draw();
     };
     $("bulkStudentPreview").onclick=reparse;
+    const failedBtn=$("bulkStudentFailed");if(failedBtn)failedBtn.onclick=()=>bulkDownloadFailed("students",rows.filter(r=>r.errors.length).map(r=>({line:r.line,raw:r.raw,reason:r.errors.join(" ")})));
     const saveBtn=$("bulkStudentSave");
     if(saveBtn)saveBtn.onclick=async()=>{
       const targets=rows.filter(r=>r.include&&!r.errors.length);
@@ -110,11 +121,12 @@ function mountBulkStudents(){
       saveBtn.disabled=true;let done=0;const failed=[];
       for(const r of targets){
         try{await call("save_student",{student:{id:null,student_code:r.code,birthdate:r.birthdate}});done++}
-        catch(e){failed.push(`${r.line}행 ${r.code}: ${e.message}`)}
+        catch(e){failed.push({line:r.line,raw:r.raw,code:r.code,reason:e.message})}
       }
-      try{await call("bulk_result_log",{summary:`학생 일괄 등록: 대상 ${targets.length}명, 등록 ${done}명, 실패 ${failed.length}명${failed.length?" ("+failed.join(" / ").slice(0,300)+")":""}`})}catch(e){}
-      say(failed.length?`학생 ${done}명을 등록하였고 ${failed.length}명은 등록하지 못했습니다. ${failed.join(" / ")}`:`학생 ${done}명을 일괄 등록했습니다.`,failed.length?"error":"success");
-      await render("students");
+      try{await call("bulk_result_log",{summary:`학생 일괄 등록: 대상 ${targets.length}명, 등록 ${done}명, 실패 ${failed.length}명${failed.length?" ("+failed.map(f=>f.line+"행 "+f.code+": "+f.reason).join(" / ").slice(0,300)+")":""}`})}catch(e){}
+      say(failed.length?`학생 ${done}명을 등록하였고 ${failed.length}명은 등록하지 못했습니다.`:`학생 ${done}명을 일괄 등록했습니다.`,failed.length?"error":"success");
+      if(failed.length){const box=$("bulkStudentResult");box.insertAdjacentHTML("beforeend",`<div class="actions">${bulkFailedButtonHtml("bulkStudentSaveFailed",failed.length)}<button type="button" class="btn quiet" id="bulkStudentRefresh">목록 새로고침</button></div>`);$("bulkStudentSaveFailed").onclick=()=>bulkDownloadFailed("students",failed);$("bulkStudentRefresh").onclick=()=>render("students");saveBtn.disabled=false}
+      else await render("students");
     };
   };
   $("bulkStudentPreview").onclick=()=>{rows=parseBulkStudents($("bulkStudentText").value,students,genStudentCode);draw()};
@@ -144,7 +156,7 @@ function mountBulkScores(){
     <td><input data-bulk-code="${i}" value="${esc(r.code)}" maxlength="6" autocomplete="off" aria-label="${r.line}행 개인식별코드"></td>
     <td><input data-bulk-value="${i}" value="${esc(r.value)}" autocomplete="off" aria-label="${r.line}행 원점수"></td>
     <td>${bulkStatusHtml(r)}</td></tr>`).join("")}</tbody></table></div>
-    <div class="actions"><button type="button" class="btn primary" id="bulkScoreSave" ${ok?"":"disabled"}>선택한 ${ok}건 등록</button></div>
+    <div class="actions"><button type="button" class="btn primary" id="bulkScoreSave" ${ok?"":"disabled"}>선택한 ${ok}건 등록</button>${bulkFailedButtonHtml("bulkScoreFailed",rows.filter(r=>r.errors.length).length)}</div>
     <p class="field-note">미리보기에서 개인식별코드와 원점수를 고칠 수 있습니다. 고친 뒤에는 미리보기를 다시 눌러 상태를 확인하여 주시기 바랍니다.</p>`;
     box.querySelectorAll("[data-bulk-inc]").forEach(cb=>cb.onchange=()=>{rows[Number(cb.dataset.bulkInc)].include=cb.checked;draw()});
     $("bulkScorePreview").onclick=()=>{
@@ -153,6 +165,7 @@ function mountBulkScores(){
         $("bulkScoreText").value=text;rows=parseBulkScores(text,ctxOf());draw();
       }catch(e){say(e.message,"error")}
     };
+    const failedBtn=$("bulkScoreFailed");if(failedBtn)failedBtn.onclick=()=>bulkDownloadFailed("scores",rows.filter(r=>r.errors.length).map(r=>({line:r.line,raw:r.raw,reason:r.errors.join(" ")})));
     const saveBtn=$("bulkScoreSave");
     if(saveBtn)saveBtn.onclick=async()=>{
       const targets=rows.filter(r=>r.include&&!r.errors.length);
@@ -161,11 +174,12 @@ function mountBulkScores(){
       saveBtn.disabled=true;let done=0;const failed=[];
       for(const r of targets){
         try{await call("save_score",{score:{id:null,student_id:r.studentId,...meta,score:r.absent?null:r.score,...(r.absent?{absent:true}:{})}});done++}
-        catch(e){failed.push(`${r.line}행 ${r.code}: ${e.message}`)}
+        catch(e){failed.push({line:r.line,raw:r.raw,code:r.code,reason:e.message})}
       }
-      try{await call("bulk_result_log",{summary:`성적 일괄 등록: ${label} / 대상 ${targets.length}건, 등록 ${done}건, 실패 ${failed.length}건${failed.length?" ("+failed.join(" / ").slice(0,300)+")":""}`})}catch(e){}
-      say(failed.length?`성적 ${done}건을 등록하였고 ${failed.length}건은 등록하지 못했습니다. ${failed.join(" / ")}`:`성적 ${done}건을 일괄 등록했습니다.`,failed.length?"error":"success");
-      await render("scores");
+      try{await call("bulk_result_log",{summary:`성적 일괄 등록: ${label} / 대상 ${targets.length}건, 등록 ${done}건, 실패 ${failed.length}건${failed.length?" ("+failed.map(f=>f.line+"행 "+f.code+": "+f.reason).join(" / ").slice(0,300)+")":""}`})}catch(e){}
+      say(failed.length?`성적 ${done}건을 등록하였고 ${failed.length}건은 등록하지 못했습니다.`:`성적 ${done}건을 일괄 등록했습니다.`,failed.length?"error":"success");
+      if(failed.length){const box=$("bulkScoreResult");box.insertAdjacentHTML("beforeend",`<div class="actions">${bulkFailedButtonHtml("bulkScoreSaveFailed",failed.length)}<button type="button" class="btn quiet" id="bulkScoreRefresh">목록 새로고침</button></div>`);$("bulkScoreSaveFailed").onclick=()=>bulkDownloadFailed("scores",failed);$("bulkScoreRefresh").onclick=()=>render("scores");saveBtn.disabled=false}
+      else await render("scores");
     };
   };
   $("bulkScorePreview").onclick=()=>{
