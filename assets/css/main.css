@@ -2777,3 +2777,22 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .tr-admin .tr-right .tr-side-head{padding-top:6px!important}
 .tr-admin .tr-note{clear:both!important;width:100%!important;white-space:nowrap!important;overflow-x:auto!important;text-align:left!important;margin:10px 0 0!important;padding:9px 0 0!important;border-top:1px solid #d8d9db!important}
 @media(max-width:640px){.tr-admin .tr-doc-head{gap:12px!important}.tr-admin .tr-areas{gap:0 12px!important;max-width:56%!important}.tr-admin .tr-areas button+button::before{left:-6.5px}.tr-admin .tr-grades{gap:12px!important}.tr-admin .tr-grades button+button::before{left:-6.5px}.tr-admin .tr-summary>div:first-child{padding-left:10px!important}}
+
+/* 2026-12-28-88 statistics grade position, chart insets, divider and spacing */
+.tr-admin .tr-stat-bar{justify-content:flex-start!important}
+.tr-admin .tr-doc-head{padding:0 0 12px!important}
+.tr-admin .tr-doc-title{padding-top:14px!important}
+.tr-admin .tr-doc-title p{margin-top:5px!important}
+.tr-admin .tr-summary>div{padding:16px 14px 15px!important}
+.tr-admin .tr-summary>div:first-child{padding-left:18px!important}
+.tr-admin .tr-card{margin-top:20px!important;padding:18px 20px!important;column-gap:28px!important;box-sizing:border-box!important;background:#fff!important}
+.tr-admin .tr-left{min-width:0!important;padding:6px 4px 12px 6px!important;box-sizing:border-box!important}
+.tr-admin .tr-right{min-width:0!important;margin:12px 0!important;padding:6px 6px 12px 24px!important;border-left:1px solid #dedfe1!important;background:transparent!important;box-sizing:border-box!important}
+.tr-admin .tr-bar{padding-bottom:8px!important}
+.tr-admin .tr-sel{padding-bottom:10px!important}
+.tr-admin .tr-detail>div{padding-top:13px!important;padding-bottom:13px!important}
+.tr-admin .tr-right .tr-side-head{padding-top:10px!important;padding-bottom:8px!important}
+.tr-admin .tr-year>summary{padding:9px 4px 9px 0!important}
+.tr-admin .tr-row{padding:9px 4px!important}
+.tr-admin .tr-note{margin-top:16px!important;padding-top:12px!important}
+@media(max-width:760px){.tr-admin .tr-card{padding:14px!important;column-gap:0!important}.tr-admin .tr-left{padding:4px 2px 10px!important}.tr-admin .tr-right{margin:10px 0 0!important;padding:14px 2px 6px!important;border-left:0!important;border-top:1px solid #dedfe1!important}.tr-admin .tr-summary>div{padding:13px 10px 12px!important}.tr-admin .tr-summary>div:first-child{padding-left:12px!important}}
