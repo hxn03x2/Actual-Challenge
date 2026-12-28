@@ -2742,3 +2742,12 @@ body.stu-on .trend-pane .tr-areas button[aria-selected="true"],.preview-frame .t
 /* 2026-12-28-85 trend area tabs flush with the result-tab rule */
 body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{margin-top:-11px!important}
 @media(max-width:640px){body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{margin-top:-11px!important}}
+
+/* 2026-12-28-86 result and area tab separators */
+.result-head .result-tabs{gap:14px!important}
+.result-head .result-tabs button{position:relative!important}
+.result-head .result-tabs button+button::before{content:"";position:absolute;left:-7.5px;top:50%;width:1px;height:13px;transform:translateY(-50%);background:#d3d4d6;pointer-events:none}
+body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{gap:0 14px!important}
+body.stu-on .trend-pane .tr-areas button,.preview-frame .trend-pane .tr-areas button{position:relative!important}
+body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pane .tr-areas button+button::before{content:"";position:absolute;left:-7.5px;top:50%;width:1px;height:12px;transform:translateY(-50%);background:#d3d4d6;pointer-events:none}
+@media(max-width:640px){.result-head .result-tabs{gap:12px!important}.result-head .result-tabs button+button::before{left:-6.5px}body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{gap:0 12px!important}body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pane .tr-areas button+button::before{left:-6.5px}}
