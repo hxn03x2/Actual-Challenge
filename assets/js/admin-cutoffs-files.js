@@ -31,7 +31,61 @@ async function filesView(){
  $("refreshFiles").onclick=list;
  $("fileForm").onsubmit=async e=>{e.preventDefault();const file=$("examFileInput").files[0];if(!file)return;if(!/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(file.name)){say('MP3, PDF, HWP, HWPX, ZIP 파일만 업로드할 수 있습니다.','error');return}if(/\.zip$/i.test(file.name)&&$("examFileCategory").value!=="audio"){say('ZIP 파일은 자료 종류를 듣기평가 음원으로 선택한 경우에만 업로드할 수 있습니다.','error');return}if(file.size<1||file.size>500*1024*1024){say('파일 크기는 1바이트 이상 500MB 이하여야 합니다.','error');return}const btn=$("fileUploadBtn"),progress=$("fileProgress");const showProgress=(text,pct)=>{progress.classList.add('show');progress.innerHTML=`${esc(text)}${/(준비하고 있습니다)$/.test(text)?dotsHtml:''}${pct===undefined?'':`<div style="height:4px;background:#d8d9db;margin-top:7px"><div style="height:100%;width:${pct}%;background:#222325"></div></div>`}`};clearTimeout(window.__progTimer);progress.classList.remove('fading');btn.disabled=true;btn.innerHTML='업로드 중'+dotsHtml;showProgress('업로드를 준비하고 있습니다');try{const meta={category:$("examFileCategory").value,academicYear:$("fileYear").value,schoolGrade:$("fileGrade").value,examType:$("fileType").value,areaCode:$("fileArea").value};const ticket=await call('create_exam_upload',{fileName:file.name,fileSize:file.size,...meta});await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',ticket.signedUrl);xhr.upload.onprogress=ev=>{if(ev.lengthComputable){const pct=Math.round(ev.loaded/ev.total*100);showProgress(`업로드 중입니다. ${pct}% (${fileSize(ev.loaded)} / ${fileSize(ev.total)})`,pct)}};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('파일 업로드에 실패했습니다. (오류 코드 '+xhr.status+')'));xhr.onerror=()=>reject(Error('네트워크 오류로 파일 업로드에 실패했습니다.'));xhr.onabort=()=>reject(Error('파일 업로드가 중단되었습니다.'));xhr.send(file)});await call('confirm_exam_upload',{path:ticket.path});$("examFileInput").value='';let ing=null;if((meta.category==='answer'||meta.category==='paper')&&/\.pdf$/i.test(file.name)){showProgress('파일을 읽고 있습니다');ing=await ingestAnswerPdf(file,meta)}showProgress('업로드가 완료되었습니다.',100);clearTimeout(window.__progTimer);window.__progTimer=setTimeout(()=>{progress.classList.add('fading');setTimeout(()=>{progress.classList.remove('show','fading');progress.innerHTML=''},380)},2600);say(ing?ing.msg:'업로드가 완료되었습니다.',ing&&!ing.ok?'error':'success');markOpen(meta);await list();refreshBadges()}catch(err){showProgress(err.message||'업로드에 실패했습니다.');say(err.message||'업로드에 실패했습니다.','error')}finally{btn.disabled=false;btn.textContent='파일 업로드'}};
  $("fileList").onclick=async e=>{const down=e.target.closest('[data-filedown]');if(down){try{const d=await call('get_exam_file_url',{path:down.dataset.filedown});if(!d.url)throw Error('다운로드 주소를 만들지 못했습니다.');window.open(d.url,'_blank','noopener')}catch(err){say(err.message,'error')}return}const saveCat=e.target.closest('[data-save-file-category]');if(saveCat){const modal=$('fileCategoryEdit');const path=modal?.dataset.path;const v={academicYear:$('editYear').value,schoolGrade:$('editGrade').value,examType:$('editType').value,areaCode:$('editArea').value,category:$('editCategory').value};if(!path||Object.values(v).some(x=>!x)){say('모든 항목을 선택하여 주시기 바랍니다. ','error');return}try{await call('update_exam_file',{path,...v});modal.remove();say('파일 정보를 수정했습니다.','success');await list()}catch(err){say(err.message,'error')}return}const cancelCat=e.target.closest('[data-cancel-file-category]');if(cancelCat){$('fileCategoryEdit')?.remove();return}const edit=e.target.closest('[data-fileedit]');if(edit){$('fileCategoryEdit')?.remove();const d=edit.dataset;const curCat=(resourceTypes.find(r=>r.label===d.category)||{}).value||'';const curArea=(areas.find(x=>x.label===d.area)||{}).value||'';const years=[...new Set(['2022','2023','2024','2025','2026','2027',d.year].filter(Boolean))].sort();const typeOpts=(g,cur)=>`<option value="">시험 종류 선택</option>${examTypesFor(($('editYear')||{}).value||d.year,g,cur).map(x=>`<option value="${esc(x)}" ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}`;const listOpts=(items,cur)=>items.filter(x=>x.value).map(x=>`<option value="${esc(x.value)}" ${x.value===cur?'selected':''}>${esc(x.label)}</option>`).join('');$("fileList").insertAdjacentHTML('beforeend',`<div class="file-edit-overlay" id="fileCategoryEdit" data-path="${esc(d.fileedit)}"><form class="file-edit-dialog" style="max-height:92vh;overflow:auto"><h3>파일 정보 수정</h3><div class="field"><label for="editYear">학년도</label><select id="editYear">${years.map(y=>`<option value="${y}" ${y===d.year?'selected':''}>${y}학년도</option>`).join('')}</select></div><div class="field"><label for="editGrade">학년</label><select id="editGrade">${[1,2,3].map(g=>`<option value="${g}" ${String(g)===d.grade?'selected':''}>고등학교 ${g}학년</option>`).join('')}</select></div><div class="field"><label for="editType">시험 종류</label><select id="editType">${typeOpts(d.grade,d.type)}</select></div><div class="field"><label for="editArea">영역</label><select id="editArea">${listOpts(areas,curArea)}</select></div><div class="field"><label for="editCategory">자료 종류</label><select id="editCategory">${listOpts(resourceTypes,curCat)}</select></div><div class="actions"><button type="button" class="btn quiet" data-cancel-file-category>취소</button><button type="button" class="btn primary" data-save-file-category>수정 내용 저장</button></div></form></div>`);$('editGrade').onchange=()=>{$('editType').innerHTML=typeOpts($('editGrade').value,$('editType').value)};$('editYear').onchange=$('editGrade').onchange;return}const del=e.target.closest('[data-filedel]');if(del&&confirm('이 파일을 영구 삭제하시겠습니까?'))try{await call('delete_exam_file',{path:del.dataset.filedel});say('파일을 삭제했습니다.','success');await list()}catch(err){say(err.message,'error')}};
- await list();
+ initMultiUpload(list,markOpen); await list();
 }
 function fileSize(bytes){const n=Number(bytes||0);if(n<1024)return `${n} B`;if(n<1024*1024)return `${(n/1024).toFixed(1)} KB`;if(n<1024*1024*1024)return `${(n/1024/1024).toFixed(1)} MB`;return `${(n/1024/1024/1024).toFixed(2)} GB`}
 
+
+function guessFileMeta(name){
+ const n=String(name||"");
+ const year=(n.match(/20\d{2}/)||[])[0]||"";
+ const grade=(n.match(/고\s*([123])|([123])\s*학년/)||[]).slice(1).find(Boolean)||"";
+ const month=(n.match(/(1[0-2]|[1-9])\s*월/)||[])[1]||"";
+ let examType="";
+ if(month){if(/모의평가/.test(n))examType=month+"월 대학수학능력시험 모의평가";else if(/수능|대학수학능력시험/.test(n)&&month==="11")examType="11월 대학수학능력시험";else examType=month+"월 전국연합학력평가"}
+ const area=/국어/.test(n)?"korean":/수학/.test(n)?"math":/영어/.test(n)?"english":/사회|통합사회/.test(n)?"social":/과학|통합과학/.test(n)?"science":"";
+ const category=/듣기|음원|\.mp3$/i.test(n)?"audio":/정답|해설/.test(n)?"answer":/문제/.test(n)?"paper":"";
+ return {academicYear:year,schoolGrade:grade,examType,areaCode:area,category};
+}
+function initMultiUpload(list,markOpen){
+ const form=$("fileForm");if(!form||$("multiUploadBox"))return;
+ const box=document.createElement("section");box.id="multiUploadBox";box.className="multi-upload";
+ box.innerHTML=`<h3>여러 파일 한 번에 올리기</h3><p class="muted">파일을 끌어다 놓거나 선택하면 파일명에서 학년도, 학년, 시험 종류, 영역, 자료 종류를 읽어 분류를 제안합니다. 제안을 확인하고 필요하면 고친 뒤 등록하여 주시기 바랍니다.</p><div class="drop-zone" id="dropZone">이곳에 파일을 끌어다 놓아 주시기 바랍니다.<br><label class="btn small">파일 선택<input type="file" id="multiFileInput" multiple accept=".mp3,.pdf,.hwp,.hwpx,.zip" hidden></label></div><div id="multiPreview"></div>`;
+ form.after(box);
+ let pending=[];
+ const years=[2022,2023,2024,2025,2026,2027];
+ const areaOpts=[["korean","국어 영역"],["math","수학 영역"],["english","영어 영역"],["social","사회탐구 영역"],["science","과학탐구 영역"]];
+ const catOpts=[["paper","문제지"],["answer","정답 및 해설"],["audio","듣기평가 음원"]];
+ const sel=(cls,val,opts)=>`<select class="${cls}"><option value="">선택</option>${opts.map(([v,l])=>`<option value="${v}"${String(v)===String(val)?" selected":""}>${l}</option>`).join("")}</select>`;
+ const paint=()=>{
+  const pv=$("multiPreview");if(!pending.length){pv.innerHTML="";return}
+  pv.innerHTML=`<div class="tablewrap"><table class="table multi-table"><thead><tr><th>파일명</th><th>학년도</th><th>학년</th><th>시험 종류</th><th>영역</th><th>자료 종류</th><th>상태</th></tr></thead><tbody>${pending.map((it,i)=>{const m=it.meta;const types=m.schoolGrade?examTypesFor(m.academicYear,m.schoolGrade):[];return `<tr data-i="${i}"><td>${esc(it.file.name)}</td><td>${sel("m-year",m.academicYear,years.map(y=>[y,y+"학년도"]))}</td><td>${sel("m-grade",m.schoolGrade,[1,2,3].map(g=>[g,"고등학교 "+g+"학년"]))}</td><td>${sel("m-type",m.examType,types.map(t=>[t,t]))}</td><td>${sel("m-area",m.areaCode,areaOpts)}</td><td>${sel("m-cat",m.category,catOpts)}</td><td class="m-state">${esc(it.state||"확인 대기")}</td></tr>`}).join("")}</tbody></table></div><div class="actions"><button type="button" class="btn primary" id="multiUploadBtn">확인한 분류로 모두 등록</button><button type="button" class="btn" id="multiClearBtn">목록 비우기</button></div>`;
+  pv.querySelectorAll("tr[data-i]").forEach(tr=>{const it=pending[Number(tr.dataset.i)];const sync=()=>{it.meta.academicYear=tr.querySelector(".m-year").value;it.meta.schoolGrade=tr.querySelector(".m-grade").value;it.meta.examType=tr.querySelector(".m-type").value;it.meta.areaCode=tr.querySelector(".m-area").value;it.meta.category=tr.querySelector(".m-cat").value};tr.querySelectorAll("select").forEach(x=>x.onchange=()=>{sync();if(x.classList.contains("m-year")||x.classList.contains("m-grade"))paint()})});
+  $("multiClearBtn").onclick=()=>{pending=[];paint()};
+  $("multiUploadBtn").onclick=async()=>{
+   const btn=$("multiUploadBtn");btn.disabled=true;let done=0,fail=0;
+   for(const it of pending){
+    const m=it.meta;
+    if(!m.academicYear||!m.schoolGrade||!m.examType||!m.areaCode||!m.category){it.state="분류를 모두 선택하여 주시기 바랍니다.";fail++;continue}
+    if(!/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(it.file.name)){it.state="올릴 수 없는 파일 형식입니다.";fail++;continue}
+    try{it.state="올리는 중입니다.";paint();
+     const ticket=await call("create_exam_upload",{fileName:it.file.name,fileSize:it.file.size,...m});
+     const res=await fetch(ticket.signedUrl,{method:"PUT",body:it.file});
+     if(!res.ok)throw Error("파일 업로드에 실패했습니다. (오류 코드 "+res.status+")");
+     await call("confirm_exam_upload",{path:ticket.path});
+     if((m.category==="answer"||m.category==="paper")&&/\.pdf$/i.test(it.file.name))await ingestAnswerPdf(it.file,m);
+     it.state="등록 완료";done++;markOpen(m);
+    }catch(e){it.state=e.message||"등록에 실패했습니다.";fail++}
+    paint();
+   }
+   pending=pending.filter(it=>it.state!=="등록 완료");paint();await list();refreshBadges();
+   say(`여러 파일 등록이 끝났습니다. 등록 ${done}개, 실패 ${fail}개입니다.`,fail?"error":"success");
+  };
+ };
+ const add=files=>{[...files].forEach(f=>pending.push({file:f,meta:guessFileMeta(f.name),state:"확인 대기"}));paint()};
+ const dz=$("dropZone");
+ dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};
+ dz.ondragleave=()=>dz.classList.remove("over");
+ dz.ondrop=e=>{e.preventDefault();dz.classList.remove("over");add(e.dataTransfer.files)};
+ $("multiFileInput").onchange=e=>{add(e.target.files);e.target.value=""};
+}

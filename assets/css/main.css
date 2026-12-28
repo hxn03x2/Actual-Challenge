@@ -1765,3 +1765,76 @@ body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{p
 .sheet-sum .sheet-score{font-size:14px;font-weight:700;color:#222325}
 .sh-row.right{background:#e9f4ec}
 .sh-row.right .sh-n{color:#2f6f4a;font-weight:700}
+
+/* ===== 디자인 후속 개편 2026-12-28: 공식 성적통지표 양식 ===== */
+/* 모든 모서리를 각지게 합니다. 로딩 점, 회전 표시, 점검 표시점, 정오표 답안 원만 기능상 원형을 유지합니다. */
+*,*::before,*::after{border-radius:0!important}
+.loading-line i,.busy i,.logout-spinner,.admin .nav button .nd,.sh-b{border-radius:50%!important}
+input,select,textarea,button{-webkit-appearance:none;appearance:none}
+input[type="checkbox"],input[type="radio"]{-webkit-appearance:auto;appearance:auto}
+select{background-image:linear-gradient(45deg,transparent 49%,#555 50%),linear-gradient(135deg,#555 50%,transparent 51%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px!important}
+/* 그림자와 장식 배경을 걷어냅니다. */
+*{box-shadow:none!important}
+.skel{background:#e9eaec!important;animation:none!important}
+.welcome-mark{background:#fff;border:1px solid #b8b9bb}
+.sheet-legend .lg{border:1px solid #b8b9bb}
+.sheet-legend .lg.pick{outline:1px solid #2f6f4a;outline-offset:1px}
+.sh-b.pick{outline:1.5px solid #2f6f4a;outline-offset:1px}
+.field input:focus,.field select:focus,.field textarea:focus,.search input:focus{border-color:#111!important;outline:1px solid #111;outline-offset:-1px}
+.logout-overlay,.welcome-overlay{backdrop-filter:none!important;background:rgba(255,255,255,.92)!important}
+/* 성적표: 카드가 아니라 문서로 구성합니다. */
+body.stu-on{background:#fff!important}
+body.stu-on .result-view,.preview-frame{border:0!important;background:#fff!important;padding:8px 4px 24px!important}
+.result-head{border-bottom:2px solid #111!important;padding-bottom:10px!important}
+.result-head .eyebrow{color:#111!important;letter-spacing:.08em!important}
+.result-head h1{font-size:24px!important;letter-spacing:-.02em!important}
+.exam-picker{margin:12px 0 0}
+.result-meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:0!important;background:#fff!important;border:1px solid #111!important;border-bottom:0!important;margin:12px 0 0!important}
+.result-meta>div{padding:7px 10px!important;border-bottom:1px solid #b8b9bb!important;border-left:0!important;display:flex;gap:10px;align-items:baseline;min-width:0}
+.result-meta>div:nth-child(3n+2),.result-meta>div:nth-child(3n+3){border-left:1px solid #d4d5d7!important}
+.result-meta span{flex:none;width:72px;color:#444!important;font-size:11.5px!important;margin:0!important}
+.result-meta strong{font-size:13px!important;color:#111!important;overflow-wrap:anywhere}
+.result-section{margin-top:18px!important}
+.section-head{border-bottom:1px solid #111;padding-bottom:5px;margin-bottom:0!important}
+.section-head h2{font-size:14px!important}
+.result-view .tablewrap,.preview-frame .tablewrap{border:0!important}
+.result-view .table,.preview-frame .table{border-collapse:collapse}
+.result-view .table thead th,.preview-frame .table thead th{background:#f2f3f5!important;border:1px solid #b8b9bb!important;padding:7px 10px!important;text-align:center!important;color:#111!important}
+.result-view .table td,.preview-frame .table td{border:1px solid #d4d5d7!important;padding:7px 10px!important;text-align:right}
+.result-view .table td:first-child,.preview-frame .table td:first-child{text-align:left}
+.result-view .table td.shcol,.preview-frame .table td.shcol{text-align:center}
+body.stu-on .cutoff-grid,.preview-frame .cutoff-grid{gap:0!important;border:1px solid #b8b9bb!important;border-right:0!important;border-bottom:0!important}
+body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{background:#fff!important;border:0!important;border-right:1px solid #b8b9bb!important;border-bottom:1px solid #b8b9bb!important;padding:8px 12px!important}
+.cutoff-title{border-bottom:1px solid #111!important;padding-bottom:5px!important;margin-bottom:4px!important}
+.sheet-panel,.sheet-row .sheet-panel{background:#fff!important;border:0!important;padding:10px 12px!important}
+.pa-list{border:1px solid #b8b9bb;border-bottom:0}
+.pa-row{border-bottom:1px solid #d4d5d7;padding:8px 12px}
+.pa-track{background:#e9eaec!important}
+.pa-track i{background:#3e5b78!important}
+.pa-note{margin-top:6px}
+.result-actions{border-top:1px solid #111}
+@media(max-width:720px){.result-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.result-meta>div{border-left:0!important}.result-meta>div:nth-child(even){border-left:1px solid #d4d5d7!important}}
+@media print{
+@page{margin:14mm 13mm}
+body.pp-on{padding:0!important}
+body.pp-on .result-view,body.pp-on .preview-frame{padding:0!important}
+.result-section,.pa-section,.sheet-panel{break-inside:avoid}
+.result-view .table thead,.preview-frame .table thead{display:table-header-group}
+.result-view .table tr,.preview-frame .table tr{break-inside:avoid}
+.exam-picker,.result-tabs,.sheet-controls,.shcol{display:none!important}
+.result-meta{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
+}
+/* 요약, 여러 파일 올리기, 세션 안내, 공개 예정 안내 */
+.home-table td{text-align:left}.home-table .home-num{font-weight:700;white-space:nowrap}
+.multi-upload{border-top:1px solid #111;border-bottom:1px solid #d4d5d7;padding:14px 0;margin:16px 0}
+.multi-upload h3{font-size:14px;margin:0 0 6px}
+.drop-zone{border:1px dashed #8a8b8d;padding:22px;text-align:center;color:#444;font-size:13px;line-height:2}
+.drop-zone.over{background:#f2f3f5;border-color:#111}
+.multi-table select{min-height:32px;border:1px solid #c5c6c8;background:#fff;font:inherit;font-size:12.5px;padding:4px 24px 4px 7px;max-width:190px}
+.idle-banner{position:fixed;left:0;right:0;bottom:0;z-index:1200;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;background:#fff;border-top:2px solid #111;padding:12px 16px;font-size:13px}
+.pending-notice{margin:16px 0 0}
+.pending-notice h2{font-size:14px;border-bottom:1px solid #111;padding-bottom:5px;margin:0}
+.pending-notice p{font-size:12.5px;color:#444;margin:8px 0}
+.exam-files-head{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #111;padding-bottom:7px;margin-bottom:4px;font-size:13px;font-weight:600}
+@media print{.pending-notice,.exam-files-head .btn{display:none!important}}
