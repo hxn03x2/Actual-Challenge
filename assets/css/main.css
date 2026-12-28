@@ -2112,3 +2112,30 @@ body.stu-on .result-view,.preview-frame{padding:8px 4px 24px!important}
   .admin-head,.admin .nav,.admin-title,.search,.formbox{display:none!important}
   .result-meta{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+
+/* 후속 수정 (2026-12-28-30): 세로 인쇄 빈 화면, 안내문 자간, 성적 등록 버튼, 성적표 양식, 이름 밑줄 */
+@media print and (orientation:portrait){
+  body{display:none!important}
+}
+.issue-kicker{letter-spacing:0!important}
+.issue-code{letter-spacing:.02em!important}
+.score-entry .score-entry-actions{grid-column:1/-1!important;margin-top:4px}
+.score-entry .score-entry-actions label{display:none!important}
+.score-entry .score-entry-actions .actions{justify-content:flex-end!important;width:100%}
+.student-name-wrap{border-bottom:1px solid #e0e1e3!important;padding-bottom:2px!important;line-height:1.25}
+.student-name-value{min-width:0!important}
+body .preview-frame .result-meta,body .result-view .result-meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;background:#fff!important;border:1px solid #111!important;padding:0!important;margin:12px 0 0!important}
+body .preview-frame .result-meta>div,body .result-view .result-meta>div{padding:7px 10px!important;border:0!important;border-bottom:1px solid #b8b9bb!important;background:#fff!important;display:flex!important;gap:10px;align-items:baseline;min-width:0}
+body .preview-frame .result-meta>div:nth-child(3n+2),body .preview-frame .result-meta>div:nth-child(3n+3),body .result-view .result-meta>div:nth-child(3n+2),body .result-view .result-meta>div:nth-child(3n+3){border-left:1px solid #d4d5d7!important}
+body .preview-frame .result-meta span,body .result-view .result-meta span{flex:none;width:72px;color:#444!important;font-size:11.5px!important;margin:0!important}
+body .preview-frame .result-meta strong,body .result-view .result-meta strong{font-size:13px!important;color:#111!important;overflow-wrap:anywhere}
+body .preview-frame .section-head,body .result-view .section-head{border-bottom:1px solid #111!important}
+@media(max-width:720px){
+  body .preview-frame .result-meta,body .result-view .result-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body .preview-frame .result-meta>div,body .result-view .result-meta>div{border-left:0!important}
+  body .preview-frame .result-meta>div:nth-child(even),body .result-view .result-meta>div:nth-child(even){border-left:1px solid #d4d5d7!important}
+}
+
+body .preview-frame .result-meta>div,body .result-view .result-meta>div{border-bottom:0!important}
+body .preview-frame .result-meta>div:nth-child(-n+3),body .result-view .result-meta>div:nth-child(-n+3){border-bottom:1px solid #b8b9bb!important}
