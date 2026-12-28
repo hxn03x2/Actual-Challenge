@@ -9,9 +9,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-28-53. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-28-58. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-53" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-58" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -246,7 +246,7 @@ export default {
     const adminCode = String(claims.sub);
     // 권한별 쓰기 제한은 화면이 아니라 서버에서 강제한다. 옛 토큰에 권한 정보가 없으면 기존 전체 권한으로 본다.
     const permission = ["view", "input", "full"].includes(String(claims.perm ?? "")) ? String(claims.perm) : "full";
-    const READ_ACTIONS = new Set(["dashboard", "pending_summary", "access_log", "audit_log", "list_exam_files", "get_exam_file_url", "file_check_state", "answer_review_status", "record_changes", "admin_logout"]);
+    const READ_ACTIONS = new Set(["operation_status", "dashboard", "pending_summary", "access_log", "audit_log", "list_exam_files", "get_exam_file_url", "file_check_state", "answer_review_status", "record_changes", "admin_logout"]);
     const INPUT_ACTIONS = new Set(["save_student", "save_score", "save_cutoff", "save_cutoffs", "save_answer_key", "save_national", "create_exam_upload", "confirm_exam_upload", "update_exam_file", "rename_exam_file", "auto_answer_key", "auto_points", "log_auto_failure", "mark_files_checked", "answer_review_done"]);
     if (permission === "view" && !READ_ACTIONS.has(action)) return json({ error: "조회 권한으로는 등록, 수정, 삭제 작업을 할 수 없습니다. 전체 권한 또는 입력 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
     if (permission === "input" && !READ_ACTIONS.has(action) && !INPUT_ACTIONS.has(action)) return json({ error: "입력 권한으로는 삭제와 공개 설정 작업을 할 수 없습니다. 전체 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
@@ -354,6 +354,35 @@ export default {
         if (error) return json({ error: "파일을 삭제하지 못하였습니다: " + error.message }, 400);
         await audit("delete_exam_file", `파일 삭제: ${describePath(path)}`);
         return json({ success: true });
+      }
+      case "operation_status": {
+        // 운영 현황은 실제 조회 결과로만 표시합니다. 확인하지 못한 서비스는 정상으로 단정하지 않습니다.
+        const operationStartedAt = Date.now();
+        const timed = async <T,>(work: Promise<T>) => { const startedAt = Date.now(); const value = await work; return { value, elapsedMs: Date.now() - startedAt }; };
+        const [studentCheck, fileCheck] = await Promise.all([
+          timed(fetchAll((a, b) => db.select("students", "id", { range: [a, b], order: [["id", "asc"]] }))),
+          timed(listExamFiles(db)),
+        ]);
+        const studentRows = studentCheck.value;
+        const fileResult = fileCheck.value;
+        const files = fileResult.files ?? [];
+        const countCategory = (label: string) => files.filter((f: any) => f.category === label).length;
+        return json({
+          checked_at: new Date().toISOString(),
+          student_total: studentRows.error ? null : (studentRows.data ?? []).length,
+          files: fileResult.error ? null : {
+            total: files.length,
+            paper: countCategory("문제지"),
+            answer: countCategory("정답 및 해설"),
+            audio: countCategory("듣기평가 음원"),
+            other: countCategory("기타 자료"),
+          },
+          services: [
+            { name: "Cloudflare Workers", role: "서버 기능", status: "정상", stability: "안정", response_ms: Date.now() - operationStartedAt, detail: "운영 현황 요청에 응답하였습니다." },
+            { name: "Cloudflare R2", role: "시험 자료 파일 저장소", status: fileResult.error ? "점검 필요" : "정상", stability: fileResult.error ? "확인 필요" : "안정", response_ms: fileCheck.elapsedMs, detail: fileResult.error ? "파일 목록을 불러오지 못하였습니다." : "파일 목록을 정상적으로 불러왔습니다." },
+            { name: "Neon Postgres", role: "학생 및 성적 데이터베이스", status: studentRows.error ? "점검 필요" : "정상", stability: studentRows.error ? "확인 필요" : "안정", response_ms: studentCheck.elapsedMs, detail: studentRows.error ? "학생 자료를 조회하지 못하였습니다." : "학생 자료를 정상적으로 조회하였습니다." },
+          ],
+        });
       }
       case "dashboard": {
         const [s, c, g, k] = await Promise.all([
