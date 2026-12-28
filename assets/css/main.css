@@ -2283,3 +2283,11 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
      충분히 낮게 두어야 한 장에 들어갑니다. 209mm는 여백 때문에 두 장으로 넘어갔습니다. */
   #printSheet .issue-page{height:172mm!important;max-height:172mm!important}
 }
+
+/* 후속 수정 (2026-12-28-43): 가로 인쇄 두 장 방지, 세로 유지 */
+@media print and (orientation:landscape){
+  html,body{height:auto!important;max-height:none!important;overflow:visible!important}
+  body.printing>#printSheet{height:auto!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;page-break-after:avoid!important;break-after:avoid!important}
+  /* iPad 인쇄 여백과 머리글·바닥글을 감안하여 양식 높이를 인쇄 가능 높이보다 충분히 낮게 둡니다. */
+  #printSheet .issue-page{height:156mm!important;max-height:156mm!important;margin:0!important;page-break-inside:avoid!important;break-inside:avoid!important;page-break-after:avoid!important;break-after:avoid!important}
+}
