@@ -1,4 +1,9 @@
-const $=id=>document.getElementById(id);let adminToken="";
+const $=id=>document.getElementById(id);let adminToken="";let adminView="students";
+const ADMIN_SESSION_KEY="actualChallengeAdminSession";
+function paintAdminName(){const nameTag=$("adminNameTag");nameTag.textContent="";if(window.__adminName){const strong=document.createElement("strong");strong.textContent=window.__adminName;nameTag.append(strong,document.createTextNode("님"))}}
+function saveAdminSession(activeAt){try{if(!adminToken){sessionStorage.removeItem(ADMIN_SESSION_KEY);return}sessionStorage.setItem(ADMIN_SESSION_KEY,JSON.stringify({token:adminToken,name:window.__adminName||"",perm:window.__adminPerm||"full",view:adminView,lastActive:Number(activeAt)||Date.now()}))}catch(e){}}
+function clearAdminSessionStorage(){try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch(e){}}
+function restoreAdminSession(){try{const raw=sessionStorage.getItem(ADMIN_SESSION_KEY);if(!raw)return false;const s=JSON.parse(raw);if(!s||!s.token||Date.now()-(Number(s.lastActive)||0)>20*60*1000){clearAdminSessionStorage();return false}adminToken=String(s.token);window.__adminName=String(s.name||"").trim();window.__adminPerm=s.perm||"full";adminView=["students","preview","publish","scores","stats","cutoffs","answers","files","audit","access","todo"].includes(s.view)?s.view:"students";paintAdminName();$("studentApp").classList.add("hidden");admin.classList.remove("hidden");return true}catch(e){clearAdminSessionStorage();return false}}
 const admin=$("adminApp"),content=$("adminContent"),adminMsg=$("adminMessage");let students=[],scores=[],cutoffs=[],cutoffExtras={},answerKeys=[],nationalStats=[];
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 let toastTimer;function say(message,type=""){clearTimeout(toastTimer);adminMsg.textContent=message||"";adminMsg.className="admin-msg toast"+(type?" "+type:"");if(message){requestAnimationFrame(()=>adminMsg.classList.add("show"));toastTimer=setTimeout(()=>{adminMsg.classList.remove("show");setTimeout(()=>{if(!adminMsg.classList.contains("show"))adminMsg.textContent=""},220)},3600)}}
@@ -16,7 +21,7 @@ $("lookupForm").addEventListener("submit",async e=>{
    }
    const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"admin_login",admin_code:code,birthdate:birth})});
    const d=await r.json().catch(()=>({}));if(r.status===429)throw Error(d.error||"인증 시도가 많습니다. 잠시 후 다시 시도하여 주시기 바랍니다.");if(!r.ok||!d.token)throw Error(d.error||"개인식별코드 또는 생년월일이 올바르지 않습니다.");
-   adminToken=d.token;call("record_changes",{releases:CHANGELOG}).catch(()=>{});window.__adminName=String(d.admin_name||"").trim();const nameTag=$("adminNameTag");nameTag.textContent="";if(window.__adminName){const strong=document.createElement("strong");strong.textContent=window.__adminName;nameTag.append(strong,document.createTextNode("님"));}window.__adminLastLogin=d.last_login_at||"";window.__adminPerm=d.permission||"full";$("studentApp").classList.add("hidden");admin.classList.remove("hidden");await render("students");runAnswerReview();
+   adminToken=d.token;call("record_changes",{releases:CHANGELOG}).catch(()=>{});window.__adminName=String(d.admin_name||"").trim();paintAdminName();window.__adminLastLogin=d.last_login_at||"";window.__adminPerm=d.permission||"full";adminView="students";saveAdminSession();$("studentApp").classList.add("hidden");admin.classList.remove("hidden");await render("students");runAnswerReview();
  }catch(err){msg.textContent=err.message||"확인에 실패했습니다. 잠시 후 다시 시도하여 주시기 바랍니다.";msg.classList.add("error");}
  finally{$("lookupButton").disabled=false;}
 });
