@@ -2738,3 +2738,7 @@ body.stu-on .trend-pane .tr-areas button:hover,.preview-frame .trend-pane .tr-ar
 body.stu-on .trend-pane .tr-areas button[aria-selected="true"],.preview-frame .trend-pane .tr-areas button[aria-selected="true"]{background:transparent!important;border-top-color:#18191b!important;color:#18191b!important;font-weight:700!important}
 .trend-pane .tr-summary>div:first-child{padding-left:16px!important}
 @media(max-width:640px){.trend-pane .tr-doc-title{padding-top:8px!important}body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{gap:0 16px!important;max-width:56%!important}.trend-pane .tr-summary>div:first-child{padding-left:10px!important}}
+
+/* 2026-12-28-85 trend area tabs flush with the result-tab rule */
+body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{margin-top:-11px!important}
+@media(max-width:640px){body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{margin-top:-11px!important}}
