@@ -2143,3 +2143,29 @@ body.printing #printSheet{display:block}
 .sheet-legend .lg.ok{border-color:#7fae90!important}
 .sheet-legend .lg.pick{background:#7fae90!important;border-color:#7fae90!important}
 .sheet-legend .lg.bad{background:#d99a94!important}
+
+/* 후속 수정 (2026-12-28-37) */
+.sh-b.ok{background:#fff!important;border:2px solid #8fbc9f!important;color:#2f6f4a!important;box-shadow:none!important}
+.sh-b.ok.pick{background:#b7d8c2!important;border-color:#8fbc9f!important;color:#1f4d33!important;box-shadow:none!important}
+.sh-b.bad{background:#eec2bd!important;border-color:#d99a94!important;color:#7a2e28!important;box-shadow:none!important}
+.sh-row.right{background:#eef6f0!important}
+.sh-row.x{background:#fbf0ee!important}
+.sheet-legend .lg.ok{background:#fff!important;border:2px solid #8fbc9f!important}
+.sheet-legend .lg.pick{background:#b7d8c2!important;border:2px solid #8fbc9f!important}
+.sheet-legend .lg.bad{background:#eec2bd!important;border:2px solid #d99a94!important}
+.score-entry .score-entry-actions{margin-top:-14px!important;padding-top:0!important}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  body.printing>*{display:none!important}
+  body.printing>#printSheet{display:block!important;width:281mm!important;height:194mm!important;max-height:194mm!important;overflow:hidden!important;margin:0!important;padding:0!important}
+  #printSheet .issue-page{width:281mm!important;height:194mm!important;max-height:194mm!important;padding:10mm 12mm!important}
+  #printSheet .result-view,#printSheet .preview-frame{height:194mm!important;max-height:194mm!important;overflow:hidden!important;padding:6mm 8mm!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important}
+  #printSheet .exam-files,#printSheet .exam-files-head,#printSheet .pa-section,#printSheet .pa-wrap{display:none!important}
+  #printSheet .result-head h1{font-size:26px!important}
+  #printSheet .score-table td,#printSheet .score-table th{padding:12px 10px!important;font-size:14px!important}
+  #printSheet .cutoff-grid{margin-top:10px!important}
+}
+@media print and (orientation:portrait){
+  html,body,body.printing>#printSheet{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+}
