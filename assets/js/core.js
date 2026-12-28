@@ -13,7 +13,7 @@ $("lookupForm").addEventListener("submit",async e=>{
  e.preventDefault();const code=$("studentCode").value.trim().toUpperCase(),birth=$("birthdate").value.trim(),msg=$("message");msg.className="message";msg.textContent="";
  if(!/^[A-Z0-9]{6}$/.test(code)){msg.textContent="코드는 영문 및 숫자 6자리로 입력하여 주시기 바랍니다.";msg.classList.add("error");return}
  if(!/^\d{8}$/.test(birth)){msg.textContent="생년월일은 숫자 8자리로 입력하여 주시기 바랍니다.";msg.classList.add("error");return}
- $("lookupButton").disabled=true;msg.innerHTML='확인 중<span class="loading-dots" aria-label="진행 중"><i>.</i><i>.</i><i>.</i></span>';
+ $("lookupButton").disabled=true;msg.innerHTML='확인 중입니다<span class="loading-dots" aria-label="진행 중입니다"><i>.</i><i>.</i><i>.</i></span>';
  try{
    if(code.startsWith("M")){
      const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"lookup_student",student_code:code,birthdate:birth})});

@@ -2429,3 +2429,18 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .operation-contact p{margin:0;word-break:keep-all}
 .operation-actions{margin-top:10px;text-align:right}
 @media(max-width:760px){.operation-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.operation-services th:nth-child(2),.operation-services td:nth-child(2){display:none}.operation-service-name{white-space:normal}}
+/* 운영 현황 실시간 표시와 표 정리 */
+.operation-status{border-bottom:0}
+.operation-status>.loading-line{justify-content:center;padding:28px 0 8px}
+.operation-group{margin:0 0 14px}
+.operation-group h3{font-size:13px;margin:0 0 6px;color:#333}
+.operation-metrics{margin:0}
+.operation-metrics.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.operation-metrics.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.operation-services{font-size:12.5px}
+.operation-services th,.operation-services td{white-space:nowrap;padding:7px 8px;vertical-align:middle}
+.operation-state::before{border-radius:50%;width:8px;height:8px;vertical-align:0}
+.operation-state.muted::before{background:transparent;border:2px solid #bbb;border-top-color:#666;box-sizing:border-box;animation:operationSpin .8s linear infinite}
+@keyframes operationSpin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.operation-metrics.cols3,.operation-metrics.cols5{grid-template-columns:repeat(2,minmax(0,1fr))}.operation-services th:nth-child(5),.operation-services td:nth-child(5){display:none}}
+@media(prefers-reduced-motion:reduce){.operation-state.muted::before{animation:none}}
