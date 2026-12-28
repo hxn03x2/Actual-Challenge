@@ -2444,3 +2444,16 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 @keyframes operationSpin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.operation-metrics.cols3,.operation-metrics.cols5{grid-template-columns:repeat(2,minmax(0,1fr))}.operation-services th:nth-child(5),.operation-services td:nth-child(5){display:none}}
 @media(prefers-reduced-motion:reduce){.operation-state.muted::before{animation:none}}
+
+/* 후속 수정 (2026-12-28-61): 운영 현황 간격, 불러오는 중 제목 숨김, 웹사이트 행 강조 */
+.operation-title[hidden]{display:none!important}
+.operation-title{margin-bottom:10px!important}
+.operation-status{padding:10px 0 0!important}
+.operation-group{margin:0 0 10px!important}
+.operation-group h3{margin:0 0 5px!important}
+.operation-metric{padding:9px 12px!important}
+.operation-services{margin:0 0 10px!important}
+.operation-services th,.operation-services td{padding:6px 8px!important}
+.operation-contact{padding:10px 14px!important}
+.operation-service-featured td{background:#f2f2f2!important;border-top:2px solid #171717;border-bottom:2px solid #171717}
+.operation-service-featured .operation-service-name{font-size:13.5px}
