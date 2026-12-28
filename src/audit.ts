@@ -18,8 +18,11 @@ export function recordInBackground(db: any) {
   } catch { /* 무시 */ }
 }
 export function mergeReleases(releases: ChangeRelease[]): ChangeRelease[] {
+  const flat: ChangeRelease[] = [];
+  const walk = (r: any) => { if (!r || typeof r !== "object") return; const changes: string[] = []; for (const c of (Array.isArray(r.changes) ? r.changes : [])) { if (typeof c === "string") changes.push(c); else walk(c); } flat.push({ version: String(r.version ?? ""), changes }); };
+  releases.forEach(walk);
   const map = new Map<string, ChangeRelease>();
-  for (const r of releases) {
+  for (const r of flat) {
     const cur = map.get(r.version) ?? { version: r.version, changes: [] };
     for (const c of r.changes) if (!cur.changes.includes(c)) cur.changes.push(c);
     map.set(r.version, cur);

@@ -393,7 +393,7 @@ export default {
         const raw = Array.isArray(body.releases) ? body.releases.slice(0, 200) : [];
         const clean: ChangeRelease[] = raw.map((r: any) => ({
           version: String(r?.version ?? "").slice(0, 30),
-          changes: (Array.isArray(r?.changes) ? r.changes : []).map((s: unknown) => String(s ?? "").trim().slice(0, 600)).filter(Boolean).slice(0, 60),
+          changes: (Array.isArray(r?.changes) ? r.changes : []).filter((s: unknown) => typeof s === "string").map((s: unknown) => String(s).trim().slice(0, 600)).filter(Boolean).slice(0, 60),
         })).filter((r: ChangeRelease) => /^\d{4}-\d{2}-\d{2}-\d{1,3}$/.test(r.version) && r.changes.length);
         await recordChanges(db, clean);
         return json({ success: true });
