@@ -2638,3 +2638,17 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .tr-year>summary{padding:6px 0!important}
 .tr-row{padding:6px 2px!important}
 @media(max-width:640px){.tr-summary{grid-template-columns:1fr 1fr!important}.tr-summary .tr-best em{white-space:normal}}
+
+/* 후속 수정 (2026-12-28-77): 운영 현황 표 간격 */
+.operation-title{margin-bottom:16px!important}
+.operation-group{margin:0 0 18px!important}
+.operation-group h3{margin:0 0 6px!important}
+.operation-services{margin:0 0 16px!important}
+
+/* 2026-12-28-78 trend selector and detail */
+.tr-areas{display:flex!important;flex-wrap:wrap;gap:0 28px!important;margin:0 0 14px!important;padding:0!important;border-bottom:1px solid #d9dadc!important;overflow:visible!important}
+.tr-areas button{margin:0 0 -1px!important;padding:8px 1px!important;border:0!important;border-bottom:2px solid transparent!important;background:transparent!important;color:#7a7c7f!important;font-size:13px!important;font-weight:500!important;cursor:pointer;white-space:nowrap}
+.tr-areas button:hover{color:#18191b!important}
+.tr-areas button[aria-selected="true"]{color:#18191b!important;font-weight:700!important;border-bottom-color:#18191b!important;background:transparent!important}
+.tr-detail{position:relative}
+.tr-detail::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#e3e4e6}
