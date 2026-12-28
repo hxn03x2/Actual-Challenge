@@ -121,15 +121,17 @@ function mountBulkStudents(){
 }
 function mountBulkScores(){
   const form=$("cf");if(!form||$("bulkScores"))return;
-  form.insertAdjacentHTML("afterend",`<details class="bulk-box" id="bulkScores"><summary>성적 일괄 등록</summary>
-    <p class="field-note">위 성적 입력에서 학년도, 학년, 시험 종류, 응시 일자, 영역을 먼저 골라 주시기 바랍니다. 한 줄에 한 명씩 개인식별코드와 원점수(또는 미응시)를 탭 또는 쉼표로 나누어 붙여넣어 주시기 바랍니다. 답안 채점이 필요한 성적은 단건 입력으로 등록하여 주시기 바랍니다.</p>
+  form.insertAdjacentHTML("afterend",`<details class="bulk-box" id="bulkScores" open><summary>성적 일괄 등록</summary>
+    <div class="grid2">${examFields("b")}</div>
+    <p class="field-note">위에서 학년도, 학년, 시험 종류, 응시 일자, 영역을 먼저 골라 주시기 바랍니다. 한 줄에 한 명씩 개인식별코드와 원점수(또는 미응시)를 탭 또는 쉼표로 나누어 붙여넣어 주시기 바랍니다. 답안 채점이 필요한 성적은 단건 입력으로 등록하여 주시기 바랍니다.</p>
     <textarea id="bulkScoreText" rows="6" placeholder="M1A2B3, 88&#10;M4C5D6, 미응시" aria-label="성적 일괄 입력"></textarea>
     <div class="actions"><button type="button" class="btn quiet" id="bulkScorePreview">미리보기</button></div>
     <div id="bulkScoreResult"></div></details>`);
+  $("bSchoolGrade").addEventListener("change",()=>updateExamOptions("b"));updateExamOptions("b");
   let rows=[],meta=null,label="";
   const ctxOf=()=>{
-    const area=$("cArea").value;
-    meta=examMetaFields($("cYear").value,$("cSchoolGrade").value,$("cType").value,$("cDate").value,area);
+    const area=$("bArea").value;
+    meta=examMetaFields($("bYear").value,$("bSchoolGrade").value,$("bType").value,$("bDate").value,area);
     label=displayLabelOf(meta);
     return {students,scores,meta,maxScore:["사회탐구 영역","과학탐구 영역"].includes(area)?50:100,sameSitting:sameSittingRows};
   };
