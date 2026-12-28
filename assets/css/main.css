@@ -2751,3 +2751,29 @@ body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{gap:0 14p
 body.stu-on .trend-pane .tr-areas button,.preview-frame .trend-pane .tr-areas button{position:relative!important}
 body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pane .tr-areas button+button::before{content:"";position:absolute;left:-7.5px;top:50%;width:1px;height:12px;transform:translateY(-50%);background:#d3d4d6;pointer-events:none}
 @media(max-width:640px){.result-head .result-tabs{gap:12px!important}.result-head .result-tabs button+button::before{left:-6.5px}body.stu-on .trend-pane .tr-areas,.preview-frame .trend-pane .tr-areas{gap:0 12px!important}body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pane .tr-areas button+button::before{left:-6.5px}}
+
+/* 2026-12-28-87 statistics trend aligned with student trend */
+.admin .stat-card.tr-admin{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
+.tr-admin .tr-stat-bar{display:flex!important;align-items:flex-end!important;min-height:0!important;border-bottom:1px solid #c9cacc!important}
+.tr-admin .tr-grades{display:flex!important;gap:14px!important}
+.tr-admin .tr-grades button{position:relative!important;margin:0 0 -1px!important;padding:9px 1px 8px!important;border:0!important;border-bottom:2px solid transparent!important;background:transparent!important;color:#7a7c7f!important;font:inherit!important;font-size:13px!important;font-weight:500!important;cursor:pointer;white-space:nowrap}
+.tr-admin .tr-grades button+button::before{content:"";position:absolute;left:-7.5px;top:50%;width:1px;height:12px;transform:translateY(-50%);background:#d3d4d6;pointer-events:none}
+.tr-admin .tr-grades button:hover{color:#18191b!important}
+.tr-admin .tr-grades button[aria-selected="true"]{color:#18191b!important;font-weight:700!important;border-bottom-color:#18191b!important}
+.tr-admin .tr-doc-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:24px!important;padding:0 0 7px!important;border-bottom:1px solid #c9cacc!important}
+.tr-admin .tr-doc-title{min-width:0!important;padding-top:8px!important}
+.tr-admin .tr-doc-title h3{display:block!important;margin:0!important;font-size:16px!important}
+.tr-admin .tr-doc-title p{margin:3px 0 0!important;font-size:12px!important;color:#666!important}
+.tr-admin .tr-areas{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;align-self:flex-start!important;gap:0 14px!important;max-width:62%!important;margin:-1px 0 0 auto!important;padding:0!important;border:0!important;background:transparent!important}
+.tr-admin .tr-areas button{position:relative!important;margin:0!important;padding:9px 1px 8px!important;border:0!important;border-top:2px solid transparent!important;border-bottom:0!important;background:transparent!important;color:#7a7c7f!important;font-size:13px!important;font-weight:500!important;text-align:center!important;white-space:nowrap;cursor:pointer}
+.tr-admin .tr-areas button+button::before{content:"";position:absolute;left:-7.5px;top:50%;width:1px;height:12px;transform:translateY(-50%);background:#d3d4d6;pointer-events:none}
+.tr-admin .tr-areas button:hover{background:transparent!important;color:#18191b!important}
+.tr-admin .tr-areas button[aria-selected="true"]{background:transparent!important;border-top-color:#18191b!important;color:#18191b!important;font-weight:700!important}
+.tr-admin .tr-summary>div:first-child{padding-left:16px!important}
+.tr-admin .tr-card{margin-top:14px!important}
+.tr-admin .tr-bar{border-top:0!important;border-bottom:0!important;padding-bottom:2px!important}
+.tr-admin .tr-sel{padding-bottom:4px!important}
+.tr-admin .tr-detail>div{padding-top:8px!important;padding-bottom:8px!important}
+.tr-admin .tr-right .tr-side-head{padding-top:6px!important}
+.tr-admin .tr-note{clear:both!important;width:100%!important;white-space:nowrap!important;overflow-x:auto!important;text-align:left!important;margin:10px 0 0!important;padding:9px 0 0!important;border-top:1px solid #d8d9db!important}
+@media(max-width:640px){.tr-admin .tr-doc-head{gap:12px!important}.tr-admin .tr-areas{gap:0 12px!important;max-width:56%!important}.tr-admin .tr-areas button+button::before{left:-6.5px}.tr-admin .tr-grades{gap:12px!important}.tr-admin .tr-grades button+button::before{left:-6.5px}.tr-admin .tr-summary>div:first-child{padding-left:10px!important}}
