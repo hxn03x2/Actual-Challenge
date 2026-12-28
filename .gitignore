@@ -1,2 +1,4 @@
 node_modules/
 .wrangler/
+
+# Verification and build artifacts are ignored above.
