@@ -33,14 +33,26 @@ function operationStatusHtml(d){
 }
 async function loadOperationStatus(force=false){
   const box=$("operationStatus");if(!box)return;
+  if(window.__operationLoading)return;
+  window.__operationLoading=true;
   if(force&&!window.__operationStatus)box.innerHTML='<p class="loading-line"><span>운영 현황을 불러오는 중입니다</span><i></i><i></i><i></i></p>';
   try{
-    const d=await call("operation_status");
+    let d=null,lastError=null;
+    // 연결이 잠깐 끊겨 Load failed 오류가 나면 바로 오류 화면으로 바꾸지 않고
+    // 간격을 두고 자동으로 다시 시도합니다.
+    for(let attempt=0;attempt<3;attempt++){
+      try{d=await call("operation_status");lastError=null;break}
+      catch(e){lastError=e;if(attempt<2)await new Promise(r=>setTimeout(r,800*(attempt+1)))}
+    }
+    if(lastError)throw lastError;
     window.__operationStatus={at:Date.now(),data:d};
-    const current=$("operationStatus");if(current){document.querySelector(".operation-title")?.removeAttribute("hidden");current.innerHTML=operationStatusHtml(d);bindOperationRefresh()}
+    const current=$("operationStatus");if(current){document.querySelector(".operation-title")?.removeAttribute("hidden");current.innerHTML=operationStatusHtml(d)}
   }catch(e){
     const current=$("operationStatus");
-    if(current){document.querySelector(".operation-title")?.removeAttribute("hidden");current.innerHTML=`<p class="operation-note">운영 현황을 확인하지 못하였습니다. ${esc(e.message||"")}</p><div class="operation-contact"><strong>연락 안내</strong><p>웹사이트 관리와 관련하여 연락이 필요한 경우에는 아래 연락처로 연락해 주시기 바랍니다.</p><p>연락처: 010-8490-4230</p></div>`}
+    // 이미 표시 중인 현황이 있으면 갱신 실패로 화면을 오류로 바꾸지 않고 그대로 둡니다.
+    if(current&&!window.__operationStatus){document.querySelector(".operation-title")?.removeAttribute("hidden");current.innerHTML=`<p class="operation-note">운영 현황을 확인하지 못하였습니다. 잠시 후 자동으로 다시 확인합니다.</p><div class="operation-contact"><strong>연락 안내</strong><p>웹사이트 관리와 관련하여 연락이 필요한 경우에는 아래 연락처로 연락해 주시기 바랍니다.</p><p>연락처: 010-8490-4230</p></div>`}
+  }finally{
+    window.__operationLoading=false;
     bindOperationRefresh();
   }
 }

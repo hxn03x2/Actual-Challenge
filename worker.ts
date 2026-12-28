@@ -1,7 +1,7 @@
 import { corsHeaders, json, enc, clientIp, b64url, fromB64url, encodeJson } from "./src/http";
 import { isEnglish, isInquiry, absoluteGrade, validScore, maxScoreForArea, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, has, ExamMeta, metaFromFields, displayLabel, displayLabelOfRow, examKey, examOnlyKey, nationalKey, loadNational, sameSitting, metaColumns, rowMeta, examKeyOfRow, sittingResolverRows, validateWritableMeta } from "./src/exam-meta";
 import { isAdminRequest, verifyStudent } from "./src/auth";
-import { parseGroup, describePath, validPath, validateFileMeta, listExamFiles, accessKeyOfRow, signedDownload } from "./src/files";
+import { parseGroup, describePath, validPath, validateFileMeta, listExamFiles, countExamFiles, accessKeyOfRow, signedDownload } from "./src/files";
 import { AnswerItem, findAnswerKey, AUTO_N, INQ_AREAS, autoCount, VARIANT_LIST, hasVariantsFor, MATH_PTS_OLD, mathShortAt, mathPtsAt, NET_ERR, Issue, sha12, issueId, openIssue, closeIssues, loadIssues, autoKey, sanitizeAnswers, gradeAnswers, regradeScores } from "./src/answer-keys";
 import { recordChanges, recordInBackground, recordSystemUpdate, fetchAll, chunk, ChangeRelease } from "./src/audit";
 import { createDataAccess, Env } from "./src/db";
@@ -9,9 +9,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-28-62. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-28-63. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-62" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-63" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -357,26 +357,29 @@ export default {
       }
       case "operation_status": {
         // 운영 현황은 실제 조회 결과로만 표시합니다. 확인하지 못한 서비스는 정상으로 단정하지 않습니다.
+        // 파일 개수는 폴더를 일일이 열지 않고 한 번에 세며, 조회가 늦어져도 제한 시간 안에
+        // 응답을 돌려주어 브라우저가 연결을 끊고 Load failed 오류를 표시하지 않게 합니다.
         const operationStartedAt = Date.now();
-        const timed = async <T,>(work: Promise<T>) => { const startedAt = Date.now(); const value = await work; return { value, elapsedMs: Date.now() - startedAt }; };
+        const withTimeout = async <T,>(work: Promise<T>, fallback: T, ms = 8000) => {
+          const startedAt = Date.now();
+          let timer: any;
+          const value = await Promise.race([
+            work.catch(() => fallback),
+            new Promise<T>(resolve => { timer = setTimeout(() => resolve(fallback), ms); }),
+          ]);
+          clearTimeout(timer);
+          return { value, elapsedMs: Date.now() - startedAt };
+        };
         const [studentCheck, fileCheck] = await Promise.all([
-          timed(fetchAll((a, b) => db.select("students", "id", { range: [a, b], order: [["id", "asc"]] }))),
-          timed(listExamFiles(db)),
+          withTimeout(fetchAll((a, b) => db.select("students", "id", { range: [a, b], order: [["id", "asc"]] })), { data: null, error: { message: "timeout" } } as any),
+          withTimeout(countExamFiles(db), { counts: null, error: "timeout" } as any),
         ]);
         const studentRows = studentCheck.value;
         const fileResult = fileCheck.value;
-        const files = fileResult.files ?? [];
-        const countCategory = (label: string) => files.filter((f: any) => f.category === label).length;
         return json({
           checked_at: new Date().toISOString(),
           student_total: studentRows.error ? null : (studentRows.data ?? []).length,
-          files: fileResult.error ? null : {
-            total: files.length,
-            paper: countCategory("문제지"),
-            answer: countCategory("정답 및 해설"),
-            audio: countCategory("듣기평가 음원"),
-            other: countCategory("기타 자료"),
-          },
+          files: fileResult.error ? null : fileResult.counts,
           services: [
             { name: "Cloudflare Workers", role: "서버 기능", status: "정상", stability: "안정", response_ms: Date.now() - operationStartedAt, detail: "요청에 응답하였습니다." },
             { name: "Cloudflare R2", role: "시험 자료 파일 저장소", status: fileResult.error ? "점검 필요" : "정상", stability: fileResult.error ? "확인 필요" : "안정", response_ms: fileCheck.elapsedMs, detail: fileResult.error ? "파일 목록 조회에 실패하였습니다." : "파일 목록을 불러왔습니다." },
