@@ -46,6 +46,7 @@ export interface DataAccess {
   upsert(table: string, rows: any, opts?: QueryOptions): Promise<QueryResult>;
   delete(table: string, opts?: QueryOptions): Promise<QueryResult>;
   listFiles(prefix?: string, opts?: { limit?: number; search?: string; sortBy?: { column?: string; order?: string } }): Promise<QueryResult>;
+  listObjectKeys(): Promise<QueryResult>;
   signedDownloadUrl(path: string, expiresIn?: number, downloadName?: string): Promise<QueryResult>;
   signedUploadUrl(path: string): Promise<QueryResult>;
   moveFile(fromPath: string, toPath: string): Promise<{ error: { message: string } | null }>;
@@ -322,6 +323,23 @@ export function createDataAccess(env: Env): DataAccess {
         }
         if (opts?.limit) out = out.slice(0, opts.limit);
         return { data: out, error: null };
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    // 폴더 구분 없이 전체 객체 키만 페이지 단위로 나열합니다. 운영 현황처럼 개수만
+    // 필요한 경우 폴더마다 나누어 조회하지 않아 훨씬 빠르고 응답이 늦어지지 않습니다.
+    async listObjectKeys() {
+      try {
+        const keys: string[] = [];
+        let cursor: string | undefined;
+        do {
+          const res = await bucket.list({ limit: 1000, cursor });
+          for (const obj of res.objects || []) keys.push(obj.key);
+          cursor = res.truncated ? res.cursor : undefined;
+        } while (cursor);
+        return { data: keys, error: null };
       } catch (err: any) {
         return fail(err);
       }

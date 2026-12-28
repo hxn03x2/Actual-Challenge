@@ -99,3 +99,24 @@ export async function signedDownload(db: any, path: string) {
   return { url: data.signedUrl, name: downloadName };
 }
 
+
+// 운영 현황용 파일 개수: 폴더를 일일이 열지 않고 전체 객체 키를 한 번에 읽어
+// 분류 폴더 이름으로 종류를 셉니다. listExamFiles와 같은 포함 기준을 적용합니다.
+export async function countExamFiles(db: any) {
+  const { data: keys, error } = await db.listObjectKeys();
+  if (error) return { counts: null as any, error: String(error.message) };
+  const counts = { total: 0, paper: 0, answer: 0, audio: 0, other: 0 };
+  for (const key of keys ?? []) {
+    const bits = String(key).split("/");
+    if (bits.length !== 3 || !/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(bits[2])) continue;
+    const g = parseGroup(bits[0]);
+    if (!g) continue;
+    if (["1", "2"].includes(g.grade) && !LOWER_GRADE_CODES.includes(g.typeCode)) continue;
+    counts.total++;
+    if (g.category === "paper") counts.paper++;
+    else if (g.category === "answer") counts.answer++;
+    else if (g.category === "audio") counts.audio++;
+    else counts.other++;
+  }
+  return { counts };
+}
