@@ -571,7 +571,7 @@ export default {
           if (ex) toUpdate.push({ id: ex.id, ...rec }); else toInsert.push(rec);
         }
         if (toDelete.length) { const r = await db.delete("grade_cutoffs", { where: [["in", "id", toDelete]] }); if (r.error) return json({ error: "등급 컷을 삭제하지 못하였습니다." }, 400); }
-        if (toUpdate.length) { const r = await db.upsert("grade_cutoffs", toUpdate, { onConflict: "id" }); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다." }, 400); }
+        for (const row of toUpdate) { const { id, ...values } = row; const r = await db.update("grade_cutoffs", values, { where: [["eq", "id", id]] }); if (r.error) return json({ error: "등급 기준 원점수를 저장하지 못하였습니다." }, 400); }
         if (toInsert.length) { const r = await db.insert("grade_cutoffs", toInsert); if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400); }
         if (body.extras && typeof body.extras === "object") {
           const cleanEx: Record<string, any> = {};
