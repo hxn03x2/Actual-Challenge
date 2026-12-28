@@ -2691,3 +2691,14 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .operation-service-featured.is-warn td{background:#faf0ef!important}
 .operation-service-featured.is-muted td{background:#f4f4f4!important}
 .operation-contact{border-left:2px solid #888!important;background:#fafafa!important;color:#333!important}
+
+/* 2026-12-28-81 trend area position and detail averages */
+.tr-doc-head-areas{display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:24px!important;border-bottom:1px solid #c9cacc!important;padding-bottom:0!important}
+.tr-doc-head-areas>div:first-child{padding-bottom:10px}
+.tr-areas{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;align-self:flex-end!important;gap:0 26px!important;margin:0 0 -1px auto!important;padding:0!important;border:0!important;background:transparent!important}
+.tr-areas button{padding:8px 1px!important;border:0!important;border-bottom:2px solid transparent!important;background:transparent!important;color:#7a7c7f!important;font-size:13px!important;font-weight:500!important;text-align:center!important;white-space:nowrap}
+.tr-areas button:hover{background:transparent!important;color:#18191b!important}
+.tr-areas button[aria-selected="true"]{background:transparent!important;border-bottom-color:#18191b!important;color:#18191b!important;font-weight:700!important}
+.tr-summary{border-top:0!important}
+.tr-detail em{font-size:11px!important;color:#888!important;font-style:normal!important;line-height:1.35!important}
+@media(max-width:640px){.tr-doc-head-areas{align-items:flex-end!important;gap:12px!important}.tr-areas{gap:0 16px!important;max-width:55%}}
