@@ -2667,3 +2667,27 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .tr-detail>div:nth-child(even){padding-right:0!important}
 .tr-detail>div:nth-last-child(n+3){border-bottom:1px solid #e0e1e3!important}
 @media(max-width:640px){.tr-areas{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))!important}.tr-detail>div{padding:9px 10px!important}.tr-detail>div:nth-child(odd){padding-left:0!important}.tr-detail>div:nth-child(even){padding-right:0!important}}
+
+
+/* 후속 수정 (2026-12-28-80): 운영 현황 제목 간격, 연결 서비스 소제목, 색감 완화 */
+.operation-title{margin-bottom:6px!important}
+.operation-status{border-top:1px solid #555!important;padding-top:12px!important}
+.operation-group{margin:0 0 16px!important}
+.operation-group h3{color:#444!important;font-weight:650!important}
+.operation-metric strong{color:#2b2b2b!important;font-weight:650!important}
+.operation-metric span{color:#777!important}
+.operation-metrics{border-color:#e2e3e5!important}
+.operation-metric{border-color:#e2e3e5!important}
+.operation-services-group{margin-bottom:14px!important}
+.operation-services{margin:0!important;color:#333!important}
+.operation-services th{border-top:1px solid #888!important;background:#fafafa!important;color:#666!important;font-weight:600!important}
+.operation-services td{border-bottom-color:#e7e8ea!important;color:#3a3a3a!important}
+.operation-service-name{color:#2b2b2b!important;font-weight:600!important}
+.operation-state{font-weight:600!important}
+.operation-state.ok{color:#3f7d5c!important}
+.operation-state.warn{color:#a84a42!important}
+.operation-state.muted{color:#7a7a7a!important}
+.operation-service-featured.is-ok td{background:#f0f5f1!important}
+.operation-service-featured.is-warn td{background:#faf0ef!important}
+.operation-service-featured.is-muted td{background:#f4f4f4!important}
+.operation-contact{border-left:2px solid #888!important;background:#fafafa!important;color:#333!important}

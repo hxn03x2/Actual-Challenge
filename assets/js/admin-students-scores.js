@@ -31,7 +31,7 @@ function operationStatusHtml(d){
     <div class="operation-metric"><span>정답 및 배점</span><strong>${num(answerKeys.length)}개 영역</strong></div>
     <div class="operation-metric"><span>등급 기준 항목</span><strong>${num(cutoffs.length)}건</strong></div>
   </div></div>
-  <table class="operation-services"><thead><tr><th>연결 서비스</th><th>용도</th><th>연결 상태</th><th>안정성</th><th>확인 내용</th></tr></thead><tbody>${services.map(s=>`<tr${s.featured?` class="${featuredClass}"`:""}><td class="operation-service-name">${esc(s.name)}</td><td>${esc(s.role)}</td><td class="operation-state ${stateClass(s.status)}">${esc(s.status)}</td><td><span class="operation-state ${stateClass(s.stability||"확인 필요")}">${esc(s.stability||"확인 필요")}</span>${s.response_ms==null?"":` (${num(s.response_ms)}ms)`}</td><td>${esc(s.detail)}</td></tr>`).join("")}</tbody></table>
+  <div class="operation-group operation-services-group"><h3>연결 서비스</h3><table class="operation-services"><thead><tr><th>연결 서비스</th><th>용도</th><th>연결 상태</th><th>안정성</th><th>확인 내용</th></tr></thead><tbody>${services.map(s=>`<tr${s.featured?` class="${featuredClass}"`:""}><td class="operation-service-name">${esc(s.name)}</td><td>${esc(s.role)}</td><td class="operation-state ${stateClass(s.status)}">${esc(s.status)}</td><td><span class="operation-state ${stateClass(s.stability||"확인 필요")}">${esc(s.stability||"확인 필요")}</span>${s.response_ms==null?"":` (${num(s.response_ms)}ms)`}</td><td>${esc(s.detail)}</td></tr>`).join("")}</tbody></table></div>
   <div class="operation-contact"><p>웹사이트 관리와 관련하여 연락이 필요한 경우에는 아래의 연락처로 연락해 주시기 바랍니다.</p><p>연락처: 010-8490-4230</p></div>`;
 }
 async function loadOperationStatus(force=false){
