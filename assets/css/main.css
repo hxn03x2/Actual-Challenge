@@ -2456,4 +2456,5 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .operation-services th,.operation-services td{padding:6px 8px!important}
 .operation-contact{padding:10px 14px!important}
 .operation-service-featured td{background:#e9f2ec!important}
-.operation-service-featured .operation-service-name{font-weight:400}
+.operation-service-featured .operation-service-name{font-weight:700}
+.operation-state::before{border-radius:50%!important}
