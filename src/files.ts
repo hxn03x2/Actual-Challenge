@@ -1,4 +1,4 @@
-import { parseSubject, rowMeta, TYPE_LABELS, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_LABELS_LEGACY, AREA_CODES, CATEGORY_LABELS, has } from "./exam-meta";
+import { rowMeta, TYPE_LABELS, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_CODES, CATEGORY_LABELS, has, legacyAreaLabel } from "./exam-meta";
 import { chunk } from "./audit";
 // ---------------------------------------------------------------------------
 // 시험 자료 파일 처리
@@ -25,7 +25,7 @@ export const describePath = (path: string) => {
   const g = parseGroup(bits[0] ?? "");
   const name = displayNameFromStored(bits[bits.length - 1] ?? "");
   if (!g) return name;
-  return `${g.year}학년도 고등학교 ${g.grade}학년 ${TYPE_LABELS[g.typeCode] ?? ""} / ${AREA_LABELS_LEGACY[g.area] ?? g.area} / ${CATEGORY_LABELS[g.category] ?? g.category} / ${name}`;
+  return `${g.year}학년도 고등학교 ${g.grade}학년 ${TYPE_LABELS[g.typeCode] ?? ""} / ${legacyAreaLabel(g.area)} / ${CATEGORY_LABELS[g.category] ?? g.category} / ${name}`;
 };
 export const validPath = (path: string) => !!path && !path.includes("..") && /\.(mp3|pdf|hwp|hwpx|zip)$/i.test(path);
 
@@ -40,7 +40,7 @@ export const validateFileMeta = (body: any) => {
   const typeCode = TYPE_CODES[examType];
   if (["1", "2"].includes(grade) && !LOWER_GRADE_CODES.includes(typeCode)) return { error: "고등학교 1, 2학년에서 시행하지 않는 시험 종류입니다." };
   if (!examTypeFits(year, grade, typeCode)) return { error: EXAM_NAME_RULE };
-  const area = String(body.subjectArea ?? "");
+  const area = String(body.areaCode ?? "");
   if (!has(AREA_LABELS, area)) return { error: "영역을 선택하여 주시기 바랍니다." };
   const month = String(examType.match(/^(\d+)월/)?.[1] ?? "3").padStart(2, "0");
   // 시험 자료는 시험, 영역 단위로 관리하므로 응시 일자를 요구하지 않는다. (기존 자료의 날짜 폴더는 그대로 유지)
@@ -73,7 +73,7 @@ export async function listExamFiles(db: any, accept?: (g: { year: string; grade:
             exam_month: Number(p.month),
             exam_type: TYPE_LABELS[p.typeCode] || `${Number(p.month)}월 전국연합학력평가`,
             exam_date: d.name === "undated" ? "" : d.name,
-            subject_area: AREA_LABELS_LEGACY[p.area] || p.area,
+            area_label: legacyAreaLabel(p.area),
             size: f.metadata?.size ?? 0,
             created_at: f.created_at,
           });
@@ -85,12 +85,6 @@ export async function listExamFiles(db: any, accept?: (g: { year: string; grade:
 }
 
 // 파일 접근 권한 키: 학생이 응시한 시험, 영역의 자료만 열람할 수 있다.
-export const accessKeyOf = (subject: unknown) => {
-  const m = parseSubject(subject);
-  if (!m || !has(TYPE_CODES, m.examType) || !has(AREA_CODES, m.area)) return null;
-  return `${m.year}|${m.grade}|${TYPE_CODES[m.examType]}|${AREA_CODES[m.area]}`;
-};
-
 export const accessKeyOfRow = (row: any) => {
   const m = rowMeta(row);
   if (!m || !has(TYPE_CODES, m.examType) || !has(AREA_CODES, m.area)) return null;

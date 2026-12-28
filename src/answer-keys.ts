@@ -1,5 +1,5 @@
 import { enc } from "./http";
-import { has, ExamMeta, examKey, metaColumns } from "./exam-meta";
+import { has, ExamMeta } from "./exam-meta";
 import { fetchAll, chunk } from "./audit";
 // ---------------------------------------------------------------------------
 // 정답 및 배점 / 정답 채점

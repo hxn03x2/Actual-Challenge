@@ -1,18 +1,14 @@
 import { fetchAll } from "./audit";
-export const normalizeSubject = (v: unknown) => String(v ?? "").replace(/\s+/g, "").toLowerCase();
-export const subjectArea = (v: unknown) => {
-  const s = String(v ?? "");
-  return s.split(/\s*[\/\u00b7]\s*/).pop()?.trim() ?? s.trim();
-};
-export const isEnglish = (v: unknown) => ["영어영역", "english"].includes(normalizeSubject(subjectArea(v)));
-export const isInquiry = (v: unknown) => ["사회탐구영역", "과학탐구영역"].includes(normalizeSubject(subjectArea(v)));
+export const normalizeArea = (v: unknown) => String(v ?? "").replace(/\s+/g, "").toLowerCase();
+export const isEnglish = (v: unknown) => ["영어영역", "english"].includes(normalizeArea(v));
+export const isInquiry = (v: unknown) => ["사회탐구영역", "과학탐구영역"].includes(normalizeArea(v));
 export const absoluteGrade = (score: number, english: boolean) => {
   const cuts = english ? [90,80,70,60,50,40,30,20] : [40,35,30,25,20,15,10,5];
   const found = cuts.findIndex(c => score >= c);
   return found < 0 ? 9 : found + 1;
 };
 export const validScore = (v: number, max: number) => Number.isFinite(v) && v >= 0 && v <= max && Math.abs(v * 10 - Math.round(v * 10)) < 1e-6;
-export const maxScoreForSubject = (subject: unknown) => isInquiry(subject) ? 50 : 100;
+export const maxScoreForArea = (area: unknown) => isInquiry(area) ? 50 : 100;
 
 // ---------------------------------------------------------------------------
 // 시험 정보 (학년도, 학년, 시험 종류, 응시 일자, 영역) 처리
@@ -33,26 +29,44 @@ export const examTypeFits = (year: string, grade: string, code: string): boolean
 export const EXAM_NAME_RULE = "해당 학년도에 사용하지 않는 시험 명칭입니다. 2024학년도부터 고등학교 3학년은 5월, 고등학교 1학년과 2학년은 10월 전국연합학력평가로 등록하며, 2023학년도까지는 고등학교 3학년은 4월, 고등학교 1학년과 2학년은 11월 전국연합학력평가로 등록합니다.";
 export const AREA_LABELS: Record<string, string> = { korean: "국어 영역", math: "수학 영역", english: "영어 영역", social: "사회탐구 영역", science: "과학탐구 영역" };
 export const AREA_CODES: Record<string, string> = Object.fromEntries(Object.entries(AREA_LABELS).map(([k, v]) => [v, k]));
-export const AREA_LABELS_LEGACY: Record<string, string> = { ...AREA_LABELS, inquiry: "탐구", "all-subjects": "전체 과목" };
+export const AREA_LABELS_LEGACY: Record<string, string> = { ...AREA_LABELS, inquiry: "탐구" };
+// 옛 파일 경로의 전체 과목 영역 코드(all-로 시작)도 기존 표시명으로 보여 준다.
+export const legacyAreaLabel = (code: string) => AREA_LABELS_LEGACY[code] ?? (code.startsWith("all-") ? "전체 과목" : code);
 export const CATEGORY_LABELS: Record<string, string> = { paper: "문제지", answer: "정답 및 해설", audio: "듣기평가 음원", other: "기타 자료" };
 export const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 export type ExamMeta = { year: string; grade: string; examType: string; date: string; dateEnd: string; area: string };
 
-// 저장된 과목 문자열("2025학년도 고등학교 1학년 3월 전국연합학력평가 (응시일 2025-03-01) / 국어 영역")을 분해한다.
-export const parseSubject = (v: unknown): ExamMeta | null => {
-  const raw = String(v ?? "").trim();
-  let m = raw.match(/^(\d{4})학년도\s+고등학교\s*([123])학년\s+(.+?)(?:\s*\(응시일\s*(\d{4}-\d{2}-\d{2})(?:\s*~\s*(\d{4}-\d{2}-\d{2}))?\))?\s+[\/\u00b7]\s+(.+)$/);
-  if (m) return { year: m[1], grade: m[2], examType: m[3].trim(), date: m[4] ?? "", dateEnd: m[5] ?? "", area: m[6].trim() };
-  m = raw.match(/^(\d{4})학년도\s+(.+?)(?:\s*\(응시일\s*(\d{4}-\d{2}-\d{2})(?:\s*~\s*(\d{4}-\d{2}-\d{2}))?\))?\s+[\/\u00b7]\s+(.+)$/);
-  if (m) return { year: m[1], grade: "", examType: m[2].trim(), date: m[3] ?? "", dateEnd: m[4] ?? "", area: m[5].trim() };
-  return null;
+// 구조화 필드(academic_year, school_grade, exam_type, exam_date, area)를 시험 정보로 바꾼다.
+// 저장 API 입력과 데이터베이스 행이 같은 필드명을 사용한다.
+export const metaFromFields = (src: any): ExamMeta => {
+  const rawDate = src?.exam_date == null ? "" : String(src.exam_date).trim();
+  const dates = rawDate.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+  return {
+    year: src?.academic_year == null ? "" : String(src.academic_year).trim(),
+    grade: src?.school_grade == null ? "" : String(src.school_grade).trim(),
+    examType: String(src?.exam_type ?? "").trim(),
+    date: dates[0] ?? rawDate.slice(0, 10),
+    dateEnd: dates.length > 1 && dates[1] !== dates[0] ? dates[1] : "",
+    area: String(src?.area ?? "").trim(),
+  };
+};
+// 표시 문자열은 구조화 필드에서 생성한다. 기존 표시 형식과 동일하다.
+// 예: "2025학년도 고등학교 1학년 3월 전국연합학력평가 (응시일 2025-03-01) / 국어 영역"
+export const displayLabel = (m: ExamMeta | null): string => {
+  if (!m || !m.year || !m.examType || !m.area) return "기타 시험";
+  const title = m.grade ? `${m.year}학년도 고등학교 ${m.grade}학년 ${m.examType}` : `${m.year}학년도 ${m.examType}`;
+  const span = m.date ? `${m.date}${m.dateEnd && m.dateEnd !== m.date ? ` ~ ${m.dateEnd}` : ""}` : "";
+  return `${title}${span ? ` (응시일 ${span})` : ""} / ${m.area}`;
+};
+export const displayLabelOfRow = (row: any): string => {
+  const m = rowMeta(row);
+  if (m) return displayLabel(m);
+  const area = String(row?.area ?? "").trim();
+  return area ? `기타 시험 / ${area}` : "기타 시험";
 };
 // 시험, 영역을 식별하는 키(응시 일자 제외). 등급 기준과 시험 자료는 이 키 단위로 한 번만 등록하여 모든 응시 회차가 공유한다.
-export const examKey = (subject: unknown) => {
-  const m = parseSubject(subject);
-  return m ? `${m.year}|${m.grade}|${m.examType}|${m.area}` : `raw|${String(subject ?? "")}`;
-};
+export const examKey = (m: ExamMeta) => `${m.year}|${m.grade}|${m.examType}|${m.area}`;
 // 응시 회차 판정: 같은 시험(학년도, 학년, 시험 종류)이면서 같은 영역의 응시 일자를 가까운 순으로 묶는다.
 // 한 회차의 처음 응시 일자로부터 7일 이내에 응시한 성적은 응시 일자가 달라도 같은 회차로 합쳐서, 석차와 응시 인원, 평균을 산출한다.
 export const DAY_MS = 86400000;
@@ -91,9 +105,9 @@ export async function loadCutoffExtras(db: any): Promise<Record<string, Record<s
     return out;
   } catch { return {}; }
 }
-export function estimateFromCutoffs(score: number, subjectCuts: any[], extraMap: any) {
-  if (!subjectCuts.length || !extraMap) return { est_std: null, est_pct: null, est_cum: null };
-  const pts = subjectCuts
+export function estimateFromCutoffs(score: number, areaCuts: any[], extraMap: any) {
+  if (!areaCuts.length || !extraMap) return { est_std: null, est_pct: null, est_cum: null };
+  const pts = areaCuts
     .map((c: any) => {
       const ex = extraMap[String(c.grade)] ?? {};
       return { g: Number(c.grade), min: Number(c.min_score), std: ex.std != null ? Number(ex.std) : null, pct: ex.pct != null ? Number(ex.pct) : null, cum: ex.cum != null ? Number(ex.cum) : null };
@@ -117,47 +131,23 @@ export function estimateFromCutoffs(score: number, subjectCuts: any[], extraMap:
   return { est_std: pick("std"), est_pct: pick("pct"), est_cum: pick("cum") };
 }
 
-export function sittingResolver(subjects: unknown[]) {
-  const dates = new Map<string, Set<number>>();
-  for (const sub of subjects) {
-    const m = parseSubject(sub); if (!m) continue;
-    const n = dayNum(m.date); if (!Number.isFinite(n)) continue;
-    const k = `${examOnlyKey(m)}|${m.area}`;
-    if (!dates.has(k)) dates.set(k, new Set());
-    dates.get(k)!.add(n);
-  }
-  const starts = new Map<string, Map<number, number>>();
-  for (const [k, set] of dates) {
-    const map = new Map<number, number>();
-    let start = -Infinity;
-    for (const n of [...set].sort((x, y) => x - y)) { if (n - start > SITTING_SPAN_DAYS) start = n; map.set(n, start); }
-    starts.set(k, map);
-  }
-  return (subject: unknown) => {
-    const m = parseSubject(subject);
-    if (!m) return `raw|${String(subject ?? "")}`;
-    const n = dayNum(m.date);
-    const st = Number.isFinite(n) ? starts.get(`${examOnlyKey(m)}|${m.area}`)?.get(n) : undefined;
-    return `${examOnlyKey(m)}|${st === undefined ? "" : st}|${m.area}`;
-  };
-}
 // 같은 시험, 영역이면서 응시 일자가 7일 이내이면 같은 응시 회차로 본다. (성적 중복 판정)
-export const sameSitting = (a: unknown, b: unknown) => {
-  const x = parseSubject(a), y = parseSubject(b);
-  if (!x || !y) return String(a) === String(b);
+export const sameSitting = (x: ExamMeta | null, y: ExamMeta | null) => {
+  if (!x || !y) return false;
   if (examOnlyKey(x) !== examOnlyKey(y) || x.area !== y.area) return false;
   const dx = dayNum(x.date), dy = dayNum(y.date);
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return x.date === y.date;
   return Math.abs(dx - dy) <= SITTING_SPAN_DAYS;
 };
-// 구조화 컬럼 우선 읽기: 행에 구조화 값이 있으면 그것을 쓰고, 비어 있을 때만 subject 문자열을 파싱한다.
+// 구조화 컬럼만 읽는다. 학년도, 시험 종류, 영역 중 하나라도 비어 있으면 시험 정보를 확정할 수 없는 행으로 본다.
+// (학년은 없는 행도 있을 수 있어 필수로 보지 않는다. 누락 판정은 metaColumnsMissing이 따로 한다.)
 export const rowMeta = (row: any): ExamMeta | null => {
   if (row && typeof row === "object" && row.academic_year != null && String(row.academic_year) !== "" && row.exam_type && row.area) {
-    return { year: String(row.academic_year), grade: row.school_grade == null ? "" : String(row.school_grade), examType: String(row.exam_type), date: row.exam_date ? String(row.exam_date).slice(0, 10) : "", dateEnd: "", area: String(row.area) };
+    return metaFromFields(row);
   }
-  return parseSubject(row?.subject);
+  return null;
 };
-// 구조화 컬럼이 비어 있어 백필이 필요한 행인지 판정한다. (등급 기준은 응시일이 없는 것이 정상)
+// 구조화 컬럼이 비어 있어 수동 확인이 필요한 행인지 판정한다. (등급 기준은 응시일이 없는 것이 정상)
 export const metaColumnsMissing = (row: any, requireDate = true): boolean => {
   if (!row || row.academic_year == null || String(row.academic_year) === "" || row.school_grade == null || String(row.school_grade) === "" || !row.exam_type || !row.area) return true;
   if (requireDate && !row.exam_date) return true;
@@ -165,7 +155,7 @@ export const metaColumnsMissing = (row: any, requireDate = true): boolean => {
 };
 export const examKeyOfRow = (row: any) => {
   const m = rowMeta(row);
-  return m ? `${m.year}|${m.grade}|${m.examType}|${m.area}` : `raw|${String(row?.subject ?? "")}`;
+  return m ? examKey(m) : `raw|${String(row?.id ?? "")}`;
 };
 export function sittingResolverRows(rows: any[]) {
   const dates = new Map<string, Set<number>>();
@@ -185,16 +175,15 @@ export function sittingResolverRows(rows: any[]) {
   }
   return (row: any) => {
     const m = rowMeta(row);
-    if (!m) return `raw|${String(row?.subject ?? "")}`;
+    if (!m) return `raw|${String(row?.id ?? "")}`;
     const n = dayNum(m.date);
     const st = Number.isFinite(n) ? starts.get(`${examOnlyKey(m)}|${m.area}`)?.get(n) : undefined;
     return `${examOnlyKey(m)}|${st === undefined ? "" : st}|${m.area}`;
   };
 }
 export const metaColumns = (m: ExamMeta) => ({ academic_year: m.year, school_grade: m.grade, exam_type: m.examType, exam_date: m.date || null, area: m.area });
-// 저장 시 요구되는 시험 정보 검증
-export const validateWritableSubject = (subject: unknown, requireDate = true): { meta?: ExamMeta; error?: string } => {
-  const m = parseSubject(subject);
+// 저장 시 요구되는 시험 정보 검증 (구조화 필드 입력)
+export const validateWritableMeta = (m: ExamMeta, requireDate = true): { meta?: ExamMeta; error?: string } => {
   if (!m || !/^20\d{2}$/.test(m.year) || !["1", "2", "3"].includes(m.grade) || !has(TYPE_CODES, m.examType)) {
     return { error: "시험 정보의 형식이 올바르지 않습니다. 학년도, 학년, 시험 종류, 응시 일자, 영역을 확인하여 주시기 바랍니다." };
   }
@@ -206,4 +195,3 @@ export const validateWritableSubject = (subject: unknown, requireDate = true): {
   if (!Object.values(AREA_LABELS).includes(m.area)) return { error: "영역이 올바르지 않습니다." };
   return { meta: m };
 };
-
