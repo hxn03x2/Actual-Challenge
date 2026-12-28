@@ -2011,3 +2011,18 @@ tr.name-shown .student-name-mask{display:none}
 .sf-row .field{flex:1 1 200px;margin-bottom:0}
 .sf-row .btn{flex:0 0 auto}
 @media print{.issue-name{font-size:15px}}
+
+/* 전면 재검토 (2026-12-28-24): 어절 단위 내려쓰기, 형식적 확인 창, 안내문 양식 */
+body,p,span,div,td,th,li,button,label{word-break:keep-all;overflow-wrap:break-word}
+.confirm-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.confirm-box{background:#fff;border:1px solid #111;max-width:440px;width:100%;padding:26px 26px 20px}
+.confirm-text{margin:0 0 22px;font-size:14px;line-height:1.75;white-space:pre-line;word-break:keep-all}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+@media print{
+  .issue-page{padding:20mm 18mm}
+  .issue-intro{font-size:13px;line-height:1.7;margin:0 0 16px}
+  .issue-steps{font-size:13px;line-height:1.9;margin:18px 0 0;padding-left:20px}
+  .issue-note{font-size:12.5px;line-height:1.7;margin:16px 0 0;padding-top:12px;border-top:1px solid #999}
+  .issue-name{font-size:16px;font-weight:700}
+  .issue-foot{margin-top:34px;font-size:13px;letter-spacing:.2em}
+}

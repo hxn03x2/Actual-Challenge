@@ -22,6 +22,6 @@ function applyPermissionView(){
   });
 }
 function pagerHtml(page,pages,total,unit){
-  if(pages<=1)return `<p class="field-note pager-note">전체 ${total}${unit}을 한 화면에 표시합니다.</p>`;
+  if(pages<=1)return "";
   return `<div class="pager"><button type="button" class="btn small" data-page="prev" ${page<=0?"disabled":""}>이전</button><span>${page+1} / ${pages}쪽 (전체 ${total}${unit})</span><button type="button" class="btn small" data-page="next" ${page>=pages-1?"disabled":""}>다음</button></div>`;
 }
