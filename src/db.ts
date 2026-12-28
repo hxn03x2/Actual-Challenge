@@ -13,278 +13,136 @@ export interface Env {
 }
 
 // ---------------------------------------------------------------------------
-// Neon Postgres + Cloudflare R2 어댑터 (기존 db.from / db.storage 호환)
+// 데이터 접근: Neon Postgres SQL과 Cloudflare R2 바인딩을 직접 사용합니다.
+// 모든 쿼리는 파라미터 바인딩으로 실행하며, 식별자는 허용 문자만 통과시킵니다.
+// 결과 형식은 { data, error }로 통일하고, 오류는 던지지 않고 error로 반환합니다.
 // ---------------------------------------------------------------------------
-export const safeIdent = (name: string) => {
+
+export type WhereClause =
+  | ["eq" | "neq" | "gte" | "lte" | "like" | "ilike", string, unknown]
+  | ["in", string, unknown[]]
+  | ["not", string, string, unknown]
+  | ["or", string];
+
+export interface QueryOptions {
+  where?: WhereClause[];
+  order?: Array<[string, "asc" | "desc"]>;
+  limit?: number;
+  range?: [number, number];
+  returning?: string;
+  single?: "single" | "maybe";
+  onConflict?: string;
+}
+
+export interface QueryResult {
+  data: any;
+  error: { message: string } | null;
+}
+
+export interface DataAccess {
+  select(table: string, columns: string, opts?: QueryOptions): Promise<QueryResult>;
+  insert(table: string, rows: any, opts?: QueryOptions): Promise<QueryResult>;
+  update(table: string, values: Record<string, unknown>, opts?: QueryOptions): Promise<QueryResult>;
+  upsert(table: string, rows: any, opts?: QueryOptions): Promise<QueryResult>;
+  delete(table: string, opts?: QueryOptions): Promise<QueryResult>;
+  listFiles(prefix?: string, opts?: { limit?: number; search?: string; sortBy?: { column?: string; order?: string } }): Promise<QueryResult>;
+  signedDownloadUrl(path: string, expiresIn?: number): Promise<QueryResult>;
+  signedUploadUrl(path: string): Promise<QueryResult>;
+  moveFile(fromPath: string, toPath: string): Promise<{ error: { message: string } | null }>;
+  removeFiles(paths: string[]): Promise<{ error: { message: string } | null }>;
+}
+
+const safeIdent = (name: string) => {
   const clean = String(name || "").trim();
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(clean)) throw new Error(`Invalid SQL identifier: ${clean}`);
   return `"${clean}"`;
 };
 
-export const safeSelectList = (cols: string) => {
+const safeSelectList = (cols: string) => {
   const s = String(cols || "*").trim();
   if (s === "*") return "*";
   return s.split(",").map(c => safeIdent(c.trim())).join(", ");
 };
 
-export const JSONB_COLS = new Set(["items", "answers"]);
+// jsonb 컬럼은 객체를 JSON 문자열로 인코딩해 바인딩합니다.
+const JSONB_COLS = new Set(["items", "answers"]);
 
-export const encodeVal = (col: string, val: unknown) => {
+const encodeVal = (col: string, val: unknown) => {
   if (val === undefined) return null;
   if (val !== null && JSONB_COLS.has(col) && typeof val === "object") return JSON.stringify(val);
   return val;
 };
 
-class NeonQueryBuilder implements PromiseLike<{ data: any; error: any }> {
-  private sql: any;
-  private table: string;
-  private op: "select" | "insert" | "update" | "upsert" | "delete" = "select";
-  private selectCols = "*";
-  private returningCols: string | null = null;
-  private payload: any = null;
-  private conflictCols: string[] = [];
-  private wheres: Array<{ sql: string; params: any[] }> = [];
-  private orders: string[] = [];
-  private limitVal: number | null = null;
-  private offsetVal: number | null = null;
-  private singleMode: "single" | "maybeSingle" | null = null;
-
-  constructor(sql: any, table: string) {
-    this.sql = sql;
-    this.table = table;
-  }
-
-  select(cols = "*") {
-    if (this.op === "select") this.selectCols = cols;
-    else this.returningCols = cols;
-    return this;
-  }
-
-  insert(rows: any) {
-    this.op = "insert";
-    this.payload = rows;
-    return this;
-  }
-
-  update(values: Record<string, unknown>) {
-    this.op = "update";
-    this.payload = values;
-    return this;
-  }
-
-  upsert(rows: any, opts?: { onConflict?: string }) {
-    this.op = "upsert";
-    this.payload = rows;
-    this.conflictCols = opts?.onConflict ? opts.onConflict.split(",").map(s => s.trim()).filter(Boolean) : ["id"];
-    return this;
-  }
-
-  delete() {
-    this.op = "delete";
-    return this;
-  }
-
-  eq(col: string, val: unknown) {
-    if (val === null) this.wheres.push({ sql: `${safeIdent(col)} IS NULL`, params: [] });
-    else this.wheres.push({ sql: `${safeIdent(col)} = $?`, params: [val] });
-    return this;
-  }
-
-  neq(col: string, val: unknown) {
-    if (val === null) this.wheres.push({ sql: `${safeIdent(col)} IS NOT NULL`, params: [] });
-    else this.wheres.push({ sql: `${safeIdent(col)} <> $?`, params: [val] });
-    return this;
-  }
-
-  gte(col: string, val: unknown) {
-    this.wheres.push({ sql: `${safeIdent(col)} >= $?`, params: [val] });
-    return this;
-  }
-
-  lte(col: string, val: unknown) {
-    this.wheres.push({ sql: `${safeIdent(col)} <= $?`, params: [val] });
-    return this;
-  }
-
-  like(col: string, pattern: string) {
-    this.wheres.push({ sql: `${safeIdent(col)} LIKE $?`, params: [pattern] });
-    return this;
-  }
-
-  ilike(col: string, pattern: string) {
-    this.wheres.push({ sql: `${safeIdent(col)} ILIKE $?`, params: [pattern] });
-    return this;
-  }
-
-  in(col: string, vals: unknown[]) {
-    if (!Array.isArray(vals) || !vals.length) {
-      this.wheres.push({ sql: "FALSE", params: [] });
-    } else {
-      this.wheres.push({ sql: `${safeIdent(col)} IN (${vals.map(() => "$?").join(", ")})`, params: vals });
+// WHERE 절을 SQL과 파라미터 목록으로 바꿉니다. 파라미터 번호는 params 배열 위치를 따릅니다.
+function buildWhere(where: WhereClause[] | undefined, params: any[]): string {
+  if (!where?.length) return "";
+  const clauses: string[] = [];
+  const bind = (val: unknown) => { params.push(val); return `$${params.length}`; };
+  for (const clause of where) {
+    const [op, col, val, extra] = clause as [string, string, any, any];
+    if (op === "or") {
+      // "col.ilike.%term%,col2.eq.value" 형태의 OR 조건을 해석합니다.
+      const parts = String(col || "").split(",").map(s => s.trim()).filter(Boolean);
+      const sub: string[] = [];
+      for (const part of parts) {
+        const m = part.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\.(ilike|like|eq|neq)\.(.+)$/);
+        if (!m) continue;
+        const opMap: Record<string, string> = { ilike: "ILIKE", like: "LIKE", eq: "=", neq: "<>" };
+        sub.push(`${safeIdent(m[1])} ${opMap[m[2]]} ${bind(m[3])}`);
+      }
+      if (sub.length) clauses.push(`(${sub.join(" OR ")})`);
+      continue;
     }
-    return this;
-  }
-
-  not(col: string, op: string, val: any) {
     const c = safeIdent(col);
-    if (op === "is" && val === null) {
-      this.wheres.push({ sql: `${c} IS NOT NULL`, params: [] });
-    } else if (op === "in") {
-      const list = Array.isArray(val)
-        ? val
-        : String(val || "").replace(/^\(|\)$/g, "").split(",").map(s => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
-      if (list.length) this.wheres.push({ sql: `${c} NOT IN (${list.map(() => "$?").join(", ")})`, params: list });
-    } else if (op === "eq") {
-      this.wheres.push({ sql: `${c} <> $?`, params: [val] });
-    }
-    return this;
-  }
-
-  or(expr: string) {
-    const parts = String(expr || "").split(",").map(s => s.trim()).filter(Boolean);
-    const clauses: string[] = [];
-    const params: any[] = [];
-    for (const part of parts) {
-      const m = part.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\.(ilike|like|eq|neq)\.(.+)$/);
-      if (!m) continue;
-      const col = safeIdent(m[1]);
-      const opMap: Record<string, string> = { ilike: "ILIKE", like: "LIKE", eq: "=", neq: "<>" };
-      clauses.push(`${col} ${opMap[m[2]]} $?`);
-      params.push(m[3]);
-    }
-    if (clauses.length) this.wheres.push({ sql: `(${clauses.join(" OR ")})`, params });
-    return this;
-  }
-
-  order(col: string, opts?: { ascending?: boolean }) {
-    const dir = opts?.ascending === false ? "DESC" : "ASC";
-    this.orders.push(`${safeIdent(col)} ${dir}`);
-    return this;
-  }
-
-  limit(n: number) {
-    this.limitVal = Math.max(0, Math.floor(n));
-    return this;
-  }
-
-  range(from: number, to: number) {
-    const f = Math.max(0, Math.floor(from));
-    const t = Math.max(f, Math.floor(to));
-    this.offsetVal = f;
-    this.limitVal = t - f + 1;
-    return this;
-  }
-
-  single() {
-    this.singleMode = "single";
-    return this;
-  }
-
-  maybeSingle() {
-    this.singleMode = "maybeSingle";
-    return this;
-  }
-
-  then<TResult1 = { data: any; error: any }, TResult2 = never>(
-    onfulfilled?: ((value: { data: any; error: any }) => TResult1 | PromiseLike<TResult1>) | null,
-    onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null
-  ): Promise<TResult1 | TResult2> {
-    return this.exec().then(onfulfilled, onrejected);
-  }
-
-  private buildWhere(params: any[]) {
-    if (!this.wheres.length) return "";
-    const parts = this.wheres.map(w => {
-      let s = w.sql;
-      for (const p of w.params) {
-        params.push(p);
-        s = s.replace("$?", `$${params.length}`);
-      }
-      return s;
-    });
-    return ` WHERE ${parts.join(" AND ")}`;
-  }
-
-  private async exec(): Promise<{ data: any; error: any }> {
-    try {
-      const tbl = safeIdent(this.table);
-      const params: any[] = [];
-      let query = "";
-
-      if (this.op === "select") {
-        query = `SELECT ${safeSelectList(this.selectCols)} FROM ${tbl}${this.buildWhere(params)}`;
-        if (this.orders.length) query += ` ORDER BY ${this.orders.join(", ")}`;
-        if (this.limitVal !== null) query += ` LIMIT ${this.limitVal}`;
-        if (this.offsetVal !== null) query += ` OFFSET ${this.offsetVal}`;
-      } else if (this.op === "insert" || this.op === "upsert") {
-        const rows = Array.isArray(this.payload) ? this.payload : [this.payload];
-        if (!rows.length) return { data: [], error: null };
-        const cols = [...new Set(rows.flatMap((r: any) => Object.keys(r || {}).filter(k => r[k] !== undefined)))];
-        const colSql = cols.map(safeIdent).join(", ");
-        const valuesSql = rows.map((r: any) => {
-          const ph = cols.map(c => {
-            params.push(encodeVal(c, r[c]));
-            return `$${params.length}`;
-          });
-          return `(${ph.join(", ")})`;
-        }).join(", ");
-        query = `INSERT INTO ${tbl} (${colSql}) VALUES ${valuesSql}`;
-        if (this.op === "upsert") {
-          const conflictSet = new Set(this.conflictCols);
-          const updateCols = cols.filter(c => !conflictSet.has(c));
-          const conflictSql = this.conflictCols.map(safeIdent).join(", ");
-          if (updateCols.length) {
-            query += ` ON CONFLICT (${conflictSql}) DO UPDATE SET ${updateCols.map(c => `${safeIdent(c)} = EXCLUDED.${safeIdent(c)}`).join(", ")}`;
-          } else {
-            query += ` ON CONFLICT (${conflictSql}) DO NOTHING`;
-          }
-        }
-        if (this.returningCols) query += ` RETURNING ${safeSelectList(this.returningCols)}`;
-      } else if (this.op === "update") {
-        const entries = Object.entries(this.payload || {}).filter(([, v]) => v !== undefined);
-        if (!entries.length) return { data: null, error: null };
-        const sets = entries.map(([c, v]) => {
-          params.push(encodeVal(c, v));
-          return `${safeIdent(c)} = $${params.length}`;
-        });
-        query = `UPDATE ${tbl} SET ${sets.join(", ")}${this.buildWhere(params)}`;
-        if (this.returningCols) query += ` RETURNING ${safeSelectList(this.returningCols)}`;
-      } else if (this.op === "delete") {
-        query = `DELETE FROM ${tbl}${this.buildWhere(params)}`;
-        if (this.returningCols) query += ` RETURNING ${safeSelectList(this.returningCols)}`;
-      }
-
-      const rows = await this.sql(query, params);
-      if (this.singleMode === "single") {
-        if (!rows.length) return { data: null, error: { message: "Row not found" } };
-        return { data: rows[0], error: null };
-      }
-      if (this.singleMode === "maybeSingle") {
-        return { data: rows[0] ?? null, error: null };
-      }
-      return { data: rows, error: null };
-    } catch (err: any) {
-      return { data: null, error: { message: err?.message || String(err) } };
+    if (op === "eq") clauses.push(val === null ? `${c} IS NULL` : `${c} = ${bind(val)}`);
+    else if (op === "neq") clauses.push(val === null ? `${c} IS NOT NULL` : `${c} <> ${bind(val)}`);
+    else if (op === "gte") clauses.push(`${c} >= ${bind(val)}`);
+    else if (op === "lte") clauses.push(`${c} <= ${bind(val)}`);
+    else if (op === "like") clauses.push(`${c} LIKE ${bind(val)}`);
+    else if (op === "ilike") clauses.push(`${c} ILIKE ${bind(val)}`);
+    else if (op === "in") {
+      const vals = Array.isArray(val) ? val : [];
+      clauses.push(vals.length ? `${c} IN (${vals.map(v => bind(v)).join(", ")})` : "FALSE");
+    } else if (op === "not") {
+      if (val === "is" && extra === null) clauses.push(`${c} IS NOT NULL`);
+      else if (val === "in") {
+        const list = Array.isArray(extra)
+          ? extra
+          : String(extra || "").replace(/^\(|\)$/g, "").split(",").map(s => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+        if (list.length) clauses.push(`${c} NOT IN (${list.map(v => bind(v)).join(", ")})`);
+      } else if (val === "eq") clauses.push(`${c} <> ${bind(extra)}`);
     }
   }
+  return clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
 }
 
+function finish(rows: any[], opts?: QueryOptions): QueryResult {
+  if (opts?.single === "single") {
+    if (!rows.length) return { data: null, error: { message: "Row not found" } };
+    return { data: rows[0], error: null };
+  }
+  if (opts?.single === "maybe") return { data: rows[0] ?? null, error: null };
+  return { data: rows, error: null };
+}
+
+const fail = (err: any): QueryResult => ({ data: null, error: { message: err?.message || String(err) } });
+
 // AWS SigV4 Presigned URL 생성 (Cloudflare R2용, 외부 SDK 불필요)
-export const toHex = (buf: ArrayBuffer | Uint8Array) =>
+const toHex = (buf: ArrayBuffer | Uint8Array) =>
   Array.from(buf instanceof Uint8Array ? buf : new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 
-export async function hmacSha256(key: Uint8Array | ArrayBuffer, data: string): Promise<ArrayBuffer> {
+async function hmacSha256(key: Uint8Array | ArrayBuffer, data: string): Promise<ArrayBuffer> {
   const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return crypto.subtle.sign("HMAC", k, enc.encode(data));
 }
 
-export async function sha256Hex(data: string): Promise<string> {
+async function sha256Hex(data: string): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", enc.encode(data)));
 }
 
-export const encodeS3Path = (p: string) => p.split("/").map(seg => encodeURIComponent(seg)).join("/");
+const encodeS3Path = (p: string) => p.split("/").map(seg => encodeURIComponent(seg)).join("/");
 
-export async function presignR2Url(env: Env, method: "GET" | "PUT", objectKey: string, expiresInSeconds = 3600): Promise<string> {
+async function presignR2Url(env: Env, method: "GET" | "PUT", objectKey: string, expiresInSeconds = 3600): Promise<string> {
   const host = `${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
   const canonicalUri = `/${env.R2_BUCKET_NAME}/${encodeS3Path(objectKey)}`;
   const now = new Date();
@@ -314,103 +172,194 @@ export async function presignR2Url(env: Env, method: "GET" | "PUT", objectKey: s
   return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
 
-export function createNeonR2Client(env: Env) {
+export function createDataAccess(env: Env): DataAccess {
   const sql = neon(env.DATABASE_URL);
   const bucket = env.R2_BUCKET;
 
-  return {
-    from(table: string) {
-      return new NeonQueryBuilder(sql, table);
-    },
-    storage: {
-      from(_bucketName: string) {
-        return {
-          async list(prefix = "", opts?: { limit?: number; search?: string; sortBy?: { column?: string; order?: string } }) {
-            try {
-              const pfx = prefix ? (prefix.endsWith("/") ? prefix : prefix + "/") : "";
-              const items: any[] = [];
-              let cursor: string | undefined;
-              do {
-                const res = await bucket.list({ prefix: pfx, delimiter: "/", limit: 1000, cursor });
-                for (const dir of res.delimitedPrefixes || []) {
-                  const name = dir.slice(pfx.length).replace(/\/$/, "");
-                  if (name) items.push({ name, id: null, created_at: null, metadata: null });
-                }
-                for (const obj of res.objects || []) {
-                  const name = obj.key.slice(pfx.length);
-                  if (name && !name.includes("/")) {
-                    items.push({
-                      name,
-                      id: obj.key,
-                      created_at: obj.uploaded ? obj.uploaded.toISOString() : new Date().toISOString(),
-                      metadata: { size: obj.size },
-                    });
-                  }
-                }
-                cursor = res.truncated ? res.cursor : undefined;
-              } while (cursor);
+  const run = async (query: string, params: any[], opts?: QueryOptions): Promise<QueryResult> => {
+    try {
+      const rows = await sql(query, params);
+      return finish(rows as any[], opts);
+    } catch (err: any) {
+      return fail(err);
+    }
+  };
 
-              let out = items;
-              if (opts?.search) {
-                const q = String(opts.search);
-                out = out.filter(it => it.name.includes(q));
-              }
-              if (opts?.sortBy?.column === "name") {
-                const dir = opts.sortBy.order === "desc" ? -1 : 1;
-                out.sort((a, b) => a.name.localeCompare(b.name) * dir);
-              } else if (opts?.sortBy?.column === "created_at") {
-                const dir = opts.sortBy.order === "asc" ? 1 : -1;
-                out.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")) * dir);
-              }
-              if (opts?.limit) out = out.slice(0, opts.limit);
-              return { data: out, error: null };
-            } catch (err: any) {
-              return { data: null, error: { message: err?.message || String(err) } };
-            }
-          },
-          async createSignedUrl(path: string, expiresIn = 3600) {
-            try {
-              const obj = await bucket.head(path);
-              if (!obj) return { data: null, error: { message: "파일을 찾을 수 없습니다." } };
-              const signedUrl = await presignR2Url(env, "GET", path, expiresIn);
-              return { data: { signedUrl }, error: null };
-            } catch (err: any) {
-              return { data: null, error: { message: err?.message || String(err) } };
-            }
-          },
-          async createSignedUploadUrl(path: string) {
-            try {
-              const signedUrl = await presignR2Url(env, "PUT", path, 3600);
-              return { data: { signedUrl }, error: null };
-            } catch (err: any) {
-              return { data: null, error: { message: err?.message || String(err) } };
-            }
-          },
-          async move(fromPath: string, toPath: string) {
-            try {
-              const obj = await bucket.get(fromPath);
-              if (!obj) return { error: { message: "원본 파일을 찾을 수 없습니다." } };
-              await bucket.put(toPath, obj.body, {
-                httpMetadata: obj.httpMetadata,
-                customMetadata: obj.customMetadata,
+  // INSERT와 UPSERT의 공통 실행. 충돌 대상이 지정되지 않으면 id를 기본값으로 삼습니다.
+  const insertRows = async (table: string, payload: any, opts?: QueryOptions, upsert = false): Promise<QueryResult> => {
+    try {
+      const rows = Array.isArray(payload) ? payload : [payload];
+      if (!rows.length) return { data: [], error: null };
+      const cols = [...new Set(rows.flatMap((r: any) => Object.keys(r || {}).filter(k => r[k] !== undefined)))];
+      const params: any[] = [];
+      const valuesSql = rows.map((r: any) =>
+        `(${cols.map(c => { params.push(encodeVal(c, r[c])); return `$${params.length}`; }).join(", ")})`
+      ).join(", ");
+      let query = `INSERT INTO ${safeIdent(table)} (${cols.map(safeIdent).join(", ")}) VALUES ${valuesSql}`;
+      if (upsert) {
+        const conflictCols = opts?.onConflict ? opts.onConflict.split(",").map(s => s.trim()).filter(Boolean) : ["id"];
+        const conflictSet = new Set(conflictCols);
+        const updateCols = cols.filter(c => !conflictSet.has(c));
+        const conflictSql = conflictCols.map(safeIdent).join(", ");
+        query += updateCols.length
+          ? ` ON CONFLICT (${conflictSql}) DO UPDATE SET ${updateCols.map(c => `${safeIdent(c)} = EXCLUDED.${safeIdent(c)}`).join(", ")}`
+          : ` ON CONFLICT (${conflictSql}) DO NOTHING`;
+      }
+      if (opts?.returning) query += ` RETURNING ${safeSelectList(opts.returning)}`;
+      return run(query, params, opts);
+    } catch (err: any) {
+      return fail(err);
+    }
+  };
+
+  return {
+    async select(table, columns, opts) {
+      try {
+        const params: any[] = [];
+        let query = `SELECT ${safeSelectList(columns)} FROM ${safeIdent(table)}${buildWhere(opts?.where, params)}`;
+        if (opts?.order?.length) {
+          query += ` ORDER BY ${opts.order.map(([col, dir]) => `${safeIdent(col)} ${dir === "desc" ? "DESC" : "ASC"}`).join(", ")}`;
+        }
+        // range는 양 끝을 포함하는 구간으로, limit과 offset으로 바꿔 실행합니다.
+        let limit = opts?.limit;
+        let offset: number | undefined;
+        if (opts?.range) {
+          const from = Math.max(0, Math.floor(opts.range[0]));
+          const to = Math.max(from, Math.floor(opts.range[1]));
+          offset = from;
+          limit = to - from + 1;
+        }
+        if (limit !== undefined && limit !== null) query += ` LIMIT ${Math.max(0, Math.floor(limit))}`;
+        if (offset !== undefined) query += ` OFFSET ${offset}`;
+        return run(query, params, opts);
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    insert(table, rows, opts) {
+      return insertRows(table, rows, opts, false);
+    },
+
+    upsert(table, rows, opts) {
+      return insertRows(table, rows, opts, true);
+    },
+
+    async update(table, values, opts) {
+      try {
+        const entries = Object.entries(values || {}).filter(([, v]) => v !== undefined);
+        if (!entries.length) return { data: null, error: null };
+        const params: any[] = [];
+        const sets = entries.map(([c, v]) => {
+          params.push(encodeVal(c, v));
+          return `${safeIdent(c)} = $${params.length}`;
+        });
+        let query = `UPDATE ${safeIdent(table)} SET ${sets.join(", ")}${buildWhere(opts?.where, params)}`;
+        if (opts?.returning) query += ` RETURNING ${safeSelectList(opts.returning)}`;
+        return run(query, params, opts);
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    async delete(table, opts) {
+      try {
+        const params: any[] = [];
+        let query = `DELETE FROM ${safeIdent(table)}${buildWhere(opts?.where, params)}`;
+        if (opts?.returning) query += ` RETURNING ${safeSelectList(opts.returning)}`;
+        return run(query, params, opts);
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    // R2 바인딩으로 한 단계 아래의 폴더와 파일만 나열합니다.
+    async listFiles(prefix = "", opts) {
+      try {
+        const pfx = prefix ? (prefix.endsWith("/") ? prefix : prefix + "/") : "";
+        const items: any[] = [];
+        let cursor: string | undefined;
+        do {
+          const res = await bucket.list({ prefix: pfx, delimiter: "/", limit: 1000, cursor });
+          for (const dir of res.delimitedPrefixes || []) {
+            const name = dir.slice(pfx.length).replace(/\/$/, "");
+            if (name) items.push({ name, id: null, created_at: null, metadata: null });
+          }
+          for (const obj of res.objects || []) {
+            const name = obj.key.slice(pfx.length);
+            if (name && !name.includes("/")) {
+              items.push({
+                name,
+                id: obj.key,
+                created_at: obj.uploaded ? obj.uploaded.toISOString() : new Date().toISOString(),
+                metadata: { size: obj.size },
               });
-              await bucket.delete(fromPath);
-              return { error: null };
-            } catch (err: any) {
-              return { error: { message: err?.message || String(err) } };
             }
-          },
-          async remove(paths: string[]) {
-            try {
-              if (paths.length) await bucket.delete(paths);
-              return { error: null };
-            } catch (err: any) {
-              return { error: { message: err?.message || String(err) } };
-            }
-          },
-        };
-      },
+          }
+          cursor = res.truncated ? res.cursor : undefined;
+        } while (cursor);
+
+        let out = items;
+        if (opts?.search) {
+          const q = String(opts.search);
+          out = out.filter(it => it.name.includes(q));
+        }
+        if (opts?.sortBy?.column === "name") {
+          const dir = opts.sortBy.order === "desc" ? -1 : 1;
+          out.sort((a, b) => a.name.localeCompare(b.name) * dir);
+        } else if (opts?.sortBy?.column === "created_at") {
+          const dir = opts.sortBy.order === "asc" ? 1 : -1;
+          out.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")) * dir);
+        }
+        if (opts?.limit) out = out.slice(0, opts.limit);
+        return { data: out, error: null };
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    async signedDownloadUrl(path, expiresIn = 3600) {
+      try {
+        const obj = await bucket.head(path);
+        if (!obj) return { data: null, error: { message: "파일을 찾을 수 없습니다." } };
+        const signedUrl = await presignR2Url(env, "GET", path, expiresIn);
+        return { data: { signedUrl }, error: null };
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    async signedUploadUrl(path) {
+      try {
+        const signedUrl = await presignR2Url(env, "PUT", path, 3600);
+        return { data: { signedUrl }, error: null };
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    async moveFile(fromPath, toPath) {
+      try {
+        const obj = await bucket.get(fromPath);
+        if (!obj) return { error: { message: "원본 파일을 찾을 수 없습니다." } };
+        await bucket.put(toPath, obj.body, {
+          httpMetadata: obj.httpMetadata,
+          customMetadata: obj.customMetadata,
+        });
+        await bucket.delete(fromPath);
+        return { error: null };
+      } catch (err: any) {
+        return { error: { message: err?.message || String(err) } };
+      }
+    },
+
+    async removeFiles(paths) {
+      try {
+        if (paths.length) await bucket.delete(paths);
+        return { error: null };
+      } catch (err: any) {
+        return { error: { message: err?.message || String(err) } };
+      }
     },
   };
 }
-

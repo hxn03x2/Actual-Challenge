@@ -6,7 +6,7 @@ import { fetchAll, chunk } from "./audit";
 // ---------------------------------------------------------------------------
 export type AnswerItem = { ans: string; pts: number };
 export async function findAnswerKey(db: any, m: ExamMeta, variant: string): Promise<{ id: any; variant: string; items: AnswerItem[] } | null> {
-  const r = await db.from("answer_keys").select("id,variant,items").eq("academic_year", m.year).eq("school_grade", m.grade).eq("exam_type", m.examType).eq("area", m.area).eq("variant", variant).maybeSingle();
+  const r = await db.select("answer_keys", "id,variant,items", { where: [["eq", "academic_year", m.year], ["eq", "school_grade", m.grade], ["eq", "exam_type", m.examType], ["eq", "area", m.area], ["eq", "variant", variant]], single: "maybe" });
   if (r.error || !r.data || !Array.isArray(r.data.items)) return null;
   if (!r.data.items.every((x: any) => Number(x?.pts) > 0 && String(x?.ans ?? "") !== "")) return null; // 배점이 등록되지 않은 편집 대기 정답은 채점에 사용하지 않는다.
   return { id: r.data.id, variant: String(r.data.variant ?? ""), items: r.data.items as AnswerItem[] };
@@ -38,12 +38,12 @@ export async function openIssue(db: any, i: Issue) {
   try {
     const id = await issueId(i);
     const sig = String((i.k === "conflict" ? i.f : i.r) ?? "");
-    const kept = await db.from("admin_audit_log").select("id").eq("action", "issue_kept").eq("admin_code", id).eq("summary", sig).limit(1);
+    const kept = await db.select("admin_audit_log", "id", { where: [["eq", "action", "issue_kept"], ["eq", "admin_code", id], ["eq", "summary", sig]], limit: 1 });
     if (!kept.error && (kept.data ?? []).length) return; // 이미 '기존 값 유지'로 확인한 동일한 내용은 다시 등록하지 않는다.
     const body = JSON.stringify(i);
-    const ex = await db.from("admin_audit_log").select("id").eq("action", "pending_issue").eq("admin_code", id).limit(1);
-    if (!ex.error && (ex.data ?? []).length) await db.from("admin_audit_log").update({ summary: body }).eq("id", ex.data[0].id);
-    else await db.from("admin_audit_log").insert({ admin_code: id, admin_name: "시스템", action: "pending_issue", summary: body });
+    const ex = await db.select("admin_audit_log", "id", { where: [["eq", "action", "pending_issue"], ["eq", "admin_code", id]], limit: 1 });
+    if (!ex.error && (ex.data ?? []).length) await db.update("admin_audit_log", { summary: body }, { where: [["eq", "id", ex.data[0].id]] });
+    else await db.insert("admin_audit_log", { admin_code: id, admin_name: "시스템", action: "pending_issue", summary: body });
   } catch { /* 점검 항목 표시 실패가 업무를 중단시키지 않도록 한다. */ }
 }
 export async function closeIssues(db: any, base: { y: string; g: string; t: string; a: string; v: string }, w: string) {
@@ -51,12 +51,12 @@ export async function closeIssues(db: any, base: { y: string; g: string; t: stri
     const vs = base.v !== "" ? [base.v, ""] : [""];
     const ids: string[] = [];
     for (const k of ["conflict", "readfail"]) for (const v of vs) ids.push(await issueId({ k, ...base, v, w }));
-    await db.from("admin_audit_log").delete().eq("action", "pending_issue").in("admin_code", ids);
+    await db.delete("admin_audit_log", { where: [["eq", "action", "pending_issue"], ["in", "admin_code", ids]] });
   } catch { /* 무시 */ }
 }
 // 열려 있는 점검 항목 항목을 읽으면서, 이미 해결된 항목은 자동으로 삭제한다.
 export async function loadIssues(db: any, keys: any[]): Promise<any[]> {
-  const r = await db.from("admin_audit_log").select("id,admin_code,summary,created_at").eq("action", "pending_issue").order("created_at", { ascending: false }).limit(500);
+  const r = await db.select("admin_audit_log", "id,admin_code,summary,created_at", { where: [["eq", "action", "pending_issue"]], limit: 500, order: [["created_at", "desc"]] });
   if (r.error) return [];
   const out: any[] = [], del: any[] = [];
   const accepts = (o: unknown, a: string) => String(o ?? "").split(",").map(x => x.trim()).includes(a);
@@ -78,7 +78,7 @@ export async function loadIssues(db: any, keys: any[]): Promise<any[]> {
     }
     if (solved) del.push(row.id); else out.push({ id: row.admin_code, created_at: row.created_at, ...p });
   }
-  if (del.length) { try { await db.from("admin_audit_log").delete().in("id", del); } catch { /* 무시 */ } }
+  if (del.length) { try { await db.delete("admin_audit_log", { where: [["in", "id", del]] }); } catch { /* 무시 */ } }
   return out;
 }
 
@@ -102,7 +102,7 @@ export async function autoKey(db: any, m: ExamMeta, variant: string, answers: st
   if (points) {
     if (points.length !== n || !points.every(p => Number.isFinite(p) && p > 0 && p <= 10 && Math.abs(p * 10 - Math.round(p * 10)) < 1e-6) || Math.round(points.reduce((a, b) => a + b, 0) * 10) / 10 !== total) return { error: `배점이 올바르지 않습니다. 각 문항의 배점은 0.1점 단위로 10점 이하여야 하고 합계는 ${total}점이어야 합니다.` };
   }
-  const ex = await db.from("answer_keys").select("id,items").eq("academic_year", m.year).eq("school_grade", m.grade).eq("exam_type", m.examType).eq("area", m.area).eq("variant", variant).maybeSingle();
+  const ex = await db.select("answer_keys", "id,items", { where: [["eq", "academic_year", m.year], ["eq", "school_grade", m.grade], ["eq", "exam_type", m.examType], ["eq", "area", m.area], ["eq", "variant", variant]], single: "maybe" });
   if (ex.error) return { error: "기존 정답을 확인하지 못하였습니다." };
   const old: any[] = ex.data && Array.isArray(ex.data.items) ? ex.data.items : [];
   const oldAns = (i: number) => String(old[i]?.ans ?? "");
@@ -123,7 +123,7 @@ export async function autoKey(db: any, m: ExamMeta, variant: string, answers: st
     items.push({ ans, pts });
   }
   if (old.length === n && items.every((x, i) => x.ans === oldAns(i) && x.pts === oldPts(i))) return { status: "same" };
-  const up = await db.from("answer_keys").upsert({ academic_year: m.year, school_grade: m.grade, exam_type: m.examType, area: m.area, variant, items, updated_at: new Date().toISOString() }, { onConflict: "academic_year,school_grade,exam_type,area,variant" }).select("id").single();
+  const up = await db.upsert("answer_keys", { academic_year: m.year, school_grade: m.grade, exam_type: m.examType, area: m.area, variant, items, updated_at: new Date().toISOString() }, { onConflict: "academic_year,school_grade,exam_type,area,variant", single: "single", returning: "id" });
   if (up.error) return { error: "정답을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." };
   const complete = items.every(x => Number(x.pts) > 0 && x.ans !== "");
   return { status: complete ? "saved" : (answers ? "draft" : "points_only") };
@@ -143,14 +143,14 @@ export const gradeAnswers = (items: AnswerItem[], a: string[]) => {
   return Math.round(sum * 10) / 10;
 };
 export async function regradeScores(db: any, m: ExamMeta, variant: string, items: AnswerItem[]) {
-  const r = await fetchAll((a, b) => db.from("scores").select("id,score,answers").eq("academic_year", m.year).eq("school_grade", m.grade).eq("exam_type", m.examType).eq("area", m.area).not("answers", "is", null).order("id").range(a, b));
+  const r = await fetchAll((a, b) => db.select("scores", "id,score,answers", { where: [["eq", "academic_year", m.year], ["eq", "school_grade", m.grade], ["eq", "exam_type", m.examType], ["eq", "area", m.area], ["not", "answers", "is", null]], range: [a, b], order: [["id", "asc"]] }));
   if (r.error) return { regraded: 0, changed: 0, failed: true };
   const targets = (r.data ?? []).filter((x: any) => String(x.answers?.variant ?? "") === variant);
   let changed = 0;
   for (const part of chunk(targets, 10)) {
     await Promise.all(part.map(async (x: any) => {
       const n = gradeAnswers(items, sanitizeAnswers(x.answers?.a, items.length));
-      if (Math.abs(n - Number(x.score)) > 1e-9) { const u = await db.from("scores").update({ score: n }).eq("id", x.id); if (!u.error) changed++; }
+      if (Math.abs(n - Number(x.score)) > 1e-9) { const u = await db.update("scores", { score: n }, { where: [["eq", "id", x.id]] }); if (!u.error) changed++; }
     }));
   }
   return { regraded: targets.length, changed, failed: false };

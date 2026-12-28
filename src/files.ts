@@ -1,4 +1,4 @@
-import { parseSubject, rowMeta, TYPE_LABELS, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_LABELS_LEGACY, AREA_CODES, CATEGORY_LABELS, has, BUCKET } from "./exam-meta";
+import { parseSubject, rowMeta, TYPE_LABELS, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_LABELS_LEGACY, AREA_CODES, CATEGORY_LABELS, has } from "./exam-meta";
 import { chunk } from "./audit";
 // ---------------------------------------------------------------------------
 // 시험 자료 파일 처리
@@ -49,7 +49,7 @@ export const validateFileMeta = (body: any) => {
 };
 
 export async function listExamFiles(db: any, accept?: (g: { year: string; grade: string; typeCode: string; area: string; date: string }, groupOnly?: boolean) => boolean) {
-  const { data: groups, error } = await db.storage.from(BUCKET).list("", { limit: 1000, sortBy: { column: "name", order: "asc" } });
+  const { data: groups, error } = await db.listFiles("", { limit: 1000, sortBy: { column: "name", order: "asc" } });
   if (error) return { files: [] as any[], error: String(error.message) };
   const files: any[] = [];
   const targets = (groups ?? []).filter((g: any) => g.id === null && !g.metadata).map((g: any) => ({ g, p: parseGroup(g.name) }))
@@ -58,10 +58,10 @@ export async function listExamFiles(db: any, accept?: (g: { year: string; grade:
   // 분류 폴더와 날짜 폴더를 순차로 읽으면 느려지므로 일정 개수씩 병렬로 조회한다.
   for (const part of chunk(targets, 8)) {
     await Promise.all(part.map(async ({ g, p }: any) => {
-      const { data: dates } = await db.storage.from(BUCKET).list(g.name, { limit: 1000 });
+      const { data: dates } = await db.listFiles(g.name, { limit: 1000 });
       await Promise.all((dates ?? []).filter((d: any) => d.id === null && !d.metadata).map(async (d: any) => {
         if (accept && !accept({ year: p.year, grade: p.grade, typeCode: p.typeCode, area: p.area, date: d.name })) return;
-        const { data: children } = await db.storage.from(BUCKET).list(`${g.name}/${d.name}`, { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
+        const { data: children } = await db.listFiles(`${g.name}/${d.name}`, { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
         for (const f of children ?? []) {
           if (!f.id || !/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(f.name)) continue;
           files.push({
@@ -99,7 +99,7 @@ export const accessKeyOfRow = (row: any) => {
 
 export async function signedDownload(db: any, path: string) {
   const downloadName = displayNameFromStored(path.split("/").pop() ?? "");
-  const { data, error } = await db.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
+  const { data, error } = await db.signedDownloadUrl(path, 60 * 60);
   if (error || !data?.signedUrl) return null;
   // download 파라미터를 직접 한 번만 인코딩하여, 업로드한 원래 파일명 그대로 저장되도록 한다.
   const url = data.signedUrl + (data.signedUrl.includes("?") ? "&" : "?") + "download=" + encodeURIComponent(downloadName);

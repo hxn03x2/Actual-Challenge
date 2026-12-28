@@ -18,7 +18,6 @@ export const maxScoreForSubject = (subject: unknown) => isInquiry(subject) ? 50 
 // 시험 정보 (학년도, 학년, 시험 종류, 응시 일자, 영역) 처리
 // ---------------------------------------------------------------------------
 // 실제 Cloudflare R2 버킷 이름입니다. 파일 저장소는 R2_BUCKET 바인딩으로 고정되어 있습니다.
-export const BUCKET = "hxn03x2";
 export const TYPE_CODES: Record<string, string> = {"3월 전국연합학력평가":"3n","4월 전국연합학력평가":"4n","5월 전국연합학력평가":"5n","6월 대학수학능력시험 모의평가":"6m","6월 전국연합학력평가":"6n","7월 전국연합학력평가":"7n","9월 대학수학능력시험 모의평가":"9m","9월 전국연합학력평가":"9n","10월 전국연합학력평가":"10n","11월 전국연합학력평가":"11n","11월 대학수학능력시험":"11s"};
 export const TYPE_LABELS: Record<string, string> = Object.fromEntries(Object.entries(TYPE_CODES).map(([k, v]) => [v, k]));
 export const LOWER_GRADE_CODES = ["3n", "6n", "9n", "10n", "11n"];
@@ -64,7 +63,7 @@ export const examOnlyKey = (m: ExamMeta) => `${m.year}|${m.grade}|${m.examType}`
 export const nationalKey = (y: unknown, g: unknown, e: unknown, a: unknown) => `${y}|${g}|${e}|${a}`;
 export async function loadNational(db: any): Promise<any[]> {
   try {
-    const r = await fetchAll((a, b) => db.from("national_stats").select("academic_year,school_grade,exam_type,area,mean,stdev,participants").order("id").range(a, b));
+    const r = await fetchAll((a, b) => db.select("national_stats", "academic_year,school_grade,exam_type,area,mean,stdev,participants", { range: [a, b], order: [["id", "asc"]] }));
     return r.error ? [] : (r.data ?? []);
   } catch { return []; }
 }
@@ -83,7 +82,7 @@ export const CUTOFF_HOST = /(^|\.)(megastudy\.net|ebsi\.co\.kr)$/i;
 
 export async function loadCutoffExtras(db: any): Promise<Record<string, Record<string, { std?: number | null; pct?: number | null; cum?: number | null }>>> {
   try {
-    const r = await fetchAll((a, b) => db.from("admin_audit_log").select("admin_code,summary").eq("action", "cutoff_extra").order("id").range(a, b));
+    const r = await fetchAll((a, b) => db.select("admin_audit_log", "admin_code,summary", { where: [["eq", "action", "cutoff_extra"]], range: [a, b], order: [["id", "asc"]] }));
     if (r.error) return {};
     const out: Record<string, any> = {};
     for (const row of r.data ?? []) {

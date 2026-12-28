@@ -2,7 +2,7 @@
 
 > **주의:** 이 문서는 `worker.ts` 코드 정적 분석으로 추론한 내용입니다. 실제 운영 데이터베이스 스키마와 대조가 아직 이루어지지 않았으므로, 실제 타입·제약과 다를 수 있습니다. 신규 환경 구축용 SQL은 `db/schema.sql`을 참고하십시오.
 
-근거: `worker.ts`의 `db.from(...)` 호출 전수 (select/insert/update/upsert/delete, eq/order/onConflict).
+근거: `worker.ts`와 `src/` 모듈의 데이터 접근 호출 전수 (`db.select/insert/update/upsert/delete`, where/order/onConflict).
 운영 데이터베이스에는 접속하지 않았으므로, 실제 타입·제약과 다를 수 있습니다. 각 항목에 근거 강도를 표시합니다.
 
 - **[확정]** 코드가 해당 컬럼·제약을 전제하지 않으면 동작하지 않음
@@ -13,7 +13,7 @@
 
 - 모든 테이블에 `id`가 있으며, 정렬·단건 조회·upsert 기본 충돌 키로 사용됩니다. **[확정]**
   - `id`의 타입은 불명입니다. 코드가 `String(x.id)`로 비교하는 곳이 많아, bigint identity와 uuid 모두 가능합니다. **[불명]**
-- `items`, `answers` 컬럼은 어댑터의 `JSONB_COLS`에 등록되어 JSON 문자열로 인코딩됩니다. 즉 `jsonb` 타입으로 추정합니다. **[추정]**
+- `items`, `answers` 컬럼은 데이터 접근 코드(`src/db.ts`)에서 JSON 문자열로 인코딩되어 바인딩됩니다. 즉 `jsonb` 타입으로 추정합니다. **[추정]**
 - 오류 메시지 여러 곳이 저장소에 없는 `migration.sql`, `SCHEMA_NOTES.sql` 실행을 안내합니다(worker.ts 419, 1487, 1553, 1644, 1654, 1684, 1702, 1757행). 즉 원래 스키마 정의 파일이 저장소 밖에 존재하였던 것으로 보입니다. **[확정]**
 
 ## 1. students (학생)
@@ -90,7 +90,7 @@
 | `participants` | integer, nullable | 응시자 수 |
 | `updated_at` | timestamptz | |
 
-- upsert에 `onConflict` 지정이 없어 어댑터 기본값인 `id`가 충돌 키가 됩니다. 그런데 저장 payload에 `id`가 없으므로, 실제로는 매번 insert가 될 수 있습니다. 조회 시 맵으로 덮어쓰므로 동작은 하지만, 같은 시험의 행이 누적될 수 있는 구조입니다. 개편 시 `(academic_year, school_grade, exam_type, area)` 유니크 제약과 명시적 `onConflict` 지정을 권고합니다. **[추정 — 실행 단계에서 실제 동작 확인 필요]**
+- 저장은 `onConflict: "academic_year,school_grade,exam_type,area"`를 지정한 upsert로 수행됩니다. 따라서 해당 네 컬럼 조합의 유니크 제약이 있어야 하며, 제약이 없으면 저장이 오류가 됩니다. 실제 제약 존재 여부는 운영 스키마 대조로 확인이 필요합니다. **[추정 — 실행 단계에서 실제 동작 확인 필요]**
 - 타입 불일치 주의: `academic_year`가 scores에서는 문자열, national_stats에서는 숫자로 저장됩니다. 실제 컬럼 타입이 어느 쪽이든 한쪽은 암묵 변환에 의존합니다. 개편 시 integer로 통일하는 것을 권고합니다.
 
 ## 6. admin_audit_log (작업 기록)
