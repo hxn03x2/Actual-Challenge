@@ -2026,3 +2026,37 @@ body,p,span,div,td,th,li,button,label{word-break:keep-all;overflow-wrap:break-wo
   .issue-name{font-size:16px;font-weight:700}
   .issue-foot{margin-top:34px;font-size:13px;letter-spacing:.2em}
 }
+
+/* 후속 수정 (2026-12-28-25) */
+.admin-title.todo-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-title.todo-title .btn{flex:0 0 auto}
+.student-search{display:flex;gap:8px;align-items:stretch}
+.student-search input{flex:1 1 auto;min-width:0}
+.student-search .btn{flex:0 0 auto;white-space:nowrap}
+.student-name-value{display:inline-block;min-width:3.2em;color:#3f4042;filter:blur(5px);user-select:none;margin-right:6px;vertical-align:middle}
+tr.name-shown .student-name-value{filter:none;color:#8a8b8d}
+.name-reveal{display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;border:0;background:transparent;padding:0;color:#777;cursor:pointer;vertical-align:middle}
+.name-reveal:hover,.name-reveal:active{color:#222325}
+.score-entry-actions .actions{justify-content:flex-end;margin:0}
+.goto-highlight{outline:none!important;box-shadow:inset 0 0 0 2px #222325!important}
+.result-head{flex-wrap:wrap!important}
+.result-head>div:first-child{flex:none!important;width:auto!important}
+.result-head>.actions{margin-left:0}
+@media print{
+  @page{size:A4;margin:15mm 14mm}
+  body.printing-issue .issue-page{width:100%;padding:0;box-sizing:border-box}
+  .issue-head{border-bottom:2px solid #000;padding-bottom:12px;margin-bottom:20px}
+  .issue-kicker{font-size:10px;letter-spacing:.22em;margin:0 0 8px;color:#444}
+  .issue-page h2{font-size:20px;line-height:1.45;margin:0;padding:0;border:0;font-weight:700}
+  .issue-page h2 span{display:block}
+  .issue-intro{font-size:12.5px;line-height:1.8;margin:0 0 18px}
+  .issue-table{width:100%;border-collapse:collapse;border-top:1.5px solid #000;border-bottom:1.5px solid #000}
+  .issue-table th,.issue-table td{border:0;border-bottom:1px solid #c9cacc;padding:11px 12px;text-align:left;vertical-align:middle;font-size:13px}
+  .issue-table th{width:110px;background:#f4f4f5;font-weight:700;white-space:nowrap}
+  .issue-name{font-size:14px;font-weight:600}
+  .issue-code{font-size:15px;font-weight:700;letter-spacing:.08em}
+  .issue-sub{font-size:13.5px;margin:24px 0 8px;padding-bottom:6px;border-bottom:1px solid #999}
+  .issue-steps{font-size:12.5px;line-height:1.9;margin:0;padding-left:20px}
+  .issue-note{font-size:12px;line-height:1.8;margin:20px 0 0;padding-top:12px;border-top:1px solid #c9cacc;color:#333}
+  .issue-foot{margin-top:36px;font-size:13px;letter-spacing:.3em;text-align:right}
+}
