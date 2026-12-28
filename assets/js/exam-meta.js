@@ -36,9 +36,9 @@ const areaRank=a=>{const i=AREA_ORDER.indexOf(String(a||"").trim());return i<0?9
 const catRank=c=>{const i=CATEGORY_ORDER.indexOf(String(c||"").trim());return i<0?99:i};
 /* 학년도, 시험 종류에 맞는 응시 일자의 연도와 월을 계산한다. (학평은 학년도와 같은 해, 모의평가와 수능은 전년도) */
 function examYearMonth(year,type){const y=Number(year),m=Number((String(type||"").match(/^(\d+)월/)||[])[1]);if(!y||!m)return null;return {y:/모의평가|수학능력시험/.test(type)?y-1:y,m}}
-/* 학년도, 시험 종류를 고르면 응시 일자의 연도와 월만 자동으로 이동한다. 일(日)은 비어 있으면 1일로 채우고 확인을 요청한다. */
+/* 학년도, 시험 종류를 선택하면 응시 일자의 연도와 월만 자동으로 이동한다. 일(日)은 비어 있으면 1일로 채우고 확인을 요청한다. */
 function bindExamDate(yearEl,typeEl,dateEl){const sync=()=>{const t=examYearMonth(yearEl.value,typeEl.value);if(!t)return;const cur=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateEl.value||"");const last=new Date(t.y,t.m,0).getDate();const day=cur?Math.min(Number(cur[3]),last):1;const next=`${t.y}-${String(t.m).padStart(2,"0")}-${String(day).padStart(2,"0")}`;if(dateEl.value===next)return;const wasAuto=!cur||dateEl.dataset.auto==="1";dateEl.value=next;if(wasAuto){dateEl.dataset.auto="1";dateEl.dataset.autoValue=next}};yearEl.addEventListener("change",sync);typeEl.addEventListener("change",sync);dateEl.addEventListener("input",()=>{delete dateEl.dataset.auto;delete dateEl.dataset.autoValue});return sync}
-function confirmAutoDate(dateEl){if(dateEl&&dateEl.dataset.auto==="1"&&dateEl.value&&dateEl.value===dateEl.dataset.autoValue){if(!confirm(`응시 일자가 ${dateEl.value}(으)로 자동 입력되어 있습니다. 이 날짜가 맞습니까?\n다른 날짜라면 [취소]를 누른 뒤 일(日)을 수정하여 주시기 바랍니다.`))return false;delete dateEl.dataset.auto;delete dateEl.dataset.autoValue}return true}
+async function confirmAutoDate(dateEl){if(dateEl&&dateEl.dataset.auto==="1"&&dateEl.value&&dateEl.value===dateEl.dataset.autoValue){if(!await confirmDialog(`응시 일자가 ${dateEl.value}(으)로 자동 입력되어 있습니다. 이 날짜가 맞습니까?\n다른 날짜라면 취소를 선택한 뒤 일자를 수정하여 주시기 바랍니다.`))return false;delete dateEl.dataset.auto;delete dateEl.dataset.autoValue}return true}
 let cutIdx=null,cutIdxSrc=null;
 function cutIndex(){if(cutIdxSrc===cutoffs&&cutIdx)return cutIdx;const m=new Map();(cutoffs||[]).forEach(c=>{if(Number(c.grade)>8)return;const k=examKeyOf(c);if(!m.has(k))m.set(k,[]);m.get(k).push(c)});m.forEach(v=>v.sort((a,b)=>Number(a.grade)-Number(b.grade)));cutIdx=m;cutIdxSrc=cutoffs;return m}
 /* 등급 기준 관리에 등록된 기준 원점수로 예상 등급을 계산한다. 기준이 없으면 "—"를 반환한다. */

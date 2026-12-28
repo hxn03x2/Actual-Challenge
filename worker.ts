@@ -27,6 +27,125 @@ export default {
     };
 
 
+    // Student lookup is public, but identity is checked on the server.
+    if (action === "lookup_student") {
+      const verified = await verifyStudent(db, req, sessionSecret, body.student_code, body.birthdate);
+      if (verified.failure) {
+        // 실패한 학생 접속 시도는 작업 기록과 구분되는 접근 기록으로 남긴다. 생년월일은 기록하지 않는다.
+        if (!(await isAdminRequest(req, sessionSecret))) {
+          const attempted = String(body.student_code ?? "").trim().toUpperCase();
+          await writeAudit(/^M[A-Z0-9]{5}$/.test(attempted) ? attempted : "", "", "student_login_failed", "학생 로그인 실패");
+        }
+        return verified.failure;
+      }
+      const student = verified.student;
+      // 학생이 직접 조회한 경우에만 접속 기록을 남긴다. (관리자 인증 토큰이 함께 온 미리보기는 제외)
+      if (!(await isAdminRequest(req, sessionSecret))) await writeAudit(String(student.student_code ?? body.student_code ?? ""), String(student.name ?? ""), "student_login", "학생 로그인 (성적 조회)");
+      const ownRes = await db.select("scores", "id,score,published_at,absent,answers,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "student_id", student.id]], order: [["academic_year", "asc"], ["school_grade", "asc"], ["exam_type", "asc"], ["exam_date", "asc"], ["area", "asc"], ["id", "asc"]] });
+      if (ownRes.error) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
+      const nowMs = Date.now();
+      // 공개 시점이 지난 성적만 학생에게 보인다. (비공개, 예약 상태의 성적은 제외)
+      const own = (ownRes.data ?? []).filter((x: any) => x.published_at && new Date(x.published_at).getTime() <= nowMs);
+      // 석차, 응시 인원 산출에는 본인이 응시한 시험 전체의 성적이 필요하므로, 시험 단위로 병렬 조회한다.
+      const examGroups = new Map<string, ExamMeta>();
+      for (const x of own as any[]) { const m = rowMeta(x); if (m) examGroups.set(examOnlyKey(m), m); }
+      const [cohortParts, cutRes] = await Promise.all([
+        Promise.all([...examGroups.values()].map(m => fetchAll((a, b) => db.select("scores", "student_id,score,absent,answers,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "academic_year", m.year], ["eq", "school_grade", m.grade], ["eq", "exam_type", m.examType]], range: [a, b], order: [["id", "asc"]] })))),
+        fetchAll((a, b) => db.select("grade_cutoffs", "grade,min_score,academic_year,school_grade,exam_type,exam_date,area", { range: [a, b], order: [["id", "asc"]] })),
+      ]);
+      if (cutRes.error || cohortParts.some((r: any) => r.error)) return json({ error: "성적 자료를 조회하지 못하였습니다." }, 500);
+      const cuts = cutRes.data ?? [];
+      const all = cohortParts.flatMap((r: any) => r.data ?? []);
+      const resolveSitting = sittingResolverRows([...all, ...own]);
+      const cutoffRows = (cuts ?? []).filter((c: any) => !isEnglish(c.area));
+      const cohorts = new Map<string, number[]>();
+      for (const x of all as any[]) {
+        if (x.absent === true || x.score === null || x.score === undefined || x.score === "" || !Number.isFinite(Number(x.score))) continue;
+        const k = resolveSitting(x);
+        if (!cohorts.has(k)) cohorts.set(k, []);
+        cohorts.get(k)!.push(Number(x.score));
+      }
+      const accessKeys = new Set<string>();
+      const scores = own.map((s: any) => {
+        const score = Number(s.score);
+        if (s.absent === true || s.score === null || s.score === undefined || s.score === "" || !Number.isFinite(score)) {
+          return { academic_year: s.academic_year ?? null, school_grade: s.school_grade ?? null, exam_type: s.exam_type ?? null, exam_date: s.exam_date ?? null, area: s.area ?? null, score: null, rank: null, tie_count: null, participant_count: 0, average: null, grade: null, cutoffs: [], attendance_status: "absent", attendance_label: "미응시", absent: true };
+        }
+        const key = resolveSitting(s);
+        const baseKey = examKeyOfRow(s);
+        const ak = accessKeyOfRow(s);
+        if (ak) accessKeys.add(ak);
+        const nums = cohorts.get(key) ?? [];
+        const rank = 1 + nums.filter((n: number) => n > score).length;
+        const tieCount = nums.filter((n: number) => n === score).length;
+        const average = nums.length ? nums.reduce((a: number, b: number) => a + b, 0) / nums.length : null;
+        let areaCuts: any[] = [];
+        let grade: number | null = null;
+        if (isEnglish(s.area)) {
+          grade = absoluteGrade(score, true);
+          // 절대평가 과목은 등록된 기준이 없으므로 고정 기준(90, 80, …, 20점)을 등급 기준 원점수로 보여 준다.
+          areaCuts = [90, 80, 70, 60, 50, 40, 30, 20].map((min_score, i) => ({ academic_year: s.academic_year ?? null, school_grade: s.school_grade ?? null, exam_type: s.exam_type ?? null, exam_date: null, area: s.area ?? null, grade: i + 1, min_score }));
+        } else {
+          const byGrade = new Map<number, any>();
+          for (const c of cutoffRows as any[]) {
+            if (examKeyOfRow(c) !== baseKey || Number(c.grade) > 8) continue;
+            if (!byGrade.has(Number(c.grade))) byGrade.set(Number(c.grade), c);
+          }
+          areaCuts = [...byGrade.values()].sort((a: any, b: any) => Number(a.grade) - Number(b.grade));
+          const qualified = areaCuts.filter((c: any) => score >= Number(c.min_score)).sort((a: any, b: any) => Number(a.grade) - Number(b.grade));
+          grade = areaCuts.length === 0 ? null : (qualified.length ? Number(qualified[0].grade) : 9);
+        }
+        return { academic_year: s.academic_year ?? null, school_grade: s.school_grade ?? null, exam_type: s.exam_type ?? null, exam_date: s.exam_date ?? null, area: s.area ?? null, score, rank, tie_count: tieCount, participant_count: nums.length, average, grade, cutoffs: areaCuts, attendance_status: "attended", attendance_label: "응시" };
+      });
+      // 정오표: 학생 본인의 답안과 등록된 정답, 같은 회차 응시자의 선택률(5명 이상일 때만)을 함께 내려 준다.
+      const pools = new Map<string, any[]>();
+      for (const x of all as any[]) {
+        if (x.absent === true || !x.answers || !Array.isArray(x.answers.a)) continue;
+        const pm = rowMeta(x); if (!pm) continue;
+        const pk = `${resolveSitting(x)}|${pm.area}|${String(x.answers.variant ?? "")}`;
+        if (!pools.has(pk)) pools.set(pk, []);
+        pools.get(pk)!.push(x.answers.a);
+      }
+      const keyCache = new Map<string, Promise<any>>();
+      const sheets = await Promise.all((own as any[]).map(async (s: any) => {
+        try {
+          if (s.absent === true || !s.answers || !Array.isArray(s.answers.a)) return null;
+          const sm = rowMeta(s); if (!sm) return null;
+          const variant = String(s.answers.variant ?? "");
+          const ck = `${examKeyOfRow(s)}|${variant}`;
+          if (!keyCache.has(ck)) keyCache.set(ck, findAnswerKey(db, sm, variant));
+          const key = await keyCache.get(ck);
+          if (!key || !key.items?.length || !key.items.every((x: AnswerItem) => Number(x.pts) > 0 && String(x.ans) !== "")) return null;
+          const mine = sanitizeAnswers(s.answers.a, key.items.length);
+          const pool = pools.get(`${resolveSitting(s)}|${sm.area}|${variant}`) ?? [];
+          const rows = key.items.map((it: AnswerItem, i: number) => {
+            const short = sm.area === "수학 영역" && mathShortAt(sm.grade, i);
+            let p: number[] | null = null;
+            if (!short && pool.length >= 5) {
+              const cnt = [0, 0, 0, 0, 0];
+              for (const arr of pool) { const n = Number(String(arr[i] ?? "").trim()); if (n >= 1 && n <= 5) cnt[n - 1]++; }
+              p = cnt.map(c => Math.round(c / pool.length * 100));
+            }
+            return { a: String(it.ans), m: mine[i], s: short, p };
+          });
+          return { variant, rows };
+        } catch { return null; }
+      }));
+      scores.forEach((sc: any, i: number) => { if (sheets[i]) sc.sheet = sheets[i]; });
+      const natRows = await loadNational(db);
+      if (natRows.length) {
+        const nat = new Map<string, any>(natRows.map((r: any) => [nationalKey(r.academic_year, r.school_grade, r.exam_type, r.area), r]));
+        (own as any[]).forEach((s: any, i: number) => {
+          const pm = rowMeta(s); if (!pm) return;
+          const r = nat.get(nationalKey(pm.year, pm.grade, pm.examType, pm.area)); if (!r) return;
+          (scores[i] as any).national = { mean: Number(r.mean), stdev: r.stdev == null ? null : Number(r.stdev), participants: r.participants == null ? null : Number(r.participants) };
+        });
+      }
+      const fileResult = await listExamFiles(db, g => accessKeys.has(`${g.year}|${g.grade}|${g.typeCode}|${g.area}`));
+      const pending = (ownRes.data ?? []).filter((x: any) => !x.published_at || new Date(x.published_at).getTime() > nowMs).map((x: any) => ({ academic_year: x.academic_year ?? null, school_grade: x.school_grade ?? null, exam_type: x.exam_type ?? null, area: x.area ?? null, published_at: x.published_at ?? null }));
+      return json({ scores, files: fileResult.files, pending_publications: pending });
+    }
+
     // Student file download: identity and exam participation are verified on the server.
     if (action === "student_file_url" || action === "student_file_urls") {
       const verified = await verifyStudent(db, req, sessionSecret, body.student_code, body.birthdate);
