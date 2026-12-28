@@ -2249,3 +2249,30 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   body.printing>#printSheet{width:100%!important;height:auto!important;max-height:none!important;padding:0!important;overflow:visible!important}
   #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important}
 }
+
+/* 후속 수정 (2026-12-28-41): 파일 다운로드 서명, 인쇄 가로 한 장·세로 유지 */
+/* 인쇄용 화면은 일반 화면에서 항상 숨깁니다. 미리보기에서 방향을 바꿔 다시 그릴 때도 그대로 남아 있어야 합니다. */
+@media screen{
+  #printSheet{display:none!important}
+}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{display:block!important;visibility:visible!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
+  body.printing>*:not(#printSheet){display:none!important}
+  body.printing>#printSheet{display:block!important;visibility:visible!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important}
+  #printSheet .issue-page,#printSheet .result-view,#printSheet .preview-frame{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+}
+@media print and (orientation:landscape){
+  @page{size:A4 landscape;margin:0}
+  body.printing>#printSheet{height:auto!important;max-height:none!important;overflow:visible!important;padding:0!important}
+  #printSheet .issue-page{display:flex!important;flex-direction:column!important;height:209mm!important;max-height:209mm!important;margin:0!important;padding:11mm 13mm!important;overflow:hidden!important;page-break-inside:avoid!important;break-inside:avoid!important}
+  #printSheet .issue-page:not(:last-child){page-break-after:always!important;break-after:page!important}
+  #printSheet .issue-page:last-child{page-break-after:auto!important;break-after:auto!important}
+  #printSheet .result-view,#printSheet .preview-frame{display:block!important;height:auto!important;max-height:none!important;margin:0!important;padding:8mm 10mm!important;overflow:visible!important}
+}
+@media print and (orientation:portrait){
+  @page{size:A4 portrait;margin:0}
+  body.printing>#printSheet{height:auto!important;max-height:none!important;overflow:visible!important;padding:0!important}
+  #printSheet .issue-page{display:flex!important;flex-direction:column!important;height:auto!important;max-height:none!important;margin:0!important;padding:11mm 13mm!important;overflow:visible!important}
+  #printSheet .result-view,#printSheet .preview-frame{display:block!important;height:auto!important;max-height:none!important;margin:0!important;padding:10mm 12mm!important;overflow:visible!important}
+}

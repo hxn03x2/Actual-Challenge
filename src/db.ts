@@ -46,7 +46,7 @@ export interface DataAccess {
   upsert(table: string, rows: any, opts?: QueryOptions): Promise<QueryResult>;
   delete(table: string, opts?: QueryOptions): Promise<QueryResult>;
   listFiles(prefix?: string, opts?: { limit?: number; search?: string; sortBy?: { column?: string; order?: string } }): Promise<QueryResult>;
-  signedDownloadUrl(path: string, expiresIn?: number): Promise<QueryResult>;
+  signedDownloadUrl(path: string, expiresIn?: number, downloadName?: string): Promise<QueryResult>;
   signedUploadUrl(path: string): Promise<QueryResult>;
   moveFile(fromPath: string, toPath: string): Promise<{ error: { message: string } | null }>;
   removeFiles(paths: string[]): Promise<{ error: { message: string } | null }>;
@@ -142,7 +142,9 @@ async function sha256Hex(data: string): Promise<string> {
 
 const encodeS3Path = (p: string) => p.split("/").map(seg => encodeURIComponent(seg)).join("/");
 
-async function presignR2Url(env: Env, method: "GET" | "PUT", objectKey: string, expiresInSeconds = 3600): Promise<string> {
+const encodeS3QueryValue = (v: string) => encodeURIComponent(v).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+
+async function presignR2Url(env: Env, method: "GET" | "PUT", objectKey: string, expiresInSeconds = 3600, downloadName?: string): Promise<string> {
   const host = `${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
   const canonicalUri = `/${env.R2_BUCKET_NAME}/${encodeS3Path(objectKey)}`;
   const now = new Date();
@@ -157,8 +159,12 @@ async function presignR2Url(env: Env, method: "GET" | "PUT", objectKey: string, 
     "X-Amz-Expires": String(expiresInSeconds),
     "X-Amz-SignedHeaders": "host",
   });
+  // 다운로드 파일명은 서명 전에 쿼리에 포함하여야 합니다. 서명한 뒤에 값을 덧붙이면 서명이 일치하지 않습니다.
+  if (downloadName) {
+    qp.set("response-content-disposition", `attachment; filename*=UTF-8''${encodeS3QueryValue(downloadName)}`);
+  }
   const sortedParams = [...qp.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  const canonicalQuery = sortedParams.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+  const canonicalQuery = sortedParams.map(([k, v]) => `${encodeS3QueryValue(k)}=${encodeS3QueryValue(v)}`).join("&");
   const canonicalHeaders = `host:${host}\n`;
   const canonicalRequest = `${method}\n${canonicalUri}\n${canonicalQuery}\n${canonicalHeaders}\nhost\nUNSIGNED-PAYLOAD`;
 
@@ -318,11 +324,11 @@ export function createDataAccess(env: Env): DataAccess {
       }
     },
 
-    async signedDownloadUrl(path, expiresIn = 3600) {
+    async signedDownloadUrl(path, expiresIn = 3600, downloadName) {
       try {
         const obj = await bucket.head(path);
         if (!obj) return { data: null, error: { message: "파일을 찾을 수 없습니다." } };
-        const signedUrl = await presignR2Url(env, "GET", path, expiresIn);
+        const signedUrl = await presignR2Url(env, "GET", path, expiresIn, downloadName);
         return { data: { signedUrl }, error: null };
       } catch (err: any) {
         return fail(err);
