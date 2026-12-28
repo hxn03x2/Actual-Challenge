@@ -141,3 +141,17 @@
 8. RLS·권한 설정 (Neon 직접 접속 구조에서는 코드에 드러나지 않음)
 
 위 항목은 스키마 덤프(`pg_dump --schema-only`) 대조 또는 읽기 전용 조회로 확정하여야 합니다. 비밀값을 채팅으로 전달하는 방식은 사용하지 않습니다.
+
+## 규모 대응 색인 (2026-12-28)
+
+학생 수가 늘어날 때를 대비한 색인을 `db/migrations/2026-12-28-scale-indexes.sql`에 정리하였습니다. 운영 데이터베이스에는 아직 실행하지 않았으므로, Neon SQL 편집기에서 한 번 실행하여 주시기 바랍니다. 이미 있는 색인은 건너뛰므로 다시 실행하여도 안전합니다.
+
+- `students(student_code)`
+- `scores(student_id, academic_year, school_grade, exam_type, area)`
+- `scores(academic_year, school_grade, exam_type, area, exam_date)`
+- `scores(published_at)`
+- `grade_cutoffs(academic_year, school_grade, exam_type, area, grade)`
+- `answer_keys(academic_year, school_grade, exam_type, area, variant)`
+- `admin_audit_log(action, created_at desc)`, `admin_audit_log(admin_code, created_at desc)`
+
+공지 사항은 별도 표를 만들지 않고 `admin_audit_log`에 `action = 'notice_store'`로 구분하여 보관합니다. 공지 등록, 수정, 내리기, 삭제는 각각 `notice_save`, `notice_delete` 작업으로 작업 기록에 남습니다.

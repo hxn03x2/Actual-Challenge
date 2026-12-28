@@ -1,4 +1,4 @@
-async function render(view){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));content.innerHTML='<p class="loading-line"><span>불러오는 중</span><i></i><i></i><i></i></p>';try{const d=await call("dashboard");students=d.students||[];scores=d.scores||[];cutoffs=d.cutoffs||[];cutoffExtras=d.cutoff_extras||{};nationalStats=d.national||[];answerKeys=d.answer_keys||[];issueRows=d.issues||[];window.__recentLogins=d.recent_student_logins||[];suspectOk=new Set(d.suspect_ok||[]);paintBadges();if(view==="dashboard")view="home";if(view==="home")homeView();if(view==="students")studentView();if(view==="scores")scoreView();if(view==="cutoffs")cutoffView();if(view==="files")filesView();if(view==="preview")previewView();if(view==="audit")auditView();if(view==="access")accessView();if(view==="todo")todoView();if(view==="answers")answersView();if(view==="publish")publishView();if(view==="stats")statsView()}catch(e){content.innerHTML='<div class="notice">관리 데이터를 불러오지 못했습니다.<br>'+esc(e.message)+'</div>'}}
+async function render(view){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));content.innerHTML='<p class="loading-line"><span>불러오는 중</span><i></i><i></i><i></i></p>';try{const d=await call("dashboard");students=d.students||[];scores=d.scores||[];cutoffs=d.cutoffs||[];cutoffExtras=d.cutoff_extras||{};nationalStats=d.national||[];answerKeys=d.answer_keys||[];issueRows=d.issues||[];window.__recentLogins=d.recent_student_logins||[];window.__notices=d.notices||[];if(d.permission)window.__adminPerm=d.permission;suspectOk=new Set(d.suspect_ok||[]);paintBadges();if(view==="dashboard")view="home";if(view==="home")homeView();if(view==="students")studentView();if(view==="scores")scoreView();if(view==="cutoffs")cutoffView();if(view==="files")filesView();if(view==="preview")previewView();if(view==="audit")auditView();if(view==="access")accessView();if(view==="todo")todoView();if(view==="answers")answersView();if(view==="publish")publishView();if(view==="stats")statsView();if(view==="notices")noticesView();applyPermissionView()}catch(e){content.innerHTML='<div class="notice">관리 데이터를 불러오지 못했습니다.<br>'+esc(e.message)+'</div>'}}
 const examOptions=["3월 전국연합학력평가","4월 전국연합학력평가","5월 전국연합학력평가","6월 대학수학능력시험 모의평가","6월 전국연합학력평가","7월 전국연합학력평가","8월 대학수학능력시험 모의평가","8월 전국연합학력평가","9월 대학수학능력시험 모의평가","9월 전국연합학력평가","10월 전국연합학력평가","11월 전국연합학력평가","11월 대학수학능력시험"];
 const examsByGrade={"1":["3월 전국연합학력평가","6월 전국연합학력평가","9월 전국연합학력평가","10월 전국연합학력평가"],"2":["3월 전국연합학력평가","6월 전국연합학력평가","9월 전국연합학력평가","10월 전국연합학력평가"],"3":["3월 전국연합학력평가","5월 전국연합학력평가","6월 대학수학능력시험 모의평가","7월 전국연합학력평가","9월 대학수학능력시험 모의평가","10월 전국연합학력평가","11월 대학수학능력시험"]};
 const examTypesFor=(y,g,cur)=>{const n=Number(y)||9999,gr=String(g||"");let list=[];if(gr==="3")list=["3월 전국연합학력평가",n>=2024?"5월 전국연합학력평가":"4월 전국연합학력평가","6월 대학수학능력시험 모의평가","7월 전국연합학력평가",n>=2027?"8월 대학수학능력시험 모의평가":"9월 대학수학능력시험 모의평가","10월 전국연합학력평가","11월 대학수학능력시험"];else if(gr)list=["3월 전국연합학력평가","6월 전국연합학력평가",n>=2027?"8월 전국연합학력평가":"9월 전국연합학력평가",n>=2024?"10월 전국연합학력평가":"11월 전국연합학력평가"];return list};
@@ -30,8 +30,22 @@ function homeView(){
  <div class="tablewrap"><table class="table home-table"><thead><tr><th>확인 항목</th><th>건수</th><th>내용</th><th></th></tr></thead><tbody>
  ${row("오늘 공개 예정인 성적",scheduled.length+"건","publish",exams.size?[...exams].map(([k,v])=>esc(k)+" "+v+"건").join(", "):"오늘 공개 예정인 성적이 없습니다.")}
  ${row("오늘 공개된 성적",publishedToday.length+"건","publish","오늘 공개 시점이 지난 성적입니다.")}
+ ${row("게시 중인 공지",(window.__notices||[]).filter(n=>n.active).length+"건","notices",(window.__notices||[]).filter(n=>n.active).length?"학생 화면 상단에 표시되는 공지입니다.":"게시 중인 공지가 없습니다.")}
  ${row("점검 항목",todos.length+"건","todo",todos.length?"직접 확인하거나 수정해야 하는 항목이 있습니다.":"점검할 항목이 없습니다.")}
  ${row("최근 학생 로그인",logins.length+"건","audit",logins.length?logins.map(l=>esc(l.admin_code||"")+" ("+esc(new Date(l.created_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false}))+")").join(", "):"최근 학생 로그인 기록이 없습니다.")}
  </tbody></table></div>`;
  content.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>render(b.dataset.goto));
+}
+
+function applyPermissionView(){
+  if(window.__adminPerm!=="view")return;
+  if(!$("permNotice"))content.insertAdjacentHTML("afterbegin",'<div class="notice perm-notice" id="permNotice">조회 권한으로 로그인하였습니다. 등록, 수정, 삭제 작업은 할 수 없으며, 자료 확인만 가능합니다.</div>');
+  content.querySelectorAll("button,input,select,textarea").forEach(el=>{
+    if(el.closest(".search")||el.classList.contains("sort-head")||el.hasAttribute("data-goto")||el.hasAttribute("data-page")||el.id==="auditImportant"||el.closest("#auditFilter"))return;
+    el.disabled=true;
+  });
+}
+function pagerHtml(page,pages,total,unit){
+  if(pages<=1)return `<p class="field-note pager-note">전체 ${total}${unit}을 한 화면에 표시합니다.</p>`;
+  return `<div class="pager"><button type="button" class="btn small" data-page="prev" ${page<=0?"disabled":""}>이전</button><span>${page+1} / ${pages}쪽 (전체 ${total}${unit})</span><button type="button" class="btn small" data-page="next" ${page>=pages-1?"disabled":""}>다음</button></div>`;
 }

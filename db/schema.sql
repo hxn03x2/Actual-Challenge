@@ -97,3 +97,21 @@ create table if not exists admin_login_attempts (
   window_start  timestamptz,
   blocked_until timestamptz
 );
+
+-- 규모 대응 색인 (2026-12-28, db/migrations/2026-12-28-scale-indexes.sql과 동일)
+create index if not exists students_student_code_idx
+  on students (student_code);
+create index if not exists scores_student_exam_idx
+  on scores (student_id, academic_year, school_grade, exam_type, area);
+create index if not exists scores_exam_sitting_idx
+  on scores (academic_year, school_grade, exam_type, area, exam_date);
+create index if not exists scores_published_idx
+  on scores (published_at);
+create index if not exists grade_cutoffs_exam_grade_idx
+  on grade_cutoffs (academic_year, school_grade, exam_type, area, grade);
+create index if not exists answer_keys_exam_idx
+  on answer_keys (academic_year, school_grade, exam_type, area, variant);
+create index if not exists admin_audit_log_action_created_idx
+  on admin_audit_log (action, created_at desc);
+create index if not exists admin_audit_log_code_created_idx
+  on admin_audit_log (admin_code, created_at desc);
