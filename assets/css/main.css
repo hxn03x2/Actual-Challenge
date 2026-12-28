@@ -2347,3 +2347,15 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 }
 /* 영역별 성적 분석은 위 내용과 중복되어 화면과 인쇄 모두에서 없앱니다. */
 .pa-section,.pa-wrap{display:none!important}
+
+/* 후속 수정 (2026-12-28-49): 성적표 출력 시험 자료·응시 일자 칸 제거, 관리자 이름 표시 보완 */
+@media print{
+  body.printing #printSheet .result-section:has(#resultFiles),
+  body.printing #printSheet .result-section:has(#previewFiles){display:none!important}
+  #printSheet .result-meta{display:grid!important;grid-template-columns:1fr 2.2fr 1fr!important}
+  #printSheet .result-meta>div{min-width:0!important}
+}
+.admin-name-tag{display:flex;align-items:baseline;gap:8px;border-left:1px solid #c9c9c9;padding:2px 0 2px 12px}
+.admin-name-label{font-size:11px;letter-spacing:.08em;color:#666}
+
+.result-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
