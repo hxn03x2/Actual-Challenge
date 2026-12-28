@@ -2381,3 +2381,24 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 @media screen{
   .result-meta{grid-template-columns:.8fr 1.2fr!important}
 }
+
+/* 후속 수정 (2026-12-28-57): 문항 생성 버튼 간격 축소, 성적표 소제목 아래쪽 밀착 */
+#akForm>.actions{margin-top:6px!important}
+.result-section:has(>#scoreList)>.section-head,
+.result-section:has(>#cutoffList)>.section-head,
+.preview-frame .result-section:has(>#previewScores)>.section-head,
+.preview-frame .result-section:has(>#previewCutoffs)>.section-head{margin-bottom:5px!important;padding-bottom:0!important}
+.result-section:has(>#scoreList)>.section-head h2,
+.result-section:has(>#cutoffList)>.section-head h2,
+.preview-frame .result-section:has(>#previewScores)>.section-head h2,
+.preview-frame .result-section:has(>#previewCutoffs)>.section-head h2{margin-bottom:0!important}
+@media print{
+  #printSheet .result-section:has(>#scoreList)>.section-head,
+  #printSheet .result-section:has(>#cutoffList)>.section-head,
+  #printSheet .preview-frame .result-section:has(>#previewScores)>.section-head,
+  #printSheet .preview-frame .result-section:has(>#previewCutoffs)>.section-head{margin-bottom:5px!important;padding-bottom:0!important}
+  #printSheet .result-section:has(>#scoreList)>.section-head h2,
+  #printSheet .result-section:has(>#cutoffList)>.section-head h2,
+  #printSheet .preview-frame .result-section:has(>#previewScores)>.section-head h2,
+  #printSheet .preview-frame .result-section:has(>#previewCutoffs)>.section-head h2{margin-bottom:0!important}
+}
