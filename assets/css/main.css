@@ -2210,3 +2210,32 @@ body .preview-frame .section-head,body .result-view .section-head{border-bottom:
   .screen-only{display:none!important}
   body .preview-frame .result-meta,body .result-view .result-meta{display:flex!important}
 }
+
+/* 후속 수정 (2026-12-28-34): 상단 정보 어절 단위, 안내문 가로 한 장, 성적 관리 여백 */
+body .preview-frame .result-meta>div.print-only,body .result-view .result-meta>div.print-only{display:none!important}
+body .preview-frame .result-meta strong,body .result-view .result-meta strong{word-break:keep-all!important;overflow-wrap:normal!important;line-break:strict}
+body .preview-frame .result-meta>div:nth-child(1),body .result-view .result-meta>div:nth-child(1){flex:1.7 1 0!important}
+body .preview-frame .result-meta>div:nth-child(2),body .result-view .result-meta>div:nth-child(2){flex:1 1 0!important}
+body .preview-frame .result-meta>div:nth-child(3),body .result-view .result-meta>div:nth-child(3){flex:2.4 1 0!important}
+body .preview-frame .result-meta>div:nth-child(1) strong,body .result-view .result-meta>div:nth-child(1) strong,body .preview-frame .result-meta>div:nth-child(2) strong,body .result-view .result-meta>div:nth-child(2) strong,body .preview-frame .result-meta>div:nth-child(4) strong,body .result-view .result-meta>div:nth-child(4) strong{white-space:nowrap!important}
+.score-entry{padding-top:12px!important;padding-bottom:12px!important}
+.score-entry .field{margin-bottom:8px!important}
+.score-entry .grid2{row-gap:0!important;column-gap:14px!important}
+.score-entry .score-entry-actions{margin-top:0!important;padding-top:2px!important}
+.score-entry .score-entry-actions .btn{min-height:36px!important;padding:7px 14px!important}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{margin:0!important;padding:0!important}
+  body.printing>*{display:none!important}
+  body.printing>#printSheet{display:block!important;margin:0!important;padding:0!important}
+  #printSheet .issue-page{width:297mm!important;height:209mm!important;max-height:209mm!important;margin:0!important;padding:11mm 13mm!important;box-sizing:border-box!important;overflow:hidden!important;page-break-inside:avoid!important;break-inside:avoid!important}
+  #printSheet .issue-page:last-child{page-break-after:auto!important;break-after:auto!important}
+  body .preview-frame .result-meta>div.print-only,body .result-view .result-meta>div.print-only{display:block!important}
+  body .preview-frame .result-meta>div.screen-only,body .result-view .result-meta>div.screen-only{display:none!important}
+}
+@media print and (orientation:portrait){
+  html,body{display:none!important}
+}
+@media print and (max-aspect-ratio:1/1){
+  html,body{display:none!important}
+}
