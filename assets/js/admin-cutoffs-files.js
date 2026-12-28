@@ -50,7 +50,7 @@ function guessFileMeta(name){
 function initMultiUpload(list,markOpen){
  const form=$("fileForm");if(!form||$("multiUploadBox"))return;
  const box=document.createElement("section");box.id="multiUploadBox";box.className="multi-upload";
- box.innerHTML=`<h3>여러 파일 한 번에 올리기</h3><div class="drop-zone" id="dropZone">이곳에 파일을 끌어다 놓아 주시기 바랍니다.<br><label class="btn small">파일 선택<input type="file" id="multiFileInput" multiple accept=".mp3,.pdf,.hwp,.hwpx,.zip" hidden></label></div><div id="multiPreview"></div>`;
+ box.innerHTML=`<h3>파일 일괄 등록</h3><div class="drop-zone" id="dropZone">Drag and drop files here, or select files to register them in bulk.<br><label class="btn small">파일 선택<input type="file" id="multiFileInput" multiple accept=".mp3,.pdf,.hwp,.hwpx,.zip" hidden></label></div><div id="multiPreview"></div>`;
  form.after(box);
  let pending=[];
  const years=[2022,2023,2024,2025,2026,2027];
