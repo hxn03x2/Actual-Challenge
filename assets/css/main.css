@@ -185,17 +185,17 @@ body{letter-spacing:-.025em;line-height:1.42;background:#f2f3f5}
 @media(max-width:720px){.admin-grid{gap:13px}.exam-picker{align-items:flex-start;flex-direction:column;gap:7px}.exam-picker select{width:100%;min-width:0}.result-head{align-items:flex-start;flex-direction:column}.result-head .actions{width:100%}.result-head .actions .btn{flex:1}.login-kicker{margin-bottom:10px}}
 .loading-line{display:flex;align-items:center;gap:4px;padding:14px 0;color:#777;font-size:12px}.loading-line i{width:3px;height:3px;border-radius:50%;background:#777;animation:dotPulse 1s infinite}.loading-line i:nth-child(3){animation-delay:.16s}.loading-line i:nth-child(4){animation-delay:.32s}
 
-/* Student report: compact subject cards and side-by-side grade thresholds */
-.subject-grid{display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid #222}
-.subject-card{min-width:0;padding:15px 0 14px;border-bottom:1px solid var(--line)}
-.subject-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:11px}
-.subject-card-title{font-size:14px;font-weight:700;letter-spacing:-.035em;min-width:0;overflow-wrap:anywhere}
-.subject-card-grade{font-size:12px;font-weight:650;white-space:nowrap;color:#555}
-.subject-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.subject-metric{min-width:0}
-.subject-metric-label{font-size:10px;color:#777;margin-bottom:4px}
-.subject-metric-value{font-size:14px;font-weight:650;letter-spacing:-.025em;white-space:nowrap}
-.subject-metric-value small{font-size:10px;font-weight:500;color:#777;margin-left:2px}
+/* Student report: compact area cards and side-by-side grade thresholds */
+.area-grid{display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid #222}
+.area-card{min-width:0;padding:15px 0 14px;border-bottom:1px solid var(--line)}
+.area-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:11px}
+.area-card-title{font-size:14px;font-weight:700;letter-spacing:-.035em;min-width:0;overflow-wrap:anywhere}
+.area-card-grade{font-size:12px;font-weight:650;white-space:nowrap;color:#555}
+.area-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.area-metric{min-width:0}
+.area-metric-label{font-size:10px;color:#777;margin-bottom:4px}
+.area-metric-value{font-size:14px;font-weight:650;letter-spacing:-.025em;white-space:nowrap}
+.area-metric-value small{font-size:10px;font-weight:500;color:#777;margin-left:2px}
 .cutoff-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
 .cutoff-item{padding:13px 0;border-bottom:1px solid var(--line)}
 .cutoff-item:nth-child(3n+2),.cutoff-item:nth-child(3n+3){padding-left:0;border-left:0}
@@ -203,7 +203,7 @@ body{letter-spacing:-.025em;line-height:1.42;background:#f2f3f5}
 .cutoff-title{font-size:13px;margin-bottom:6px}
 .cutoff-line{font-size:12px;padding:4px 0}
 .cutoff-line strong{font-size:12px}
-@media(max-width:560px){.subject-grid,.cutoff-grid{grid-template-columns:1fr}.cutoff-item:nth-child(even){padding-left:0;border-left:0}.subject-card{padding:13px 0}.subject-card-title{font-size:13px}.subject-metric-value{font-size:13px}.result-head .actions{width:auto!important}.result-head .actions .btn{flex:0 0 auto}}
+@media(max-width:560px){.area-grid,.cutoff-grid{grid-template-columns:1fr}.cutoff-item:nth-child(even){padding-left:0;border-left:0}.area-card{padding:13px 0}.area-card-title{font-size:13px}.area-metric-value{font-size:13px}.result-head .actions{width:auto!important}.result-head .actions .btn{flex:0 0 auto}}
 .result-meta{display:flex;gap:12px;margin:0 0 22px;border-bottom:1px solid var(--line)}.result-meta>div{flex:1;min-width:0;padding:12px 14px 13px 0}.result-meta>div+div{padding-left:14px;border-left:1px solid var(--line)}.result-meta span{display:block;color:#777;font-size:10px;margin-bottom:5px}.result-meta strong{display:block;font-size:14px;font-weight:650;letter-spacing:-.025em;overflow-wrap:anywhere}.logout-overlay{position:fixed;inset:0;z-index:100;background:rgba(249,250,251,.88);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}.logout-panel{width:min(300px,calc(100% - 40px));padding:24px;background:#fff;border:1px solid var(--line);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.06)}.logout-panel strong{display:block;font-size:15px;font-weight:650}.logout-panel span{display:block;font-size:12px;color:#777;margin-top:7px}.logout-spinner{width:22px;height:22px;border:2px solid #e0e1e3;border-top-color:#222325;border-radius:50%;margin:0 auto 13px;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(max-width:560px){.result-meta{gap:8px}.result-meta>div{padding-right:8px}.result-meta>div+div{padding-left:8px}}
 /* Student logout mirrors the administrator button, with a restrained hover transition. */
 #studentLogout{align-self:flex-start;background:#222325;border:1px solid #222325;border-radius:0;padding:8px 12px;min-height:37px;color:#fff;font-size:12px;font-weight:600;text-decoration:none;box-shadow:none;transition:background-color .18s ease,border-color .18s ease,transform .12s ease}
@@ -561,15 +561,15 @@ body.pp-on .cutoff-grid .cutoff-item:nth-child(4n+1){border-left:0!important}
 
 /* ===== 원래 style 블록 13/38 ===== */
 /* Admin surfaces use a consistently square, structured treatment. */
-.admin .cutoff-group,.admin .cutoff-subject,.admin .file-category,.admin .tablewrap,.admin .notice,.admin .field input,.admin .field select,.admin .field textarea,.admin .search input,.admin .btn,.admin .nav button{border-radius:0!important}
+.admin .cutoff-group,.admin .cutoff-area,.admin .file-category,.admin .tablewrap,.admin .notice,.admin .field input,.admin .field select,.admin .field textarea,.admin .search input,.admin .btn,.admin .nav button{border-radius:0!important}
 .cutoff-group{margin:0 0 22px;border:1px solid #bcbdbf;background:#fff}
 .cutoff-group-head,.file-category-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #bcbdbf;background:#f4f5f7}
 .cutoff-group-head h3,.file-category-head h4{font-size:14px;font-weight:700;margin:0}
 .cutoff-group-head span,.file-category-head span{font-size:11px;color:#666;white-space:nowrap}
-.cutoff-subject-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
-.cutoff-subject{min-width:0;border-right:1px solid #ddd;border-bottom:1px solid #ddd}
-.cutoff-subject:nth-child(2n){border-right:0}
-.cutoff-subject h4{margin:0;padding:11px 13px;border-bottom:1px solid #ddd;font-size:12px;background:#fff}
+.cutoff-area-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.cutoff-area{min-width:0;border-right:1px solid #ddd;border-bottom:1px solid #ddd}
+.cutoff-area:nth-child(2n){border-right:0}
+.cutoff-area h4{margin:0;padding:11px 13px;border-bottom:1px solid #ddd;font-size:12px;background:#fff}
 .cutoff-grade-list{padding:5px 12px 8px}
 .cutoff-grade-row{display:grid;grid-template-columns:55px minmax(30px,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:12px}
 .cutoff-grade-row:last-child{border-bottom:0}
@@ -577,7 +577,7 @@ body.pp-on .cutoff-grid .cutoff-item:nth-child(4n+1){border-left:0!important}
 .cutoff-grade-row .row-actions{grid-column:auto;justify-content:flex-end;display:flex;flex-wrap:nowrap;gap:5px;white-space:nowrap}
 .file-category{margin:0 0 22px;border:1px solid #bcbdbf}
 .file-category .tablewrap{border-top:0}
-@media(max-width:720px){.cutoff-subject-grid{grid-template-columns:1fr}.cutoff-subject{border-right:0}.cutoff-grade-row{grid-template-columns:50px minmax(25px,1fr) auto;gap:5px}.cutoff-grade-row .row-actions{grid-column:auto}.cutoff-grade-row .row-actions .btn{min-width:44px!important;padding:0 7px!important}}
+@media(max-width:720px){.cutoff-area-grid{grid-template-columns:1fr}.cutoff-area{border-right:0}.cutoff-grade-row{grid-template-columns:50px minmax(25px,1fr) auto;gap:5px}.cutoff-grade-row .row-actions{grid-column:auto}.cutoff-grade-row .row-actions .btn{min-width:44px!important;padding:0 7px!important}}
 
 /* ===== 원래 style 블록 14/38 ===== */
 .file-area{border-top:1px solid #d7d8da}.file-area summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:12px 15px;background:#f9fafc;font-size:13px;font-weight:600}.file-area summary::-webkit-details-marker{display:none}.file-area summary::after{content:"+";font-weight:400;margin-left:8px}.file-area[open] summary::after{content:"−"}.file-area summary span{margin-left:auto;color:#777;font-size:11px;font-weight:400}.file-area .tablewrap{border:0;border-top:1px solid #e4e5e7}.file-area .table{min-width:480px}.file-area .row-actions{gap:5px;flex-wrap:nowrap}.file-area .row-actions .btn{min-width:50px!important}.cutoff-grade-row{grid-template-columns:55px minmax(30px,1fr) auto!important}.cutoff-grade-row .row-actions{display:flex!important;gap:5px;flex-wrap:nowrap!important;justify-content:flex-end!important}.cutoff-grade-row .row-actions .btn{min-width:48px!important}
@@ -599,15 +599,15 @@ body.pp-on .cutoff-grid .cutoff-item:nth-child(4n+1){border-left:0!important}
 .cutoff-grid .cutoff-line span{min-width:34px}
 @media(max-width:560px){.cutoff-grid .cutoff-item,.cutoff-grid .cutoff-item:nth-child(even),.cutoff-grid .cutoff-item:nth-child(3n+2),.cutoff-grid .cutoff-item:nth-child(3n+3){padding:12px 0 12px 8px}.cutoff-grid .cutoff-item:first-child{padding-left:0}.cutoff-grid .cutoff-title{font-size:11px}.cutoff-grid .cutoff-line{gap:5px;font-size:11px}.cutoff-grid .cutoff-line span{min-width:28px}.cutoff-grid .cutoff-line strong{font-size:11px}}
 /* 관리자: 등급 기준을 영역별로 한 줄에 배치하고 버튼을 단일화 */
-.cutoff-subject-grid.cols-1{grid-template-columns:minmax(0,1fr)}
-.cutoff-subject-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cutoff-subject-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.cutoff-subject-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.cutoff-subject-grid .cutoff-subject{border-right:1px solid #ddd}
-.cutoff-subject-grid .cutoff-subject:last-child{border-right:0}
-.cutoff-subject-grid .cutoff-grade-row{grid-template-columns:34px minmax(34px,auto) 1fr;gap:8px}
-.cutoff-subject-grid .cutoff-grade-row .row-actions{justify-self:end}
-@media(max-width:720px){.cutoff-subject-grid.cols-3,.cutoff-subject-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cutoff-subject-grid .cutoff-subject:nth-child(2n){border-right:0}}
+.cutoff-area-grid.cols-1{grid-template-columns:minmax(0,1fr)}
+.cutoff-area-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cutoff-area-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cutoff-area-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cutoff-area-grid .cutoff-area{border-right:1px solid #ddd}
+.cutoff-area-grid .cutoff-area:last-child{border-right:0}
+.cutoff-area-grid .cutoff-grade-row{grid-template-columns:34px minmax(34px,auto) 1fr;gap:8px}
+.cutoff-area-grid .cutoff-grade-row .row-actions{justify-self:end}
+@media(max-width:720px){.cutoff-area-grid.cols-3,.cutoff-area-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cutoff-area-grid .cutoff-area:nth-child(2n){border-right:0}}
 /* 관리자: 시행 일자별 파일 묶음을 접고 펼 수 있도록 */
 .file-group>summary{list-style:none;cursor:pointer;border-bottom:0}
 .file-group>summary::-webkit-details-marker{display:none}
@@ -621,9 +621,9 @@ body.pp-on .cutoff-grid .cutoff-item:nth-child(4n+1){border-left:0!important}
 .cut-grade{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#444}
 .cut-grade input{width:100%;min-height:41px}
 @media(max-width:560px){.cut-grades{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.cutoff-subject h4{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.cutoff-subject h4 .btn.small{min-width:0;height:28px;min-height:28px;padding:0 10px;font-size:11px}
-.cutoff-subject-grid .cutoff-grade-row{grid-template-columns:34px minmax(34px,auto) 1fr}
+.cutoff-area h4{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cutoff-area h4 .btn.small{min-width:0;height:28px;min-height:28px;padding:0 10px;font-size:11px}
+.cutoff-area-grid .cutoff-grade-row{grid-template-columns:34px minmax(34px,auto) 1fr}
 /* 학생 성적표: 시험 자료를 영역별로 접어서 표시 */
 .exam-files{border-top:1px solid var(--line)}
 .exam-file-area{border-bottom:1px solid var(--line)}

@@ -1,4 +1,4 @@
--- Actual-Challenge 스키마 (2026-12-28, 코드 정적 분석 기반 초안)
+-- Actual-Challenge 스키마 (2026-12-28, 코드 정적 분석 기반 초안, 표시 문자열 컬럼 제거 후 구조)
 -- 실제 운영 스키마와 대조가 아직 이루어지지 않았습니다. 자세한 내용은 docs/database-schema.md를 참고하십시오.
 --
 -- 주의:
@@ -6,6 +6,12 @@
 -- 2. 운영 데이터베이스에 그대로 실행하지 마십시오.
 --    실제 스키마와 대조한 뒤, 차이만 마이그레이션으로 분리하여야 합니다.
 -- 3. 타입 중 [불명] 표시 항목은 실제 스키마 확인 후 확정하여야 합니다.
+-- 4. 시험 정보의 정본은 구조화 컬럼(academic_year, school_grade, exam_type,
+--    exam_date, area)이며 표시 문자열은 이 컬럼들에서 생성합니다.
+--    기존 환경의 subject 컬럼 삭제는 db/migrations/2026-12-28-drop-subject.sql을
+--    따르십시오. 순서는 코드 배포 -> 구조화 컬럼 누락 0건 확인 -> 백업 -> SQL
+--    실행입니다. 새 코드는 컬럼이 있어도 동작하고, 옛 코드는 삭제 후 동작하지
+--    않습니다.
 
 create table if not exists students (
   id           bigint generated always as identity primary key,  -- [불명] uuid일 수 있음
@@ -16,7 +22,6 @@ create table if not exists students (
 create table if not exists scores (
   id            bigint generated always as identity primary key, -- [불명]
   student_id    bigint not null references students(id),
-  subject       text not null,              -- 표시 문자열 (개편 후 제거 대상)
   score         numeric(5,1) not null default 0,
   absent        boolean not null default false,
   answers       jsonb,                      -- { variant, a: [...] }
@@ -33,7 +38,6 @@ create index if not exists scores_exam_idx
 
 create table if not exists grade_cutoffs (
   id            bigint generated always as identity primary key, -- [불명]
-  subject       text not null,              -- 표시 문자열 (개편 후 제거 대상)
   grade         integer not null check (grade between 1 and 8),
   min_score     numeric(5,1) not null,
   academic_year integer,

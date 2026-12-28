@@ -60,7 +60,7 @@ function parseBulkScores(text,ctx){
       if(seen.has(code))errors.push(`${seen.get(code)}행과 개인식별코드가 같습니다.`);
       else seen.set(code,line);
     }
-    if(student&&ctx.subject&&(ctx.scores||[]).some(sc=>String(sc.student_id)===String(student.id)&&ctx.sameSitting(sc.subject,ctx.subject)))
+    if(student&&ctx.meta&&(ctx.scores||[]).some(sc=>String(sc.student_id)===String(student.id)&&ctx.sameSitting(sc,ctx.meta)))
       errors.push("동일한 학생, 시험, 영역의 성적이 이미 등록되어 있습니다.");
     rows.push({line,raw,code,value,studentId:student?student.id:null,score,absent,errors,warnings,include:!errors.length});
   }
@@ -126,16 +126,17 @@ function mountBulkScores(){
     <textarea id="bulkScoreText" rows="6" placeholder="M1A2B3, 88&#10;M4C5D6, 미응시" aria-label="성적 일괄 입력"></textarea>
     <div class="actions"><button type="button" class="btn quiet" id="bulkScorePreview">미리보기</button></div>
     <div id="bulkScoreResult"></div></details>`);
-  let rows=[],subject="";
+  let rows=[],meta=null,label="";
   const ctxOf=()=>{
-    const area=fullSubject("c");
-    subject=composeSubject($("cYear").value,$("cSchoolGrade").value,$("cType").value,$("cDate").value,area);
-    return {students,scores,subject,maxScore:["사회탐구 영역","과학탐구 영역"].includes(area)?50:100,sameSitting:sameSittingSubj};
+    const area=$("cArea").value;
+    meta=examMetaFields($("cYear").value,$("cSchoolGrade").value,$("cType").value,$("cDate").value,area);
+    label=displayLabelOf(meta);
+    return {students,scores,meta,maxScore:["사회탐구 영역","과학탐구 영역"].includes(area)?50:100,sameSitting:sameSittingRows};
   };
   const draw=()=>{
     const box=$("bulkScoreResult");if(!rows.length){box.innerHTML="";return}
     const ok=rows.filter(r=>r.include&&!r.errors.length).length;
-    box.innerHTML=`<div class="bulk-sum">${esc(subject)} / 전체 ${rows.length}행, 등록 대상 ${ok}행, 오류 ${rows.filter(r=>r.errors.length).length}행</div>
+    box.innerHTML=`<div class="bulk-sum">${esc(label)} / 전체 ${rows.length}행, 등록 대상 ${ok}행, 오류 ${rows.filter(r=>r.errors.length).length}행</div>
     <div class="tablewrap"><table class="table bulk-table"><thead><tr><th>포함</th><th>행</th><th>개인식별코드</th><th>원점수</th><th>상태</th></tr></thead>
     <tbody>${rows.map((r,i)=>`<tr class="${r.errors.length?"bulk-bad":""}"><td><input type="checkbox" data-bulk-inc="${i}" ${r.include?"checked":""} ${r.errors.length?"disabled":""} aria-label="${r.line}행 포함"></td><td>${r.line}</td>
     <td><input data-bulk-code="${i}" value="${esc(r.code)}" maxlength="6" autocomplete="off" aria-label="${r.line}행 개인식별코드"></td>
@@ -154,13 +155,13 @@ function mountBulkScores(){
     if(saveBtn)saveBtn.onclick=async()=>{
       const targets=rows.filter(r=>r.include&&!r.errors.length);
       if(!targets.length)return;
-      if(!confirm(`${subject} 성적 ${targets.length}건을 일괄 등록하시겠습니까? 등록된 성적은 비공개 상태로 저장됩니다.`))return;
+      if(!confirm(`${label} 성적 ${targets.length}건을 일괄 등록하시겠습니까? 등록된 성적은 비공개 상태로 저장됩니다.`))return;
       saveBtn.disabled=true;let done=0;const failed=[];
       for(const r of targets){
-        try{await call("save_score",{score:{id:null,student_id:r.studentId,subject,score:r.absent?null:r.score,...(r.absent?{absent:true}:{})}});done++}
+        try{await call("save_score",{score:{id:null,student_id:r.studentId,...meta,score:r.absent?null:r.score,...(r.absent?{absent:true}:{})}});done++}
         catch(e){failed.push(`${r.line}행 ${r.code}: ${e.message}`)}
       }
-      try{await call("bulk_result_log",{summary:`성적 일괄 등록: ${subject} / 대상 ${targets.length}건, 등록 ${done}건, 실패 ${failed.length}건${failed.length?" ("+failed.join(" / ").slice(0,300)+")":""}`})}catch(e){}
+      try{await call("bulk_result_log",{summary:`성적 일괄 등록: ${label} / 대상 ${targets.length}건, 등록 ${done}건, 실패 ${failed.length}건${failed.length?" ("+failed.join(" / ").slice(0,300)+")":""}`})}catch(e){}
       say(failed.length?`성적 ${done}건을 등록하였고 ${failed.length}건은 등록하지 못했습니다. ${failed.join(" / ")}`:`성적 ${done}건을 일괄 등록했습니다.`,failed.length?"error":"success");
       await render("scores");
     };
