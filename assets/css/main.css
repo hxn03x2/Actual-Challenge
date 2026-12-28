@@ -2702,3 +2702,15 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .tr-summary{border-top:0!important}
 .tr-detail em{font-size:11px!important;color:#888!important;font-style:normal!important;line-height:1.35!important}
 @media(max-width:640px){.tr-doc-head-areas{align-items:flex-end!important;gap:12px!important}.tr-areas{gap:0 16px!important;max-width:55%}}
+
+/* 2026-12-28-82 trend area hanging tabs and detail wording */
+.tr-areas{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:0 26px!important;margin:-23px 0 0 auto!important;padding:0!important;border:0!important;background:transparent!important}
+.tr-areas button{margin:-1px 0 0!important;padding:9px 1px 8px!important;border:0!important;border-top:2px solid transparent!important;border-bottom:0!important;background:transparent!important;color:#7a7c7f!important;font-size:13px!important;font-weight:500!important;text-align:center!important;white-space:nowrap;cursor:pointer}
+.tr-areas button:hover{background:transparent!important;color:#18191b!important}
+.tr-areas button[aria-selected="true"]{background:transparent!important;border-top-color:#18191b!important;color:#18191b!important;font-weight:700!important}
+.tr-doc-head{border-bottom:1px solid #c9cacc!important;padding:2px 0 10px!important}
+.tr-summary{border-top:0!important}
+.tr-sel{padding-bottom:4px!important}
+.tr-detail>div{padding-top:8px!important;padding-bottom:8px!important}
+.tr-right .tr-side-head{padding-top:6px!important}
+@media(max-width:640px){.tr-areas{gap:0 16px!important;margin-top:-23px!important}}
