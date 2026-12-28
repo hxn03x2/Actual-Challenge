@@ -32,3 +32,41 @@ $("akList").innerHTML=sorted.length?`<div class="ak-groups">${(()=>{const INNER=
 $("akList").addEventListener("toggle",ev=>{const t=ev.target;if(t&&t.matches&&t.matches("details[data-ykey]")){const S=window.akOpenYears||(window.akOpenYears=new Set());t.open?S.add(t.dataset.ykey):S.delete(t.dataset.ykey)}},true);
 $("akList").onclick=async e=>{const ed=e.target.closest("[data-akedit]");if(ed){const k=answerKeys.find(x=>String(x.id)===ed.dataset.akedit);if(!k)return;$("akYear").value=k.academic_year;$("akSchoolGrade").value=k.school_grade;updateExamOptions("ak",k.exam_type);$("akType").value=k.exam_type;$("akArea").value=k.area;updAkVariant(k.variant||"");$("akCount").value=k.items.length;akEditId=String(k.id);build(k.items);$("akForm").scrollIntoView({behavior:"smooth",block:"start"});return}const del=e.target.closest("[data-akdel]");if(del){const k=answerKeys.find(x=>String(x.id)===del.dataset.akdel);if(!k||!confirm(`${k.academic_year}학년도 ${k.school_grade}학년 ${k.exam_type} / ${k.area}${k.variant?`(${k.variant})`:""} 정답을 삭제하시겠습니까?\n이미 채점된 성적의 점수는 그대로 유지됩니다.`))return;try{await call("delete_answer_key",{id:k.id});say("정답을 삭제했습니다.","success");await render("answers")}catch(err){say(err.message,"error")}}}}
 
+
+async function accessView(){
+content.innerHTML=`<div class="admin-title"><h2>접근 기록</h2><p class="muted">학생과 관리자의 로그인, 로그아웃, 실패한 로그인 시도를 최근 순서로 보여 줍니다. 생년월일과 접속 주소는 기록하지 않습니다.</p></div><div class="search"><select id="accessKind" aria-label="접근 기록 구분" style="max-width:280px;min-height:39px;border:1px solid #c5c6c8;border-radius:0;background:#fff;padding:8px 10px;font:inherit;font-size:13px"><option value="">전체 접근 기록</option><option value="student">학생 접근</option><option value="admin">관리자 접근</option><option value="failed">실패한 시도만</option></select><input id="accessQ" placeholder="개인식별코드 검색" aria-label="개인식별코드 검색"></div><div id="accessBox"><p class="loading-line"><span>불러오는 중</span><i></i><i></i><i></i></p></div>`;
+let logs=[];
+try{const d=await call("access_log");logs=d.logs||[]}catch(e){$("accessBox").innerHTML=`<div class="empty">접근 기록을 불러오지 못했습니다. ${esc(e.message)}</div>`;return}
+const labels={student_login:"학생 로그인",student_login_failed:"학생 로그인 실패",admin_login:"관리자 로그인",admin_login_failed:"관리자 로그인 실패",admin_logout:"관리자 로그아웃"};
+const isFailed=a=>a==="student_login_failed"||a==="admin_login_failed";
+const dayKey=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(t));
+const hourOf=t=>Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul",hour:"2-digit",hour12:false}).format(new Date(t)));
+const unusualReason=(row,index,all)=>{
+  const reasons=[];
+  if(isFailed(row.action)){
+    const code=String(row.admin_code||"");
+    const near=all.filter((x,i)=>i!==index&&isFailed(x.action)&&String(x.admin_code||"")===code&&Math.abs(new Date(x.created_at)-new Date(row.created_at))<=30*60*1000);
+    if(code&&near.length>=2)reasons.push("같은 개인식별코드로 30분 안에 실패한 시도가 반복되었습니다.");
+    if(String(row.summary||"").includes("시도 제한"))reasons.push("시도 제한에 도달한 접속입니다.");
+  }
+  const hour=hourOf(row.created_at);
+  if(hour>=0&&hour<5)reasons.push("새벽 시간대 접속입니다.");
+  return reasons;
+};
+const draw=()=>{
+  const kind=$("accessKind").value,q=$("accessQ").value.trim().toUpperCase();
+  const rows=logs.map((row,index)=>({row,index,reasons:unusualReason(row,index,logs)})).filter(({row})=>{
+    if(kind==="student"&&!row.action.startsWith("student_"))return false;
+    if(kind==="admin"&&!row.action.startsWith("admin_"))return false;
+    if(kind==="failed"&&!isFailed(row.action))return false;
+    if(q&&!String(row.admin_code||"").toUpperCase().includes(q))return false;
+    return true;
+  });
+  const today=dayKey(Date.now());
+  const todayRows=logs.filter(r=>dayKey(r.created_at)===today);
+  const summary=`<div class="access-summary"><div><span>오늘 학생 로그인</span><strong>${todayRows.filter(r=>r.action==="student_login").length}건</strong></div><div><span>오늘 관리자 로그인</span><strong>${todayRows.filter(r=>r.action==="admin_login").length}건</strong></div><div><span>오늘 실패한 시도</span><strong>${todayRows.filter(r=>isFailed(r.action)).length}건</strong></div><div><span>확인할 접속</span><strong>${logs.filter((r,i)=>unusualReason(r,i,logs).length).length}건</strong></div></div>`;
+  const body=rows.length?`<div class="tablewrap"><table class="table access-table"><thead><tr><th>일시</th><th>구분</th><th>개인식별코드</th><th>내용</th><th>확인 사항</th></tr></thead><tbody>${rows.map(({row,reasons})=>`<tr class="${reasons.length?"access-unusual":isFailed(row.action)?"access-failed":""}"><td>${esc(new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true}).format(new Date(row.created_at)))}</td><td>${esc(labels[row.action]||row.action)}</td><td>${esc(row.admin_code||"기록 없음")}</td><td>${esc(row.summary||"")}</td><td>${reasons.length?esc(reasons.join(" ")):"-"}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">조건에 맞는 접근 기록이 없습니다.</div>';
+  $("accessBox").innerHTML=summary+body;
+};
+draw();$("accessKind").onchange=draw;$("accessQ").oninput=draw;
+}

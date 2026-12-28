@@ -1843,3 +1843,74 @@ body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 .log-item.important .log-act{font-weight:800}
 .log-important-tag{display:inline-block;border:1px solid #111827;padding:0 5px;font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px}
 .audit-important-toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+
+/* 공개 일정 일괄 변경 */
+.admin .pub-bulk{border:1px solid #d8d9db;background:#fff;padding:14px 16px;margin:0 0 14px}
+.admin .pub-bulk-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e3e4e6;padding-bottom:10px;margin-bottom:12px}
+.admin .pub-bulk-head h3{margin:0;font-size:15px}
+.admin .pub-bulk-head span{color:#5f6062;font-size:13px}
+.admin .pub-bulk-form{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.admin .pub-bulk-form .field{flex:1 1 210px;min-width:0;margin:0}
+.admin .pub-bulk-form .field>span{display:block;font-size:12px;color:#5f6062;margin-bottom:5px}
+.admin .pub-bulk-form select,.admin .pub-bulk-form input{width:100%;min-height:39px;border:1px solid #c5c6c8;border-radius:0;background:#fff;padding:8px 10px;font:inherit;font-size:13px;box-sizing:border-box}
+.admin .pub-bulk-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin .pub-bulk-table{margin-top:12px}
+.admin .pub-select{display:flex;align-items:center;gap:7px;flex:0 0 auto;font-size:13px;color:#333;cursor:pointer}
+.admin .pub-select input{width:17px;height:17px;margin:0;border-radius:0;accent-color:#18191b}
+
+/* 표 정렬 제목 */
+.admin .sort-head{display:inline-flex;align-items:baseline;gap:2px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.admin .sort-head span{font-size:11px;font-weight:400;color:#6b6c6e;white-space:nowrap}
+.admin .sort-head:hover{text-decoration:underline;text-underline-offset:3px}
+.admin .sort-head:focus-visible{outline:1px solid #18191b;outline-offset:2px}
+
+/* 휴대전화 화면 정리 */
+@media(max-width:720px){
+  .admin-wrap{padding:12px 10px 22px}
+  .admin-main{padding:14px 11px}
+  .admin .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  .admin .table{min-width:560px}
+  .admin .table th,.admin .table td{padding:7px 8px;white-space:nowrap}
+  .admin .table td.record-exam{white-space:normal;min-width:220px}
+  .admin .nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .admin .nav button{flex:0 0 auto;min-height:42px}
+  .admin .search{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+  .admin .search>input,.admin .search>select,.admin .search>button{width:100%;max-width:none!important;min-height:42px;box-sizing:border-box}
+  .admin .formbox .grid2,.admin .grid2{grid-template-columns:minmax(0,1fr)!important}
+  .admin .field input,.admin .field select,.admin .field textarea{min-height:42px;font-size:16px}
+  .admin .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .admin .actions .btn{flex:1 1 140px;min-height:42px}
+  .admin .pub-ghead,.admin .pub-arow{flex-direction:column;align-items:stretch;gap:10px}
+  .admin .pub-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  .admin .pub-at{display:flex;flex:1 1 100%;gap:8px}
+  .admin .pub-at input{flex:1;min-width:0;min-height:42px;font-size:16px}
+  .admin .pub-bulk{padding:12px}
+  .admin .pub-bulk-form{flex-direction:column;align-items:stretch}
+  .admin .pub-bulk-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .admin .pub-bulk-actions .btn{min-height:42px}
+  .admin .pub-bulk-table{min-width:620px}
+  .admin .score-student-group summary{min-height:42px}
+  .admin .row-actions{flex-wrap:nowrap}
+  .admin .row-actions .btn{min-height:38px}
+  body.stu-on .result-view,.preview-frame{padding:14px 11px!important}
+  .result-view .tablewrap,.preview-frame .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .result-view .table,.preview-frame .table{min-width:520px}
+  .login{padding:24px 18px}
+  .login input{min-height:46px;font-size:16px}
+}
+@media(max-width:430px){
+  .admin .pub-bulk-actions{grid-template-columns:1fr}
+  .admin .table{min-width:520px}
+  .admin-title h2{font-size:19px}
+}
+
+/* 접근 기록 */
+.admin .access-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #d8d9db;background:#fff;margin:0 0 14px}
+.admin .access-summary>div{padding:12px 14px}
+.admin .access-summary>div+div{border-left:1px solid #e3e4e6}
+.admin .access-summary span{display:block;font-size:12px;color:#5f6062;margin-bottom:4px}
+.admin .access-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
+.admin .access-table tr.access-failed td{background:#f7f7f8}
+.admin .access-table tr.access-unusual td{background:#f9ecea}
+.admin .access-table tr.access-unusual td:first-child{border-left:3px solid #9c2b21}
+@media(max-width:720px){.admin .access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin .access-summary>div:nth-child(3){border-left:0}.admin .access-summary>div:nth-child(n+3){border-top:1px solid #e3e4e6}.admin .access-table{min-width:680px}}

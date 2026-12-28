@@ -16,13 +16,32 @@ function todoItems(){const out=suspectItems();
  const grp=new Map();answerKeys.forEach(k=>{if(!hasVariants(k.academic_year,k.school_grade,k.area))return;const g=`${k.academic_year}|${k.school_grade}|${k.exam_type}|${k.area}`;if(!grp.has(g))grp.set(g,{k,set:new Set()});grp.get(g).set.add(String(k.variant||""))});
  grp.forEach(({k,set})=>{const miss=VARIANT_INFO[k.area].list.filter(v=>!set.has(v));if(miss.length)out.push({t:"missing",y:String(k.academic_year),g:String(k.school_grade),ty:k.exam_type,a:k.area,miss,title:`${k.academic_year}학년도 고등학교 ${k.school_grade}학년 ${k.exam_type} / ${k.area}`,detail:`선택과목 ${miss.join(", ")}의 정답이 아직 등록되지 않았습니다.`})});
  issueRows.forEach(i=>{if(i.k==="conflict"){const key=answerKeys.find(k=>keyMatch(k,i));const f=String(i.f||"").split(",");const shown=(i.d||[]).slice(0,6).map(n=>{const it=key&&key.items[n-1];return `${n}번 ${it?(i.w==="배점"?fmt(it.pts):it.ans):"—"} → ${f[n-1]||"—"}`}).join(", ");out.push({t:"conflict",id:i.id,keyId:key&&key.id,y:i.y,g:i.g,ty:i.t,a:i.a,v:i.v,title:issueTitleOf(i),detail:`파일의 ${i.w==="배점"?"배점이":"정답이"} 저장된 값과 다릅니다. (${shown}${(i.d||[]).length>6?` 외 ${(i.d||[]).length-6}개`:""})`})}else out.push({t:"readfail",w:i.w,id:i.id,y:i.y,g:i.g,ty:i.t,a:i.a,v:i.v,title:issueTitleOf(i),detail:i.w==="등급컷"?`링크에서 등급 기준 원점수를 자동으로 읽지 못하였습니다. ${i.r||""}`:`${i.w}을 파일에서 읽지 못하였습니다. ${i.r||""}`})});const seen=new Map();const addN=(y,g,t)=>{const to=fixedType(y,g,t);if(to)seen.set(`${y}|${g}|${t}`,{y:String(y),g:String(g),from:t,to})};answerKeys.forEach(k=>addN(k.academic_year,k.school_grade,k.exam_type));scores.forEach(sc=>{const p=resultParts(sc);addN(p.year,p.schoolGrade,p.event)});cutoffs.forEach(c=>{const p=resultParts(c);addN(p.year,p.schoolGrade,p.event)});issueRows.forEach(i=>addN(i.y,i.g,i.t));seen.forEach(v=>out.push({t:"naming",y:v.y,g:v.g,ty:v.from,title:`${v.y}학년도 고등학교 ${v.g}학년 ${v.from}`,detail:`${v.y}학년도에 사용하는 시험 명칭은 ${v.to}입니다. 시험 명칭은 학년도에 따라 달라집니다. 2023학년도까지는 고등학교 3학년은 4월, 고등학교 1학년과 2학년은 11월 전국연합학력평가였고, 2024학년도부터는 고등학교 3학년은 5월, 고등학교 1학년과 2학년은 10월 전국연합학력평가입니다. 9월 시험은 2026학년도까지, 8월 시험은 2027학년도부터 사용합니다. 명칭을 변경하면 파일, 정답, 성적, 등급 기준이 함께 옮겨집니다.`,naming:`${v.y}|${v.g}|${v.from}|${v.to}`}));
+
+ // 등급 기준 자동 점검: 비어 있는 등급, 순서가 뒤집힌 원점수, 만점 초과를 세밀히 표시한다.
+ const cutGroups=new Map();
+ (cutoffs||[]).forEach(c=>{if(c.area==="영어 영역")return;const key=examKeyOf(c);if(!cutGroups.has(key))cutGroups.set(key,[]);cutGroups.get(key).push(c)});
+ cutGroups.forEach(rows=>{
+   const first=rows[0],parts=resultParts(first);
+   if(parts.event==="기타 시험")return;
+   const maxScore=["사회탐구 영역","과학탐구 영역"].includes(first.area)?50:100;
+   const byGrade=new Map(rows.map(c=>[Number(c.grade),c]));
+   const problems=[];
+   const present=[1,2,3,4,5,6,7,8].filter(g=>byGrade.has(g)&&byGrade.get(g).min_score!=null&&String(byGrade.get(g).min_score)!=="");
+   const missing=[1,2,3,4,5,6,7,8].filter(g=>!present.includes(g));
+   if(present.length&&missing.length)problems.push(`${missing.map(g=>g+"등급").join(", ")} 기준 원점수가 비어 있습니다.`);
+   present.forEach(g=>{const v=Number(byGrade.get(g).min_score);if(!Number.isFinite(v))problems.push(`${g}등급 기준 원점수가 숫자가 아닙니다.`);else if(v>maxScore)problems.push(`${g}등급 기준 원점수 ${fmt(v)}점이 만점 ${maxScore}점을 넘습니다.`);else if(v<0)problems.push(`${g}등급 기준 원점수 ${fmt(v)}점이 0점보다 낮습니다.`)});
+   for(let i=0;i<present.length-1;i++){const g=present[i],next=present[i+1];const v=Number(byGrade.get(g).min_score),nv=Number(byGrade.get(next).min_score);if(Number.isFinite(v)&&Number.isFinite(nv)&&nv>v)problems.push(`${next}등급 기준 원점수 ${fmt(nv)}점이 ${g}등급 기준 원점수 ${fmt(v)}점보다 높아 등급 순서와 원점수 순서가 뒤집혔습니다.`);else if(Number.isFinite(v)&&Number.isFinite(nv)&&nv===v)problems.push(`${g}등급과 ${next}등급의 기준 원점수가 ${fmt(v)}점으로 같습니다.`)}
+   const dupGrades=[1,2,3,4,5,6,7,8].filter(g=>rows.filter(c=>Number(c.grade)===g).length>1);
+   if(dupGrades.length)problems.push(`${dupGrades.map(g=>g+"등급").join(", ")} 기준이 중복되어 등록되어 있습니다.`);
+   if(problems.length)out.push({t:"cutoff-check",y:parts.year,g:parts.schoolGrade,ty:parts.event,a:first.area,title:`${parts.exam} / ${first.area}`,detail:problems.join(" ")});
+ });
  const missScores=(scores||[]).filter(sc=>metaMissing(sc,true)).length,missCuts=(cutoffs||[]).filter(c=>metaMissing(c,false)).length;
  if(missScores||missCuts)out.push({t:"meta-missing",title:"시험 정보 수동 확인 필요",detail:`구조화 컬럼(학년도, 학년, 시험 종류, 응시일, 영역)이 비어 있는 행이 성적 ${missScores}건, 등급 기준 ${missCuts}건 있습니다. 표시 문자열 컬럼을 삭제하기 전에, 삭제 전 백업 자료를 근거로 해당 행의 구조화 컬럼을 채워야 합니다. 컬럼 삭제 후에는 이 행들의 시험 정보를 복원할 수 없으며, 화면에는 "기타 시험"으로 표시됩니다.`});
  return out}
 function paintBadges(){const it=todoItems();const set=(v,on)=>{const b=document.querySelector(`[data-view="${v}"] .nd`);if(b)b.classList.toggle("on",!!on)};set("todo",it.length>0)}
 async function refreshBadges(){try{const d=await call("pending_summary");answerKeys=d.answer_keys||answerKeys;issueRows=d.issues||[];suspectOk=new Set(d.suspect_ok||[]);paintBadges()}catch(e){}}
-function todoView(){const order={"meta-missing":0,naming:0,conflict:1,suspect:1.5,readfail:2,draft:3,missing:4};const items=todoItems().sort((a,b)=>order[a.t]-order[b.t]||a.title.localeCompare(b.title,"ko",{numeric:true}));
- const badge=t=>t==="meta-missing"?'<span class="ak-badge red">수동 확인 필요</span>':t==="suspect"?'<span class="ak-badge red">정답 오류 의심</span>':t==="naming"?'<span class="ak-badge">명칭 정리</span>':t==="conflict"?'<span class="ak-badge red">내용 상이</span>':t==="readfail"?'<span class="ak-badge red">읽기 실패</span>':t==="draft"?'<span class="ak-badge">편집 대기</span>':'<span class="ak-badge">선택과목 누락</span>';
+function todoView(){const order={"meta-missing":0,naming:0,"cutoff-check":0.5,conflict:1,suspect:1.5,readfail:2,draft:3,missing:4};const items=todoItems().sort((a,b)=>order[a.t]-order[b.t]||a.title.localeCompare(b.title,"ko",{numeric:true}));
+ const badge=t=>t==="meta-missing"?'<span class="ak-badge red">수동 확인 필요</span>':t==="suspect"?'<span class="ak-badge red">정답 오류 의심</span>':t==="cutoff-check"?'<span class="ak-badge red">등급 기준 점검</span>':t==="naming"?'<span class="ak-badge">명칭 정리</span>':t==="conflict"?'<span class="ak-badge red">내용 상이</span>':t==="readfail"?'<span class="ak-badge red">읽기 실패</span>':t==="draft"?'<span class="ak-badge">편집 대기</span>':'<span class="ak-badge">선택과목 누락</span>';
  const acts=(x,xi)=>(x.t==="meta-missing"?"":`<button class="btn quiet small" data-todo-goto="${xi}">해당 화면 열기</button>`)+(x.t==="suspect"?`<button class="btn quiet small" data-todo-open="${esc(x.id)}">정답 관리에서 열기</button><button class="btn quiet small" data-suspect-ok="${esc(x.sig)}" data-suspect-title="${esc(x.title)}">정답 이상 없음</button>`:x.t==="naming"?`<button class="btn quiet small" data-naming="${esc(x.naming)}">명칭 변경</button>`:x.t==="conflict"?`<button class="btn quiet small" data-issue-apply="${esc(x.id)}">파일 값으로 변경</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">기존 값 유지</button>${x.keyId?`<button class="btn quiet small" data-todo-open="${esc(x.keyId)}">정답 관리</button>`:""}`:x.t==="readfail"?(x.w==="등급컷"?`<button class="btn quiet small" data-todo-cutoffs="1">등급 기준 관리</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">확인 완료</button>`:`<button class="btn quiet small" data-todo-files="1">파일 관리</button><button class="btn quiet small" data-todo-open="">정답 관리</button><button class="btn quiet small" data-issue-keep="${esc(x.id)}">확인 완료</button>`):`<button class="btn quiet small" data-todo-open="${esc(x.id||"")}">정답 관리에서 열기</button>`);
  content.innerHTML=`<div class="admin-title"><h2>점검 항목</h2><p class="muted">직접 확인하거나 수정해야 하는 항목입니다. 해결되면 목록에서 자동으로 사라집니다.</p></div><div class="actions todo-actions"><button class="btn quiet" id="todoReview">전체 파일 다시 검토</button></div><div id="todoList">${items.length?`<div class="ak-list todo-list">${items.map((x,xi)=>`<div class="ak-card"><div><strong>${badge(x.t)}${esc(x.title)}</strong><span class="muted">${esc(x.detail)}</span></div><div class="row-actions">${acts(x,xi)}</div></div>`).join("")}</div>`:'<div class="empty">확인하실 항목이 없습니다.</div>'}</div>`;
  $("todoReview").onclick=()=>{runAnswerReview(true)};if(reviewRunning){const b=$("todoReview");b.disabled=true;b.textContent=($("reviewStatus")||{}).textContent||"점검 중"}
@@ -34,9 +53,9 @@ function todoView(){const order={"meta-missing":0,naming:0,conflict:1,suspect:1.
     const x=items[Number(go.dataset.todoGoto)];if(!x)return;
     const highlight=el=>{if(!el)return false;el.classList.add("goto-highlight");el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.classList.remove("goto-highlight"),4000);return true};
     const openDetails=sel=>{const d=document.querySelector(sel);if(d){d.open=true;let p=d.parentElement;while(p){if(p.tagName==="DETAILS")p.open=true;p=p.parentElement}}return d};
-    if(x.t==="readfail"&&x.w==="등급컷"){
+    if(x.t==="cutoff-check"||(x.t==="readfail"&&x.w==="등급컷")){
       await render("cutoffs");
-      const q=$("cutSearch");if(q){q.value=`${x.y}학년도`;q.dispatchEvent(new Event("input"))}
+      const q=$("cutSearch");if(q){q.value=x.t==="cutoff-check"?`${x.y}학년도 ${x.ty}`:`${x.y}학년도`;q.dispatchEvent(new Event("input"))}
       setTimeout(()=>{const cards=[...document.querySelectorAll("#cutTable .cutoff-area")];highlight(cards.find(c=>c.textContent.includes(x.a))||document.querySelector("#cutTable .cutoff-group"))},250);
       return;
     }

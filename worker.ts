@@ -29,7 +29,14 @@ export default {
     // Student lookup is public, but identity is checked on the server.
     if (action === "lookup_student") {
       const verified = await verifyStudent(db, req, sessionSecret, body.student_code, body.birthdate);
-      if (verified.failure) return verified.failure;
+      if (verified.failure) {
+        // 실패한 학생 접속 시도는 작업 기록과 구분되는 접근 기록으로 남긴다. 생년월일은 기록하지 않는다.
+        if (!(await isAdminRequest(req, sessionSecret))) {
+          const attempted = String(body.student_code ?? "").trim().toUpperCase();
+          await writeAudit(/^M[A-Z0-9]{5}$/.test(attempted) ? attempted : "", "", "student_login_failed", "학생 로그인 실패");
+        }
+        return verified.failure;
+      }
       const student = verified.student;
       // 학생이 직접 조회한 경우에만 접속 기록을 남긴다. (관리자 인증 토큰이 함께 온 미리보기는 제외)
       if (!(await isAdminRequest(req, sessionSecret))) await writeAudit(String(student.student_code ?? body.student_code ?? ""), String(student.name ?? ""), "student_login", "학생 로그인 (성적 조회)");
@@ -141,7 +148,14 @@ export default {
     // Student file download: identity and exam participation are verified on the server.
     if (action === "student_file_url" || action === "student_file_urls") {
       const verified = await verifyStudent(db, req, sessionSecret, body.student_code, body.birthdate);
-      if (verified.failure) return verified.failure;
+      if (verified.failure) {
+        // 실패한 학생 접속 시도는 작업 기록과 구분되는 접근 기록으로 남긴다. 생년월일은 기록하지 않는다.
+        if (!(await isAdminRequest(req, sessionSecret))) {
+          const attempted = String(body.student_code ?? "").trim().toUpperCase();
+          await writeAudit(/^M[A-Z0-9]{5}$/.test(attempted) ? attempted : "", "", "student_login_failed", "학생 로그인 실패");
+        }
+        return verified.failure;
+      }
       const paths = action === "student_file_urls" ? (Array.isArray(body.paths) ? body.paths.map((x: any) => String(x)).slice(0, 100) : []) : [String(body.path ?? "")];
       if (!paths.length) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
       const { data: own, error: ownError } = await db.select("scores", "score,absent,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "student_id", verified.student.id]] });
@@ -174,7 +188,10 @@ export default {
       const ipHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(ip + sessionSecret))));
       const now = Date.now();
       const { data: attempt } = await db.select("admin_login_attempts", "failed_count,window_start,blocked_until", { where: [["eq", "ip_hash", ipHash]], single: "maybe" });
-      if (attempt?.blocked_until && new Date(attempt.blocked_until).getTime() > now) return json({ error: "인증 시도 횟수가 제한을 초과하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 429);
+      if (attempt?.blocked_until && new Date(attempt.blocked_until).getTime() > now) {
+        await writeAudit(/^[A-Z0-9]{1,20}$/.test(code) ? code : "", "", "admin_login_failed", "관리자 로그인 실패 (시도 제한 중)");
+        return json({ error: "인증 시도 횟수가 제한을 초과하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 429);
+      }
       const matchedAdmin = accounts.find(a => String(a.code).trim().toUpperCase() === code && String(a.birthdate).trim() === birthdate);
       const valid = !!matchedAdmin;
       if (!valid) {
@@ -182,6 +199,7 @@ export default {
         const count = withinWindow ? Number(attempt.failed_count || 0) + 1 : 1;
         const values = { ip_hash: ipHash, failed_count: count, window_start: withinWindow ? attempt.window_start : new Date(now).toISOString(), blocked_until: count >= 5 ? new Date(now + 15 * 60 * 1000).toISOString() : null };
         await db.upsert("admin_login_attempts", values, { onConflict: "ip_hash" });
+        await writeAudit(/^[A-Z0-9]{1,20}$/.test(code) ? code : "", "", "admin_login_failed", count >= 5 ? "관리자 로그인 실패 (시도 제한 도달)" : "관리자 로그인 실패");
         return json({ error: count >= 5 ? "인증 시도 횟수가 제한을 초과하였습니다. 15분 후 다시 시도하여 주시기 바랍니다." : "개인식별코드 또는 생년월일이 올바르지 않습니다." }, count >= 5 ? 429 : 401);
       }
       await db.delete("admin_login_attempts", { where: [["eq", "ip_hash", ipHash]] });
@@ -378,13 +396,19 @@ export default {
         await audit("admin_logout", body.auto ? "조작이 없어 자동으로 로그아웃되었습니다." : "관리자 로그아웃");
         return json({ success: true });
       }
+      case "access_log": {
+        // 접근 기록은 작업 기록과 구분하여, 학생과 관리자의 로그인과 실패한 시도만 모아 보여 준다.
+        const r = await db.select("admin_audit_log", "id,created_at,admin_code,admin_name,action,summary", { where: [["in", "action", ["student_login", "student_login_failed", "admin_login", "admin_login_failed", "admin_logout"]]], limit: 500, order: [["created_at", "desc"]] });
+        if (r.error) return json({ error: "접근 기록을 불러오지 못하였습니다." }, 500);
+        return json({ logs: r.data ?? [] });
+      }
       case "audit_log": {
         await recordSystemUpdate(db);
         const cleanQ = String(body.q ?? "").replace(/[%,()*\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
         const actQ = /^[a-z_]{1,40}$/.test(String(body.act ?? "")) ? String(body.act) : "";
         const fromQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.from ?? "")) ? String(body.from) : "";
         const toQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.to ?? "")) ? String(body.to) : "";
-        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra)"]];
+        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra,student_login_failed,admin_login_failed)"]];
         if (actQ) auditWhere.push(["eq", "action", actQ]);
         if (fromQ) auditWhere.push(["gte", "created_at", `${fromQ}T00:00:00+09:00`]);
         if (toQ) auditWhere.push(["lte", "created_at", `${toQ}T23:59:59.999+09:00`]);
