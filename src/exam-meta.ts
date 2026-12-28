@@ -14,19 +14,26 @@ export const maxScoreForArea = (area: unknown) => isInquiry(area) ? 50 : 100;
 // 시험 정보 (학년도, 학년, 시험 종류, 응시 일자, 영역) 처리
 // ---------------------------------------------------------------------------
 // 실제 Cloudflare R2 버킷 이름입니다. 파일 저장소는 R2_BUCKET 바인딩으로 고정되어 있습니다.
-export const TYPE_CODES: Record<string, string> = {"3월 전국연합학력평가":"3n","4월 전국연합학력평가":"4n","5월 전국연합학력평가":"5n","6월 대학수학능력시험 모의평가":"6m","6월 전국연합학력평가":"6n","7월 전국연합학력평가":"7n","9월 대학수학능력시험 모의평가":"9m","9월 전국연합학력평가":"9n","10월 전국연합학력평가":"10n","11월 전국연합학력평가":"11n","11월 대학수학능력시험":"11s"};
+export const TYPE_CODES: Record<string, string> = {"3월 전국연합학력평가":"3n","4월 전국연합학력평가":"4n","5월 전국연합학력평가":"5n","6월 대학수학능력시험 모의평가":"6m","6월 전국연합학력평가":"6n","7월 전국연합학력평가":"7n","8월 대학수학능력시험 모의평가":"8m","8월 전국연합학력평가":"8n","9월 대학수학능력시험 모의평가":"9m","9월 전국연합학력평가":"9n","10월 전국연합학력평가":"10n","11월 전국연합학력평가":"11n","11월 대학수학능력시험":"11s"};
 export const TYPE_LABELS: Record<string, string> = Object.fromEntries(Object.entries(TYPE_CODES).map(([k, v]) => [v, k]));
-export const LOWER_GRADE_CODES = ["3n", "6n", "9n", "10n", "11n"];
-// 시험 명칭: 2024학년도부터 고3은 5월, 고1과 고2는 10월 전국연합학력평가이며, 그 이전 학년도는 고3 4월, 고1과 고2 11월 전국연합학력평가이다.
+export const LOWER_GRADE_CODES = ["3n", "6n", "8n", "9n", "10n", "11n"];
+// 시험 명칭은 학년도에 따라 달라진다.
+// 2023학년도까지: 고등학교 3학년은 4월, 고등학교 1학년과 2학년은 11월 전국연합학력평가이다.
+// 2024학년도부터: 고등학교 3학년은 5월, 고등학교 1학년과 2학년은 10월 전국연합학력평가이다.
+// 2027학년도부터: 9월 시험이 8월로 앞당겨져 고등학교 1학년과 2학년은 8월 전국연합학력평가,
+// 고등학교 3학년은 8월 대학수학능력시험 모의평가이다. 2026학년도까지는 9월 명칭을 사용한다.
+// 시행 일자가 연기되어 실시월이 달라진 해에도 명칭은 그대로 유지되었다.
 export const examTypeFits = (year: string, grade: string, code: string): boolean => {
   const y = Number(year);
   if (code === "4n") return grade === "3" && y < 2024;
   if (code === "5n") return grade === "3" && y >= 2024;
   if (code === "10n") return grade === "3" ? true : y >= 2024;
   if (code === "11n") return grade !== "3" && y < 2024;
+  if (code === "8n" || code === "8m") return y >= 2027;
+  if (code === "9n" || code === "9m") return y <= 2026;
   return true;
 };
-export const EXAM_NAME_RULE = "해당 학년도에 사용하지 않는 시험 명칭입니다. 2024학년도부터 고등학교 3학년은 5월, 고등학교 1학년과 2학년은 10월 전국연합학력평가로 등록하며, 2023학년도까지는 고등학교 3학년은 4월, 고등학교 1학년과 2학년은 11월 전국연합학력평가로 등록합니다.";
+export const EXAM_NAME_RULE = "해당 학년도에 사용하지 않는 시험 명칭입니다. 2023학년도까지는 고등학교 3학년은 4월, 고등학교 1학년과 2학년은 11월 전국연합학력평가로 등록하고, 2024학년도부터는 고등학교 3학년은 5월, 고등학교 1학년과 2학년은 10월 전국연합학력평가로 등록합니다. 9월 전국연합학력평가와 9월 대학수학능력시험 모의평가는 2026학년도까지 사용하고, 2027학년도부터는 8월 전국연합학력평가와 8월 대학수학능력시험 모의평가로 등록합니다.";
 export const AREA_LABELS: Record<string, string> = { korean: "국어 영역", math: "수학 영역", english: "영어 영역", social: "사회탐구 영역", science: "과학탐구 영역" };
 export const AREA_CODES: Record<string, string> = Object.fromEntries(Object.entries(AREA_LABELS).map(([k, v]) => [v, k]));
 export const AREA_LABELS_LEGACY: Record<string, string> = { ...AREA_LABELS, inquiry: "탐구" };

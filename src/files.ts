@@ -4,7 +4,7 @@ import { chunk } from "./audit";
 // 시험 자료 파일 처리
 // ---------------------------------------------------------------------------
 export const parseGroup = (name: string) => {
-  let m = name.match(/^y(20\d{2})-g([123])-m(\d{2})-t(3n|4n|5n|6m|6n|7n|9m|9n|10n|11n|11s)-a([a-z-]+)-c(paper|answer|audio)$/);
+  let m = name.match(/^y(20\d{2})-g([123])-m(\d{2})-t(3n|4n|5n|6m|6n|7n|8m|8n|9m|9n|10n|11n|11s)-a([a-z-]+)-c(paper|answer|audio)$/);
   if (m) return { year: m[1], grade: m[2], month: m[3], typeCode: m[4], area: m[5], category: m[6] };
   m = name.match(/^y(20\d{2})-g([123])-m(\d{2})-a([a-z-]+)-c(paper|answer|audio|other)$/);
   if (m) return { year: m[1], grade: m[2], month: m[3], typeCode: `${Number(m[3])}n`, area: m[4], category: m[5] };
