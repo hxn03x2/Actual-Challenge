@@ -16,7 +16,7 @@ $("lookupForm").addEventListener("submit",async e=>{
    }
    const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"admin_login",admin_code:code,birthdate:birth})});
    const d=await r.json().catch(()=>({}));if(r.status===429)throw Error(d.error||"인증 시도가 많습니다. 잠시 후 다시 시도하여 주시기 바랍니다.");if(!r.ok||!d.token)throw Error(d.error||"개인식별코드 또는 생년월일이 올바르지 않습니다.");
-   adminToken=d.token;call("record_changes",{releases:CHANGELOG}).catch(()=>{});window.__adminName=String(d.admin_name||"").trim();$("adminNameTag").textContent=window.__adminName?window.__adminName+"님":"";window.__adminLastLogin=d.last_login_at||"";$("studentApp").classList.add("hidden");admin.classList.remove("hidden");await render("home");runAnswerReview();
+   adminToken=d.token;call("record_changes",{releases:CHANGELOG}).catch(()=>{});window.__adminName=String(d.admin_name||"").trim();const nameTag=$("adminNameTag");nameTag.textContent="";if(window.__adminName){const strong=document.createElement("strong");strong.textContent=window.__adminName;nameTag.append(strong,document.createTextNode("님"));}window.__adminLastLogin=d.last_login_at||"";$("studentApp").classList.add("hidden");admin.classList.remove("hidden");await render("home");runAnswerReview();
  }catch(err){msg.textContent=err.message||"확인에 실패했습니다. 잠시 후 다시 시도하여 주시기 바랍니다.";msg.classList.add("error");}
  finally{$("lookupButton").disabled=false;}
 });
