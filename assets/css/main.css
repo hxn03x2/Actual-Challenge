@@ -2276,3 +2276,10 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   #printSheet .issue-page{display:flex!important;flex-direction:column!important;height:auto!important;max-height:none!important;margin:0!important;padding:11mm 13mm!important;overflow:visible!important}
   #printSheet .result-view,#printSheet .preview-frame{display:block!important;height:auto!important;max-height:none!important;margin:0!important;padding:10mm 12mm!important;overflow:visible!important}
 }
+
+/* 후속 수정 (2026-12-28-42): 가로 인쇄 두 장으로 나뉘는 문제만 해결, 세로 유지 */
+@media print and (orientation:landscape){
+  /* iPad 인쇄는 용지 여백을 임의로 적용하므로 양식 높이를 실제 인쇄 가능 높이보다
+     충분히 낮게 두어야 한 장에 들어갑니다. 209mm는 여백 때문에 두 장으로 넘어갔습니다. */
+  #printSheet .issue-page{height:172mm!important;max-height:172mm!important}
+}

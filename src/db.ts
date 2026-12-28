@@ -163,7 +163,10 @@ async function presignR2Url(env: Env, method: "GET" | "PUT", objectKey: string, 
   if (downloadName) {
     qp.set("response-content-disposition", `attachment; filename*=UTF-8''${encodeS3QueryValue(downloadName)}`);
   }
-  const sortedParams = [...qp.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  // 서명 규격은 매개변수 이름을 바이트 순서로 정렬합니다. localeCompare는 대소문자를
+  // 구분하지 않아 소문자 response-content-disposition이 X-Amz-*보다 앞에 놓이고,
+  // 저장소가 계산한 서명과 달라져 서명 불일치 오류가 발생합니다.
+  const sortedParams = [...qp.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const canonicalQuery = sortedParams.map(([k, v]) => `${encodeS3QueryValue(k)}=${encodeS3QueryValue(v)}`).join("&");
   const canonicalHeaders = `host:${host}\n`;
   const canonicalRequest = `${method}\n${canonicalUri}\n${canonicalQuery}\n${canonicalHeaders}\nhost\nUNSIGNED-PAYLOAD`;
