@@ -5,7 +5,7 @@ function operationStatusHtml(d){
   const stateClass=v=>v==="정상"||v==="안정"?"ok":v==="점검 필요"?"warn":"muted";
   const pagesOk=/(^|\.)github\.io$/i.test(location.hostname);
   const services=[
-    {name:"「 실전 챌린지 」 웹사이트",role:"성적 조회 및 관리",status:pagesOk?"정상":"확인 불가",stability:pagesOk?"안정":"확인 필요",detail:pagesOk?"현재 웹사이트가 정상적으로 제공되고 있습니다.":"현재 접속 주소에서는 웹사이트 제공 상태를 확인할 수 없습니다.",featured:true},
+    {name:"「 실전 챌린지 웹사이트 」",role:"성적 조회 및 관리",status:pagesOk?"정상":"확인 불가",stability:pagesOk?"안정":"확인 필요",detail:pagesOk?"현재 웹사이트가 정상적으로 제공되고 있습니다.":"현재 접속 주소에서는 웹사이트 제공 상태를 확인할 수 없습니다.",featured:true},
     {name:"GitHub Pages",role:"화면 배포",status:pagesOk?"정상":"확인 불가",stability:pagesOk?"안정":"확인 필요",detail:pagesOk?"현재 관리자 화면이 정상적으로 제공되고 있습니다.":"현재 접속 주소에서는 GitHub Pages 제공 상태를 확인할 수 없습니다."},
     {name:"GitHub Repository",role:"소스 코드 저장소",status:"배포 시 확인",stability:"배포 시 확인",detail:"병합된 변경 사항이 저장소에 반영됩니다."},
     {name:"GitHub Actions",role:"검증 및 배포 자동화",status:"배포 시 확인",stability:"배포 시 확인",detail:"검증 통과 후 Worker를 배포합니다."},
@@ -29,7 +29,7 @@ function operationStatusHtml(d){
     <div class="operation-metric"><span>등급 기준 항목</span><strong>${num(cutoffs.length)}건</strong></div>
   </div></div>
   <table class="operation-services"><thead><tr><th>연결 서비스</th><th>용도</th><th>연결 상태</th><th>안정성</th><th>확인 내용</th></tr></thead><tbody>${services.map(s=>`<tr${s.featured?' class="operation-service-featured"':""}><td class="operation-service-name">${esc(s.name)}</td><td>${esc(s.role)}</td><td class="operation-state ${stateClass(s.status)}">${esc(s.status)}</td><td><span class="operation-state ${stateClass(s.stability||"확인 필요")}">${esc(s.stability||"확인 필요")}</span>${s.response_ms==null?"":` (${num(s.response_ms)}ms)`}</td><td>${esc(s.detail)}</td></tr>`).join("")}</tbody></table>
-  <div class="operation-contact"><strong>연락 안내</strong><p>웹사이트 관리와 관련하여 연락이 필요한 경우에는 아래 연락처로 연락해 주시기 바랍니다.</p><p>연락처: 010-8490-4230</p></div>`;
+  <div class="operation-contact"><strong>연락 안내</strong><p>웹사이트 관리와 관련하여 연락이 필요한 경우에는 아래의 연락처로 연락해 주시기 바랍니다.</p><p>연락처: 010-8490-4230</p></div>`;
 }
 async function loadOperationStatus(force=false){
   const box=$("operationStatus");if(!box)return;
@@ -50,7 +50,7 @@ async function loadOperationStatus(force=false){
   }catch(e){
     const current=$("operationStatus");
     // 이미 표시 중인 현황이 있으면 갱신 실패로 화면을 오류로 바꾸지 않고 그대로 둡니다.
-    if(current&&!window.__operationStatus){document.querySelector(".operation-title")?.removeAttribute("hidden");current.innerHTML=`<p class="operation-note">운영 현황을 확인하지 못하였습니다. 잠시 후 자동으로 다시 확인합니다.</p><div class="operation-contact"><strong>연락 안내</strong><p>웹사이트 관리와 관련하여 연락이 필요한 경우에는 아래 연락처로 연락해 주시기 바랍니다.</p><p>연락처: 010-8490-4230</p></div>`}
+    if(current&&!window.__operationStatus){document.querySelector(".operation-title")?.removeAttribute("hidden");current.innerHTML=`<p class="operation-note">운영 현황을 확인하지 못하였습니다. 잠시 후 자동으로 다시 확인합니다.</p><div class="operation-contact"><strong>연락 안내</strong><p>웹사이트 관리와 관련하여 연락이 필요한 경우에는 아래의 연락처로 연락해 주시기 바랍니다.</p><p>연락처: 010-8490-4230</p></div>`}
   }finally{
     window.__operationLoading=false;
     bindOperationRefresh();
