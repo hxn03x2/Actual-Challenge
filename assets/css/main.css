@@ -1689,9 +1689,10 @@ body.pp-on .cutoff-grid .cutoff-line span{min-width:0!important;color:#5f6062!im
 body.pp-on .cutoff-grid .cutoff-line strong{font-size:12px!important;color:#18191b!important}
 }
 
+/* 후속 수정 (2026-12-28-35): 성적표 조회란을 처음 작업한 상태로 복원하였습니다. 개편 이후 덧붙은 성적표 화면 규칙을 걷어내고 원래 규칙이 그대로 적용되게 하였습니다. */
+.table,.stat-nums,.q-grid{font-variant-numeric:tabular-nums}
 /* 디자인 정리 2026-12-28: 색상 체계 통일 후 간격·버튼 위계·숫자 정렬을 한곳에서 조정합니다. */
 body{font-variant-numeric:tabular-nums}
-.table,.score-table,.report-score-table,.cutoff-grid,.result-meta,.result-summary,.stat-nums,.q-grid{font-variant-numeric:tabular-nums}
 /* 빈 공간 축소: 관리자 레이아웃 */
 .admin-wrap{max-width:1320px;padding:20px 24px 32px}
 .admin-grid{grid-template-columns:168px minmax(0,1fr);gap:22px}
@@ -1700,18 +1701,10 @@ body{font-variant-numeric:tabular-nums}
 .admin-title{margin-bottom:14px}
 .formbox{padding:12px 0;margin:12px 0}
 .table th,.table td{padding:7px 9px}
-.score-table th,.score-table td{padding:7px 10px}
 .btn{min-height:34px;padding:6px 11px}
 .btn.small{min-height:28px;padding:4px 9px}
 .field input,.field select,.field textarea,.search input{min-height:38px;padding:8px 10px}
 .file-area summary{padding:9px 12px}
-/* 빈 공간 축소: 성적표 */
-body.stu-on .result-view{padding:22px 24px!important}
-.preview-frame{padding:20px 22px!important}
-body.stu-on .result-section,.preview-frame .result-section{margin-top:16px!important}
-body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{padding:12px 14px!important}
-.result-meta>div{padding:9px 12px 10px 0}
-.result-meta>div+div{padding-left:12px}
 /* 상자 속 상자: 안쪽 묶음 테두리를 줄여 위계만 남깁니다 */
 .admin .ak-group,.admin .score-student-group{border-left:0;border-right:0}
 /* 버튼 위계: 주요 동작은 검정 채움, 삭제는 붉은 글자만으로 구분합니다 */
@@ -1727,12 +1720,10 @@ body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{p
 .admin .pub-tag.wait{background:#fff;border-style:dashed}
 .admin .ak-card strong span.ak-badge{background:#fff}
 .admin .ak-card strong span.ak-badge.red{background:#fff}
-@media(max-width:720px){.admin-wrap{padding:14px 12px 24px}.admin-grid{grid-template-columns:1fr;gap:12px}.admin-main{padding:14px 12px}body.stu-on .result-view{padding:16px 14px!important}.preview-frame{padding:16px 14px!important}}
+@media(max-width:720px){.admin-wrap{padding:14px 12px 24px}.admin-grid{grid-template-columns:1fr;gap:12px}.admin-main{padding:14px 12px}}
 
 /* ===== 편의성 개선: 일괄 입력, 점검 항목 이동, 정오표 표시 범위 ===== */
 .goto-highlight{outline:2px solid #222325!important;outline-offset:2px}
-.sheet-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.sheet-sum .sheet-score{font-size:14px;font-weight:700;color:#222325}
 .sh-row.right{background:#e9f4ec}
 .sh-row.right .sh-n{color:#2f6f4a;font-weight:700}
 
@@ -1749,35 +1740,6 @@ select{background-image:linear-gradient(45deg,transparent 49%,#555 50%),linear-g
 .field input:focus,.field select:focus,.field textarea:focus,.search input:focus{border-color:#111!important;outline:1px solid #111;outline-offset:-1px}
 /* 성적표: 카드가 아니라 문서로 구성합니다. */
 body.stu-on{background:#fff!important}
-body.stu-on .result-view,.preview-frame{border:0!important;background:#fff!important;padding:8px 4px 24px!important}
-.result-head{border-bottom:2px solid #111!important;padding-bottom:10px!important}
-.result-head .eyebrow{color:#111!important;letter-spacing:.08em!important}
-.result-head h1{font-size:24px!important;letter-spacing:-.02em!important}
-.exam-picker{margin:12px 0 0}
-.result-meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:0!important;background:#fff!important;border:1px solid #111!important;border-bottom:0!important;margin:12px 0 0!important}
-.result-meta>div{padding:7px 10px!important;border-bottom:1px solid #b8b9bb!important;border-left:0!important;display:flex;gap:10px;align-items:baseline;min-width:0}
-.result-meta>div:nth-child(3n+2),.result-meta>div:nth-child(3n+3){border-left:1px solid #d4d5d7!important}
-.result-meta span{flex:none;width:72px;color:#444!important;font-size:11.5px!important;margin:0!important}
-.result-meta strong{font-size:13px!important;color:#111!important;overflow-wrap:anywhere}
-.result-section{margin-top:18px!important}
-.section-head{border-bottom:1px solid #111;padding-bottom:5px;margin-bottom:0!important}
-.section-head h2{font-size:14px!important}
-.result-view .tablewrap,.preview-frame .tablewrap{border:0!important}
-.result-view .table,.preview-frame .table{border-collapse:collapse}
-.result-view .table thead th,.preview-frame .table thead th{background:#f2f3f5!important;border:1px solid #b8b9bb!important;padding:7px 10px!important;text-align:center!important;color:#111!important}
-.result-view .table td,.preview-frame .table td{border:1px solid #d4d5d7!important;padding:7px 10px!important;text-align:right}
-.result-view .table td:first-child,.preview-frame .table td:first-child{text-align:left}
-.result-view .table td.shcol,.preview-frame .table td.shcol{text-align:center}
-body.stu-on .cutoff-grid,.preview-frame .cutoff-grid{gap:0!important;border:1px solid #b8b9bb!important;border-right:0!important;border-bottom:0!important}
-body.stu-on .cutoff-grid .cutoff-item,.preview-frame .cutoff-grid .cutoff-item{background:#fff!important;border:0!important;border-right:1px solid #b8b9bb!important;border-bottom:1px solid #b8b9bb!important;padding:8px 12px!important}
-.cutoff-title{border-bottom:1px solid #111!important;padding-bottom:5px!important;margin-bottom:4px!important}
-.pa-list{border:1px solid #b8b9bb;border-bottom:0}
-.pa-row{border-bottom:1px solid #d4d5d7;padding:8px 12px}
-.pa-track{background:#e9eaec!important}
-.pa-track i{background:#565656!important}
-.pa-note{margin-top:6px}
-.result-actions{border-top:1px solid #111}
-@media(max-width:720px){.result-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.result-meta>div{border-left:0!important}.result-meta>div:nth-child(even){border-left:1px solid #d4d5d7!important}}
 @media print{
 @page{margin:14mm 13mm}
 body.pp-on{padding:0!important}
@@ -1913,9 +1875,6 @@ body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 .tr-row.on{background:#f0f0f0!important;color:#111!important;border-left:2px solid #111!important}
 .tr-areas button[aria-selected="true"]{background:#fff!important;border-color:#111!important;color:#111!important}
 .tr-metric button[aria-pressed="true"]{border-bottom-color:#111!important;color:#111!important}
-body.stu-on .tr-card,.preview-frame .tr-card{background:#fff!important;border:1px solid #bbb!important;box-shadow:none!important;border-radius:0!important}
-body.stu-on .tr-right,.preview-frame .tr-right{background:#f7f7f7!important;border-left:1px solid #ccc!important}
-body.stu-on .tr-kpis>div,.preview-frame .tr-kpis>div{background:#fff!important;border:1px solid #ccc!important;border-radius:0!important;box-shadow:none!important}
 @media print{
   body.printing-issue>*{display:none!important}
   body.printing-issue .issue-print{display:block!important}
@@ -1935,15 +1894,6 @@ body.stu-on .tr-kpis>div,.preview-frame .tr-kpis>div{background:#fff!important;b
 .last-login-table{min-width:0}
 .last-login-table td:first-child{width:150px;font-weight:700;white-space:nowrap}
 .last-login-table td{text-align:left}
-.result-head{flex-wrap:nowrap!important}
-.result-head>div:first-child{flex:1 1 auto;min-width:0;width:auto!important}
-.result-head>.actions{flex:0 0 auto;flex-wrap:nowrap;margin-left:auto;align-self:flex-start;padding-top:2px}
-.result-head>.actions .btn{white-space:nowrap}
-@media(max-width:720px){
-  .result-head{flex-direction:row!important;align-items:flex-start!important}
-  .result-head>.actions{width:auto!important}
-  .result-head>.actions .btn{flex:0 0 auto;padding:8px 9px;font-size:12px}
-}
 .tr-card{grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr)}
 .tr-row{grid-template-columns:80px minmax(0,1fr) auto 44px}
 .tr-row>span:nth-child(2){white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;line-height:1.45}
@@ -2035,9 +1985,6 @@ tr.name-shown .student-name-value{filter:none;color:#8a8b8d}
 .name-reveal:hover,.name-reveal:active{color:#222325}
 .score-entry-actions .actions{justify-content:flex-end;margin:0}
 .goto-highlight{outline:none!important;box-shadow:inset 0 0 0 2px #222325!important}
-.result-head{flex-wrap:wrap!important}
-.result-head>div:first-child{flex:none!important;width:auto!important}
-.result-head>.actions{margin-left:0}
 @media print{
   @page{size:A4;margin:15mm 14mm}
   body.printing-issue .issue-page{width:100%;padding:0;box-sizing:border-box}
@@ -2059,10 +2006,6 @@ tr.name-shown .student-name-value{filter:none;color:#8a8b8d}
 
 /* 후속 수정 (2026-12-28-26) */
 .student-name-value{filter:blur(2.5px);color:#6a6b6d;opacity:.8}
-.result-head{flex-wrap:nowrap!important}
-.result-head>div:first-child{flex:1 1 auto!important;min-width:0;width:auto!important}
-.result-head>.actions{margin-left:auto}
-body.stu-on .result-view,.preview-frame{padding:8px 4px 24px!important}
 @media print{
   @page{size:A4 landscape;margin:12mm}
   body.printing-issue .issue-page{width:100%;box-sizing:border-box;padding:12mm 14mm;border:1px solid #111}
@@ -2082,29 +2025,8 @@ body.stu-on .result-view,.preview-frame{padding:8px 4px 24px!important}
   .issue-table td.issue-code{text-align:center}
   .issue-foot{letter-spacing:0;font-weight:700;color:#222325}
 }
-
-/* 후속 수정 (2026-12-28-28): 정오표는 요청 당시 형태로 복원하였습니다. */
-
-/* 후속 수정 (2026-12-28-29): 성적표 공식 성적통지표 양식 복원, 이름 밑줄, 인쇄 양식만 출력 */
-.result-view,.preview-frame{border:0!important;background:#fff!important}
-.result-head{border-bottom:2px solid #111!important;padding-bottom:10px!important}
-.result-meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;background:#fff!important;border:1px solid #111!important;border-bottom:0!important;margin:12px 0 0!important;padding:0!important}
-.result-meta>div{padding:7px 10px!important;border-bottom:1px solid #b8b9bb!important;border-left:0!important;display:flex!important;gap:10px;align-items:baseline;min-width:0;background:#fff!important}
-.result-meta>div:nth-child(3n+2),.result-meta>div:nth-child(3n+3){border-left:1px solid #d4d5d7!important}
-.result-meta span{flex:none;width:72px;color:#444!important;font-size:11.5px!important;margin:0!important}
-.result-meta strong{font-size:13px!important;color:#111!important;overflow-wrap:anywhere}
-.section-head{border-bottom:1px solid #111!important;padding-bottom:5px!important}
-.result-view .tablewrap,.preview-frame .tablewrap{border:0!important}
-.result-view .table,.preview-frame .table{border-collapse:collapse!important}
-.result-view .table thead th,.preview-frame .table thead th{background:#f2f3f5!important;border:1px solid #b8b9bb!important;padding:7px 10px!important;text-align:center!important;color:#111!important}
-.result-view .table td,.preview-frame .table td{border:1px solid #d4d5d7!important;padding:7px 10px!important;text-align:right;background:#fff!important}
-.result-view .table td:first-child,.preview-frame .table td:first-child{text-align:left}
-.result-view .table td.shcol,.preview-frame .table td.shcol{text-align:center}
-.cutoff-grid{gap:0!important;border:1px solid #b8b9bb!important;border-right:0!important;border-bottom:0!important;background:#fff!important}
-.cutoff-grid .cutoff-item{background:#fff!important;border:0!important;border-right:1px solid #b8b9bb!important;border-bottom:1px solid #b8b9bb!important;padding:8px 12px!important}
 .student-name-wrap{display:inline-block;border-bottom:1px solid #c9cacc;padding-bottom:1px;margin-right:6px;vertical-align:middle}
 .student-name-value{border-bottom:0!important;margin-right:0!important}
-@media(max-width:720px){.result-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}.result-meta>div{border-left:0!important}.result-meta>div:nth-child(even){border-left:1px solid #d4d5d7!important}}
 @media print{
   @page{size:A4 landscape;margin:12mm}
   body.printing-issue>*{display:none!important}
@@ -2125,27 +2047,6 @@ body.stu-on .result-view,.preview-frame{padding:8px 4px 24px!important}
 .score-entry .score-entry-actions .actions{justify-content:flex-end!important;width:100%}
 .student-name-wrap{border-bottom:1px solid #e0e1e3!important;padding-bottom:2px!important;line-height:1.25}
 .student-name-value{min-width:0!important}
-body .preview-frame .result-meta,body .result-view .result-meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;background:#fff!important;border:1px solid #111!important;padding:0!important;margin:12px 0 0!important}
-body .preview-frame .result-meta>div,body .result-view .result-meta>div{padding:7px 10px!important;border:0!important;border-bottom:1px solid #b8b9bb!important;background:#fff!important;display:flex!important;gap:10px;align-items:baseline;min-width:0}
-body .preview-frame .result-meta>div:nth-child(3n+2),body .preview-frame .result-meta>div:nth-child(3n+3),body .result-view .result-meta>div:nth-child(3n+2),body .result-view .result-meta>div:nth-child(3n+3){border-left:1px solid #d4d5d7!important}
-body .preview-frame .result-meta span,body .result-view .result-meta span{flex:none;width:72px;color:#444!important;font-size:11.5px!important;margin:0!important}
-body .preview-frame .result-meta strong,body .result-view .result-meta strong{font-size:13px!important;color:#111!important;overflow-wrap:anywhere}
-body .preview-frame .section-head,body .result-view .section-head{border-bottom:1px solid #111!important}
-@media(max-width:720px){
-  body .preview-frame .result-meta,body .result-view .result-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  body .preview-frame .result-meta>div,body .result-view .result-meta>div{border-left:0!important}
-  body .preview-frame .result-meta>div:nth-child(even),body .result-view .result-meta>div:nth-child(even){border-left:1px solid #d4d5d7!important}
-}
-
-body .preview-frame .result-meta>div,body .result-view .result-meta>div{border-bottom:0!important}
-body .preview-frame .result-meta>div:nth-child(-n+3),body .result-view .result-meta>div:nth-child(-n+3){border-bottom:1px solid #b8b9bb!important}
-
-/* 후속 수정 (2026-12-28-31): 인쇄 방향, 안내문 자간, 성적표 양식, 버튼 배치 */
-.result-head .eyebrow{letter-spacing:0!important;font-size:11px!important;color:#444!important}
-.exam-picker{display:flex;align-items:center;gap:10px;margin:0 0 14px}
-.exam-picker label{flex:none;font-size:12.5px;font-weight:650}
-.exam-picker select{flex:1 1 auto;min-width:0;min-height:42px;border:1px solid #bcbdbf;border-radius:0;background:#fff;padding:9px 11px}
-body .preview-frame .result-meta>div:nth-child(3),body .result-view .result-meta>div:nth-child(3){grid-row:span 2;align-items:flex-start}
 #fileForm .actions{justify-content:flex-end;margin-top:2px}
 #fileForm{padding-bottom:14px}
 @media print{
@@ -2184,25 +2085,12 @@ body.printing #printSheet{display:block}
 .issue-steps{font-size:13px;line-height:1.9;margin:0;padding-left:20px}
 .issue-note{font-size:12.5px;line-height:1.7;margin:14px 0 0;padding-top:12px;border-top:1px solid #c9cacc;color:#333}
 .issue-foot{margin-top:auto;padding-top:18px;font-size:13px;font-weight:700;color:#222325;text-align:right}
-body .preview-frame{border:1px solid #111!important;background:#fff!important;padding:22px 26px!important;margin-top:14px!important}
-body .preview-frame .result-head{border-bottom:2px solid #000!important;padding-bottom:12px!important;margin-bottom:4px!important}
-body .preview-frame .result-head h1{font-size:22px!important;margin:2px 0 0!important}
 #akForm .actions{justify-content:flex-end!important;margin-top:2px!important}
 #akForm{padding-bottom:14px!important}
 .score-entry .score-entry-actions{margin-top:2px!important}
 
 /* 후속 수정 (2026-12-28-33): 성적표 양식을 초록색 변경 직전 상태로 복원 */
 .print-only{display:none!important}
-body .preview-frame{border:0!important;background:#fff!important;padding:20px 22px!important;margin-top:0!important}
-body .preview-frame .result-head,body .result-view .result-head{border-bottom:1px solid #111!important;padding-bottom:18px!important;margin-bottom:0!important}
-body .preview-frame .result-head h1,body .result-view .result-head h1{font-size:26px!important;margin:4px 0 5px!important}
-body .preview-frame .exam-picker,body .result-view .exam-picker{padding:14px 0 16px!important;margin:0!important;border-bottom:1px solid #d9dadc!important}
-body .preview-frame .result-meta,body .result-view .result-meta{display:flex!important;gap:12px!important;margin:0 0 22px!important;border:0!important;border-bottom:1px solid #dddee0!important;background:#fff!important}
-body .preview-frame .result-meta>div,body .result-view .result-meta>div{flex:1!important;min-width:0!important;padding:12px 14px 13px 0!important;border:0!important;background:#fff!important}
-body .preview-frame .result-meta>div+div,body .result-view .result-meta>div+div{padding-left:14px!important;border-left:1px solid #dddee0!important}
-body .preview-frame .result-meta span,body .result-view .result-meta span{display:block!important;color:#777!important;font-size:10px!important;margin-bottom:5px!important}
-body .preview-frame .result-meta strong,body .result-view .result-meta strong{display:block!important;font-size:14px!important;font-weight:650!important}
-body .preview-frame .section-head,body .result-view .section-head{border-bottom:0!important}
 .sh-row.right{background:#e9f4ec!important}
 .sh-row.x{background:#f9ecea!important}
 @media print{
@@ -2210,14 +2098,6 @@ body .preview-frame .section-head,body .result-view .section-head{border-bottom:
   .screen-only{display:none!important}
   body .preview-frame .result-meta,body .result-view .result-meta{display:flex!important}
 }
-
-/* 후속 수정 (2026-12-28-34): 상단 정보 어절 단위, 안내문 가로 한 장, 성적 관리 여백 */
-body .preview-frame .result-meta>div.print-only,body .result-view .result-meta>div.print-only{display:none!important}
-body .preview-frame .result-meta strong,body .result-view .result-meta strong{word-break:keep-all!important;overflow-wrap:normal!important;line-break:strict}
-body .preview-frame .result-meta>div:nth-child(1),body .result-view .result-meta>div:nth-child(1){flex:1.7 1 0!important}
-body .preview-frame .result-meta>div:nth-child(2),body .result-view .result-meta>div:nth-child(2){flex:1 1 0!important}
-body .preview-frame .result-meta>div:nth-child(3),body .result-view .result-meta>div:nth-child(3){flex:2.4 1 0!important}
-body .preview-frame .result-meta>div:nth-child(1) strong,body .result-view .result-meta>div:nth-child(1) strong,body .preview-frame .result-meta>div:nth-child(2) strong,body .result-view .result-meta>div:nth-child(2) strong,body .preview-frame .result-meta>div:nth-child(4) strong,body .result-view .result-meta>div:nth-child(4) strong{white-space:nowrap!important}
 .score-entry{padding-top:12px!important;padding-bottom:12px!important}
 .score-entry .field{margin-bottom:8px!important}
 .score-entry .grid2{row-gap:0!important;column-gap:14px!important}
