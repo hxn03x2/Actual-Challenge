@@ -65,3 +65,5 @@ if (checked === 0) {
 }
 if (failed > 0) process.exit(1);
 console.log(`${path}: 스크립트 ${checked}개 문법 검사와 스타일시트 ${cssCount}개 확인 통과`);
+
+// Frontend syntax check entry point.
