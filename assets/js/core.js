@@ -16,11 +16,10 @@ $("lookupForm").addEventListener("submit",async e=>{
    }
    const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"admin_login",admin_code:code,birthdate:birth})});
    const d=await r.json().catch(()=>({}));if(r.status===429)throw Error(d.error||"인증 시도가 많습니다. 잠시 후 다시 시도하여 주시기 바랍니다.");if(!r.ok||!d.token)throw Error(d.error||"개인식별코드 또는 생년월일이 올바르지 않습니다.");
-   adminToken=d.token;call("record_changes",{releases:CHANGELOG}).catch(()=>{});showAdminWelcome(d,code);$("studentApp").classList.add("hidden");admin.classList.remove("hidden");await render("students");runAnswerReview();
+   adminToken=d.token;call("record_changes",{releases:CHANGELOG}).catch(()=>{});window.__adminName=String(d.admin_name||"").trim();$("adminNameTag").textContent=window.__adminName?window.__adminName+"님":"";window.__adminLastLogin=d.last_login_at||"";$("studentApp").classList.add("hidden");admin.classList.remove("hidden");await render("home");runAnswerReview();
  }catch(err){msg.textContent=err.message||"확인에 실패했습니다. 잠시 후 다시 시도하여 주시기 바랍니다.";msg.classList.add("error");}
  finally{$("lookupButton").disabled=false;}
 });
-let welcomeTimer;function showAdminWelcome(data,code){clearTimeout(welcomeTimer);const name=String(data.admin_name||data.adminName||data.display_name||data.name||data.admin?.display_name||data.admin?.name||data.profile?.name||data.user?.name||"").trim();if(!name)return;const title=$("adminWelcomeTitle");title.textContent=`${name}님, 로그인이 완료되었습니다.`;const overlay=$("adminWelcome");overlay.classList.remove("hidden");welcomeTimer=setTimeout(()=>overlay.classList.add("hidden"),4800)}
 const validScore=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max&&Math.abs(v*10-Math.round(v*10))<1e-6;
 function busyButton(btn,text){if(!btn)return()=>{};const old=btn.innerHTML;btn.disabled=true;btn.classList.add("is-busy");btn.innerHTML=`<span class="busy">${esc(text)}<i></i><i></i><i></i></span>`;return()=>{btn.disabled=false;btn.classList.remove("is-busy");btn.innerHTML=old}}
 const loadingHtml=text=>`<div class="skel-wrap" role="status" aria-live="polite" aria-label="${esc(text)}"><div class="skel skel-lg"></div><div class="skel skel-md"></div><div class="skel skel-sm"></div></div>`;
