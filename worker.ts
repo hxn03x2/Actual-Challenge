@@ -9,9 +9,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-28-66. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-28-67. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-66" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-67" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -383,7 +383,7 @@ export default {
           services: [
             { name: "Cloudflare Workers", role: "서버 기능", status: "정상", stability: "안정", response_ms: Date.now() - operationStartedAt, detail: "요청에 응답하였습니다." },
             { name: "Cloudflare R2", role: "시험 자료 파일 저장소", status: fileResult.error ? "점검 필요" : "정상", stability: fileResult.error ? "확인 필요" : "안정", response_ms: fileCheck.elapsedMs, detail: fileResult.error ? "파일 목록 조회에 실패하였습니다." : "파일 목록을 불러왔습니다." },
-            { name: "Neon Postgres", role: "학생·성적 데이터베이스", status: studentRows.error ? "점검 필요" : "정상", stability: studentRows.error ? "확인 필요" : "안정", response_ms: studentCheck.elapsedMs, detail: studentRows.error ? "학생 자료 조회에 실패하였습니다." : "학생 자료를 조회하였습니다." },
+            { name: "Neon Postgres", role: "학생 및 성적 데이터베이스", status: studentRows.error ? "점검 필요" : "정상", stability: studentRows.error ? "확인 필요" : "안정", response_ms: studentCheck.elapsedMs, detail: studentRows.error ? "학생 자료 조회에 실패하였습니다." : "학생 자료를 조회하였습니다." },
           ],
         });
       }
