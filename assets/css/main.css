@@ -1898,4 +1898,5 @@ body.pp-on .cutoff-grid .cutoff-item{background:#fff!important}
 @media(max-width:720px){.admin .access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin .access-summary>div:nth-child(3){border-left:0}.admin .access-summary>div:nth-child(n+3){border-top:1px solid #e3e4e6}.admin .access-table{min-width:680px}}
 
 .admin-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;}
-.admin-name-tag{font-size:13px;font-weight:700;color:#111;white-space:nowrap;padding-bottom:4px;}
+.admin-name-tag{font-size:13px;font-weight:400;color:#111;white-space:nowrap;padding-bottom:4px;}
+.admin-name-tag strong{font-weight:700;}

@@ -454,4 +454,9 @@ export const RELEASES: { version: string; changes: string[] }[] = [
     "[화면] index.html의 파일 버전 표시를 2026-12-28-14로 갱신하였습니다.",
     "[검증] npm run verify(타입 검사, 화면 문법 검사, Worker 번들 dry-run) 통과를 확인하였습니다.",
   ] },
+  { version: "2026-12-28-15", changes: [
+    "[관리자 화면] 화면 상단의 관리자 이름 표시에서 이름 부분만 검은 굵은 글씨로 하고, 뒤의 '님'은 보통 굵기의 글씨로 바꾸었습니다. 크기와 위치, 색상은 그대로 유지하였습니다.",
+    "[화면] index.html의 파일 버전 표시를 2026-12-28-15로 갱신하였습니다.",
+    "[검증] npm run verify(타입 검사, 화면 문법 검사, Worker 번들 dry-run) 통과를 확인하였습니다.",
+  ] },
 ];
