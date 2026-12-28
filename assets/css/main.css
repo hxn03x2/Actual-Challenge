@@ -2652,3 +2652,18 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 .tr-areas button[aria-selected="true"]{color:#18191b!important;font-weight:700!important;border-bottom-color:#18191b!important;background:transparent!important}
 .tr-detail{position:relative}
 .tr-detail::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#e3e4e6}
+
+/* 2026-12-28-79 trend selector, summary rule, detail cross */
+.tr-areas{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(112px,1fr))!important;gap:0!important;margin:0!important;padding:0!important;border:1px solid #c9cacc!important;border-bottom:0!important;background:#f4f4f5!important}
+.tr-areas button{margin:0!important;padding:9px 12px 8px!important;border:0!important;border-top:3px solid transparent!important;border-right:1px solid #d8d9db!important;background:transparent!important;color:#666!important;font-size:13px!important;font-weight:500!important;text-align:center!important;cursor:pointer;white-space:nowrap}
+.tr-areas button:last-child{border-right:0!important}
+.tr-areas button:hover{background:#ececed!important;color:#1f1f1f!important}
+.tr-areas button[aria-selected="true"]{background:#fff!important;border-top-color:#1f1f1f!important;color:#1f1f1f!important;font-weight:700!important}
+.tr-summary{border-top:1px solid #c9cacc!important;margin-top:0!important}
+.tr-detail{position:relative;display:grid!important;grid-template-columns:1fr 1fr!important;gap:0!important;margin-top:6px!important;padding:0!important;border:0!important}
+.tr-detail::before{display:none!important}
+.tr-detail>div{padding:10px 14px!important;min-width:0}
+.tr-detail>div:nth-child(odd){padding-left:0!important;border-right:1px solid #e0e1e3!important}
+.tr-detail>div:nth-child(even){padding-right:0!important}
+.tr-detail>div:nth-last-child(n+3){border-bottom:1px solid #e0e1e3!important}
+@media(max-width:640px){.tr-areas{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))!important}.tr-detail>div{padding:9px 10px!important}.tr-detail>div:nth-child(odd){padding-left:0!important}.tr-detail>div:nth-child(even){padding-right:0!important}}
