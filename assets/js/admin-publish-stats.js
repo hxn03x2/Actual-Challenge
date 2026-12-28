@@ -27,3 +27,5 @@ paint();$("stSel").onchange=paint}
 (function(){let y=0,locked=false;const sync=()=>{const open=!!document.querySelector(".file-edit-overlay");if(open===locked)return;locked=open;const b=document.body;if(open){y=window.scrollY;document.documentElement.classList.add("modal-open");b.style.position="fixed";b.style.top=(-y)+"px";b.style.left="0";b.style.right="0";b.style.width="100%"}else{document.documentElement.classList.remove("modal-open");b.style.position="";b.style.top="";b.style.left="";b.style.right="";b.style.width="";window.scrollTo(0,y)}};new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});document.addEventListener("touchmove",e=>{if(!locked)return;const d=e.target.closest&&e.target.closest(".file-edit-dialog");if(!d)e.preventDefault()},{passive:false})})();
 /* 파일 다운로드 뒤 Safari가 원래 탭을 다시 불러와도 관리자 화면으로 돌아오게 한다. */
 if(restoreAdminSession()){render(adminView);runAnswerReview()}
+
+window.addEventListener("pageshow",()=>{if(!adminToken&&restoreAdminSession()){render(adminView);runAnswerReview()}});

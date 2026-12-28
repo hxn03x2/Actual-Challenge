@@ -2299,3 +2299,16 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
   #printSheet .issue-page{height:138mm!important;max-height:138mm!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important;page-break-inside:avoid!important;break-inside:avoid!important}
   #printSheet .issue-page:last-child{page-break-after:avoid!important;break-after:avoid!important}
 }
+
+/* 후속 수정 (2026-12-28-46): 안내문 간격과 높이, 빈 종이 제거 */
+@media print{
+  html,body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important}
+  #printSheet .issue-sub{margin-top:20px!important;padding-bottom:8px!important}
+  #printSheet .issue-table th,#printSheet .issue-table td{padding-top:17px!important;padding-bottom:17px!important}
+  body.printing>#printSheet{margin:0!important;padding:0!important}
+}
+@media print and (orientation:landscape){
+  body.printing>#printSheet{height:auto!important;max-height:none!important;overflow:hidden!important}
+  #printSheet .issue-page{height:132mm!important;max-height:132mm!important;page-break-inside:avoid!important;break-inside:avoid!important}
+  #printSheet .issue-page:last-child{page-break-after:avoid!important;break-after:avoid!important}
+}
