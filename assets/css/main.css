@@ -2372,3 +2372,12 @@ form:has(>#akMake),form:has(>#fileUploadBtn){margin:0!important}
 /* 후속 수정 (2026-12-28-51): 관리자 이름 표시는 이름님만, 크기 조금 확대 */
 .admin-name-tag{display:block!important;border:0!important;padding:0!important;font-size:15px!important;line-height:1.2;text-align:right}
 .admin-name-tag strong{font-weight:700;margin-right:.12em!important}
+
+
+/* 후속 수정 (2026-12-28-55): 문항 생성 버튼과 문항 수 칸 간격 조정 */
+#akForm>.actions{margin:12px 0 0!important;padding:0!important;justify-content:flex-end!important}
+#akForm>.actions #akMake{margin-left:auto!important}
+
+@media screen{
+  .result-meta{grid-template-columns:.8fr 1.2fr!important}
+}
