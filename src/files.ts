@@ -48,6 +48,34 @@ export const validateFileMeta = (body: any) => {
   return { category, year, grade, examType, typeCode, month, date, area, group: `y${year}-g${grade}-m${month}-t${typeCode}-a${area}-c${category}` };
 };
 
+// 파일 중복 판정은 분류를 포함한다. 학년도, 학년, 시험 종류, 영역, 자료 종류가
+// 하나라도 다르면 내용이 같아도 별도 항목으로 등록되며, 같은 분류(같은 분류 폴더)
+// 안에 같은 파일명 또는 같은 내용(크기와 ETag 일치)의 파일이 다시 등록되면
+// 기존 항목을 교체한다. 다른 분류 폴더의 파일은 건드리지 않는다.
+export async function replaceSameClassification(db: any, path: string) {
+  const bits = String(path).split("/");
+  if (bits.length !== 3 || !parseGroup(bits[0])) return { removed: 0, error: "파일 경로가 올바르지 않습니다." };
+  const group = bits[0];
+  const { data: dates, error: datesError } = await db.listFiles(group, { limit: 1000 });
+  if (datesError) return { removed: 0, error: String(datesError.message) };
+  const entries: { path: string; name: string; size: number; etag: string }[] = [];
+  for (const d of (dates ?? []).filter((x: any) => x.id === null && !x.metadata)) {
+    const { data: children, error } = await db.listFiles(`${group}/${d.name}`, { limit: 1000 });
+    if (error) return { removed: 0, error: String(error.message) };
+    for (const f of children ?? []) {
+      if (!f.id) continue;
+      entries.push({ path: `${group}/${d.name}/${f.name}`, name: displayNameFromStored(f.name), size: Number(f.metadata?.size ?? 0), etag: String(f.metadata?.etag ?? "") });
+    }
+  }
+  const self = entries.find(e => e.path === path);
+  if (!self) return { removed: 0, error: "업로드된 파일을 확인하지 못하였습니다.", missing: true };
+  const olds = entries.filter(e => e.path !== path && (e.name === self.name || (!!e.etag && e.etag === self.etag && e.size === self.size)));
+  if (!olds.length) return { removed: 0, error: "" };
+  const { error } = await db.removeFiles(olds.map(e => e.path));
+  if (error) return { removed: 0, error: String(error.message) };
+  return { removed: olds.length, error: "" };
+}
+
 export async function listExamFiles(db: any, accept?: (g: { year: string; grade: string; typeCode: string; area: string; date: string }, groupOnly?: boolean) => boolean) {
   const { data: groups, error } = await db.listFiles("", { limit: 1000 });
   if (error) return { files: [] as any[], error: String(error.message) };

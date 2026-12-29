@@ -302,7 +302,7 @@ export function createDataAccess(env: Env): DataAccess {
                 name,
                 id: obj.key,
                 created_at: obj.uploaded ? obj.uploaded.toISOString() : new Date().toISOString(),
-                metadata: { size: obj.size },
+                metadata: { size: obj.size, etag: obj.etag ?? null },
               });
             }
           }
