@@ -3,7 +3,8 @@ import { RELEASES } from "./releases";
 // 여러 번 수정한 끝에 마지막 파일 하나만 반영해도 그 파일에 들어 있는 모든 줄이 빠짐없이 기록된다.
 // 서버 파일(RELEASES)과 화면 파일(CHANGELOG)이 같은 키를 쓰므로, 어느 쪽을 반영하든 같은 결과가 된다.
 // (규칙: 기존 줄은 지우거나 순서를 바꾸지 않고, 새 내용은 새 버전으로 추가한다.)
-export type ChangeRelease = { version: string; changes: string[] };
+// author가 있는 버전은 시스템이 아니라 해당 관리자 이름으로 기록한다(시험 자료 업로드 완료 기록 등).
+export type ChangeRelease = { version: string; changes: string[]; author?: string };
 export const recordedKeys = new Set<string>();
 export let changeLogChain: Promise<void> = Promise.resolve();
 export function recordChanges(db: any, releases: ChangeRelease[]): Promise<void> {
@@ -19,11 +20,11 @@ export function recordInBackground(db: any) {
 }
 export function mergeReleases(releases: ChangeRelease[]): ChangeRelease[] {
   const flat: ChangeRelease[] = [];
-  const walk = (r: any) => { if (!r || typeof r !== "object") return; const changes: string[] = []; for (const c of (Array.isArray(r.changes) ? r.changes : [])) { if (typeof c === "string") changes.push(c); else walk(c); } flat.push({ version: String(r.version ?? ""), changes }); };
+  const walk = (r: any) => { if (!r || typeof r !== "object") return; const changes: string[] = []; for (const c of (Array.isArray(r.changes) ? r.changes : [])) { if (typeof c === "string") changes.push(c); else walk(c); } flat.push({ version: String(r.version ?? ""), changes, author: typeof r.author === "string" && r.author.trim() ? r.author.trim() : undefined }); };
   releases.forEach(walk);
   const map = new Map<string, ChangeRelease>();
   for (const r of flat) {
-    const cur = map.get(r.version) ?? { version: r.version, changes: [] };
+    const cur = map.get(r.version) ?? { version: r.version, changes: [], author: r.author };
     for (const c of r.changes) if (!cur.changes.includes(c)) cur.changes.push(c);
     map.set(r.version, cur);
   }
@@ -33,7 +34,7 @@ export async function doRecordChanges(db: any, releasesIn: ChangeRelease[]) {
   const releases = mergeReleases(releasesIn);
   const all = releases.flatMap(r => r.changes.map((summary, i) => ({ r, summary: String(summary).slice(0, 500), i, key: `${r.version}#${i + 1}` })));
   if (all.every(x => recordedKeys.has(x.key))) return; // 이 서버에서 이미 확인한 내용이면 조회 없이 끝낸다.
-  const found = await fetchAll((a, b) => db.select("admin_audit_log", "admin_code", { where: [["eq", "action", "system_update"]], range: [a, b], order: [["id", "asc"]] }));
+  const found = await fetchAll((a, b) => db.select("admin_audit_log", "admin_code", { where: [["in", "action", ["system_update", "upload_exam_file"]]], range: [a, b], order: [["id", "asc"]] }));
   if (found.error) return;
   const codes = new Set((found.data ?? []).map((x: any) => String(x.admin_code)));
   const rows: any[] = [];
@@ -47,7 +48,7 @@ export async function doRecordChanges(db: any, releasesIn: ChangeRelease[]) {
     r.changes.forEach((summary, i) => {
       const key = `${r.version}#${i + 1}`;
       if (codes.has(key)) return;
-      rows.push({ admin_code: key, admin_name: "시스템", action: "system_update", summary: String(summary).slice(0, 500), created_at: new Date(Math.min(baseMs + ri * 60000 - i * 1000, nowMs - i * 1000)).toISOString() });
+      rows.push({ admin_code: key, admin_name: r.author || "시스템", action: r.author ? "upload_exam_file" : "system_update", summary: String(summary).slice(0, 500), created_at: new Date(Math.min(baseMs + ri * 60000 - i * 1000, nowMs - i * 1000)).toISOString() });
     });
   });
   let allOk = true;

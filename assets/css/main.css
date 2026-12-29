@@ -2916,3 +2916,10 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .admin-table tbody td{height:38px!important;padding-top:4px!important;padding-bottom:4px!important;vertical-align:middle!important}
 .admin-table .row-actions .btn{height:24px!important;min-height:24px!important;padding-top:1px!important;padding-bottom:1px!important;line-height:1.2!important}
 .admin-table .admin-edit-name,.admin-table .admin-edit-tier{height:24px!important;min-height:24px!important}
+
+/* 2026-12-29-14: lower admin row height; busy label expands inside its own button */
+.admin-table tbody td{height:32px!important;padding-top:3px!important;padding-bottom:3px!important}
+.admin-table thead th{padding-top:6px;padding-bottom:6px}
+.admin-table .row-actions.edit-actions:has(.btn.is-busy){grid-template-columns:auto 52px 52px}
+.admin-table .row-actions.view-actions:has(.btn.is-busy){grid-template-columns:52px auto}
+.admin-table .row-actions .btn.is-busy{width:auto!important;min-width:96px;padding-left:8px!important;padding-right:8px!important;overflow:visible;white-space:nowrap}
