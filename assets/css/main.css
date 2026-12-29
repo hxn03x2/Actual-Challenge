@@ -2945,3 +2945,6 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .cutoff-area-name strong{font-size:12.5px;font-weight:700;color:#222;white-space:nowrap}
 .cutoff-area-name small{font-size:11px;font-weight:500;color:#777;white-space:nowrap}
 .cutoff-area h4 .cutoff-edit-btn{flex:0 0 auto;white-space:nowrap;word-break:keep-all;min-width:44px;padding:0 10px}
+
+/* 2026-12-29-20: two-line cutoff note */
+.cutoff-note{white-space:normal;overflow:visible;text-overflow:clip}
