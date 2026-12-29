@@ -18,9 +18,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-28-91. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-29-3. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-28-91" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-3" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -212,7 +212,16 @@ export default {
         await writeAudit(/^[A-Z0-9]{1,20}$/.test(code) ? code : "", "", "admin_login_failed", "관리자 로그인 실패 (시도 제한 중)");
         return json({ error: "인증 시도 횟수가 제한을 초과하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 429);
       }
-      const matchedAdmin = accounts.find(a => String(a.code).trim().toUpperCase() === code && String(a.birthdate).trim() === birthdate);
+      let matchedAdmin: any = accounts.find(a => String(a.code).trim().toUpperCase() === code && String(a.birthdate).trim() === birthdate);
+      let storedAdmin: any = null;
+      if (!matchedAdmin) {
+        // 추가된 관리자 계정은 데이터베이스에 저장된다. 조회가 실패해도 기존 관리자는 로그인할 수 있다.
+        try {
+          const sr = await db.select("admin_audit_log", "admin_code,admin_name,summary", { where: [["eq", "action", "admin_account"], ["eq", "admin_code", code]], limit: 1, single: "maybe" });
+          if (!sr.error && sr.data) { const parsed = JSON.parse(String(sr.data.summary || "{}")); if (String(parsed.birthdate || "") === birthdate) storedAdmin = { code, name: String(sr.data.admin_name || parsed.name || ""), can_manage: parsed.can_manage === true }; }
+        } catch { storedAdmin = null; }
+        if (storedAdmin) matchedAdmin = storedAdmin;
+      }
       const valid = !!matchedAdmin;
       if (!valid) {
         const withinWindow = attempt?.window_start && now - new Date(attempt.window_start).getTime() < 15 * 60 * 1000;
@@ -222,21 +231,23 @@ export default {
         await writeAudit(/^[A-Z0-9]{1,20}$/.test(code) ? code : "", "", "admin_login_failed", count >= 5 ? "관리자 로그인 실패 (시도 제한 도달)" : "관리자 로그인 실패");
         return json({ error: count >= 5 ? "인증 시도 횟수가 제한을 초과하였습니다. 15분 후 다시 시도하여 주시기 바랍니다." : "개인식별코드 또는 생년월일이 올바르지 않습니다." }, count >= 5 ? 429 : 401);
       }
-      await db.delete("admin_login_attempts", { where: [["eq", "ip_hash", ipHash]] });
+      try { await db.delete("admin_login_attempts", { where: [["eq", "ip_hash", ipHash]] }); } catch { /* 연결 서비스 상태와 관계없이 로그인은 가능해야 한다. */ }
       const adminName = typeof matchedAdmin?.name === "string" ? matchedAdmin.name.trim() : "";
-      // 권한: role 또는 permission에 view(조회), input(입력), full(전체) 중 하나를 적는다. 적지 않으면 기존과 같은 전체 권한이다.
-      const rawPerm = String(matchedAdmin?.role ?? matchedAdmin?.permission ?? "full").trim().toLowerCase();
-      const permission = ["view", "input", "full"].includes(rawPerm) ? rawPerm : "full";
-      const permissionLabel = permission === "view" ? "조회 권한" : permission === "input" ? "입력 권한" : "전체 권한";
+      // 모든 관리자는 전체 권한으로 운영한다. 차이는 관리자 계정 관리 권한 보유 여부뿐이다.
+      // 기존 관리자는 전원 관리자 계정 관리 권한 보유로 본다.
+      const canManage = storedAdmin ? storedAdmin.can_manage === true : true;
+      const permission = "full";
+      const permissionLabel = canManage ? "관리자 계정 관리 권한 보유" : "관리자 계정 관리 권한 미보유";
       const header = encodeJson({ alg: "HS256", typ: "JWT" });
-      const payload = encodeJson({ sub: code, role: "admin", perm: permission, name: adminName, exp: Math.floor(now / 1000) + 2 * 60 * 60 });
+      const payload = encodeJson({ sub: code, role: "admin", perm: permission, can_manage: canManage, name: adminName, exp: Math.floor(now / 1000) + 2 * 60 * 60 });
       const unsigned = `${header}.${payload}`;
       const key = await crypto.subtle.importKey("raw", enc.encode(sessionSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
       const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(unsigned)));
       recordInBackground(db);
-      const { data: previousLogin } = await db.select("admin_audit_log", "created_at", { where: [["eq", "admin_code", code], ["eq", "action", "admin_login"]], order: [["created_at", "desc"]], limit: 1, single: "maybe" });
-      await writeAudit(code, adminName, "admin_login", `관리자 로그인 (${permissionLabel})`);
-      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName, permission, permission_label: permissionLabel, last_login_at: previousLogin?.created_at ?? null });
+      let previousLogin: any = null;
+      try { const pl = await db.select("admin_audit_log", "created_at", { where: [["eq", "admin_code", code], ["eq", "action", "admin_login"]], order: [["created_at", "desc"]], limit: 1, single: "maybe" }); previousLogin = pl.data ?? null; } catch { previousLogin = null; }
+      try { await writeAudit(code, adminName, "admin_login", `관리자 로그인 (${permissionLabel})`); } catch { /* 기록 실패가 로그인을 막지 않는다. */ }
+      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName, permission, can_manage: canManage, permission_label: permissionLabel, last_login_at: previousLogin?.created_at ?? null });
     }
 
     // All management operations require a short-lived, server-signed token.
@@ -254,11 +265,9 @@ export default {
 
     const adminCode = String(claims.sub);
     // 권한별 쓰기 제한은 화면이 아니라 서버에서 강제한다. 옛 토큰에 권한 정보가 없으면 기존 전체 권한으로 본다.
-    const permission = ["view", "input", "full"].includes(String(claims.perm ?? "")) ? String(claims.perm) : "full";
-    const READ_ACTIONS = new Set(["operation_status", "dashboard", "pending_summary", "access_log", "audit_log", "list_exam_files", "get_exam_file_url", "file_check_state", "answer_review_status", "record_changes", "admin_logout"]);
-    const INPUT_ACTIONS = new Set(["save_student", "save_score", "save_cutoff", "save_cutoffs", "save_answer_key", "save_national", "create_exam_upload", "confirm_exam_upload", "update_exam_file", "rename_exam_file", "auto_answer_key", "auto_points", "log_auto_failure", "mark_files_checked", "answer_review_done"]);
-    if (permission === "view" && !READ_ACTIONS.has(action)) return json({ error: "조회 권한으로는 등록, 수정, 삭제 작업을 할 수 없습니다. 전체 권한 또는 입력 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
-    if (permission === "input" && !READ_ACTIONS.has(action) && !INPUT_ACTIONS.has(action)) return json({ error: "입력 권한으로는 삭제와 공개 설정 작업을 할 수 없습니다. 전체 권한 계정으로 로그인하여 주시기 바랍니다." }, 403);
+    const permission = "full";
+    const canManageAdmins = claims.can_manage !== false; // 옛 토큰은 기존 관리자이므로 보유로 본다.
+    if (action === "add_admin" && !canManageAdmins) return json({ error: "관리자 계정 관리 권한 미보유 계정으로는 관리자를 추가할 수 없습니다." }, 403);
     const adminDisplay = String(claims.name ?? "");
     recordInBackground(db); // 관리자 요청이 오는 즉시 빠진 변경 기록을 뒤에서 보충한다. (이미 기록된 줄은 건너뛴다.)
     const audit = (act: string, summary: string) => writeAudit(adminCode, adminDisplay, act, summary);
@@ -364,6 +373,33 @@ export default {
         await audit("delete_exam_file", `파일 삭제: ${describePath(path)}`);
         return json({ success: true });
       }
+      case "list_admins": {
+        let envAccounts: any[] = [];
+        try { envAccounts = JSON.parse(accountsRaw); } catch { envAccounts = []; }
+        const admins = envAccounts.map((a: any) => ({ name: String(a.name || "").trim(), can_manage: true }));
+        const sr = await db.select("admin_audit_log", "admin_name,summary,created_at", { where: [["eq", "action", "admin_account"]], limit: 200, order: [["created_at", "asc"]] });
+        if (!sr.error) for (const row of sr.data ?? []) { try { const parsed = JSON.parse(String(row.summary || "{}")); admins.push({ name: String(row.admin_name || parsed.name || "").trim(), can_manage: parsed.can_manage === true }); } catch { /* 형식이 올바르지 않은 행은 건너뛴다. */ } }
+        return json({ admins, can_manage: canManageAdmins });
+      }
+      case "add_admin": {
+        const name = String(body.name ?? "").trim().slice(0, 30);
+        const newCode = String(body.code ?? "").trim().toUpperCase();
+        const newBirth = String(body.birthdate ?? "").trim();
+        const newCanManage = body.can_manage === true;
+        if (!name) return json({ error: "관리자 이름을 입력하여 주시기 바랍니다." }, 400);
+        if (!/^[A-Z0-9]{6}$/.test(newCode) || newCode.startsWith("M")) return json({ error: "개인식별코드는 M으로 시작하지 않는 영문 및 숫자 6자리로 입력하여 주시기 바랍니다." }, 400);
+        if (!/^\d{8}$/.test(newBirth)) return json({ error: "생년월일은 숫자 8자리로 입력하여 주시기 바랍니다." }, 400);
+        let envAccounts: any[] = [];
+        try { envAccounts = JSON.parse(accountsRaw); } catch { envAccounts = []; }
+        if (envAccounts.some((a: any) => String(a.code).trim().toUpperCase() === newCode)) return json({ error: "이미 등록된 개인식별코드입니다." }, 400);
+        const ex = await db.select("admin_audit_log", "id", { where: [["eq", "action", "admin_account"], ["eq", "admin_code", newCode]], limit: 1 });
+        if (ex.error) return json({ error: "관리자 계정을 확인하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+        if ((ex.data ?? []).length) return json({ error: "이미 등록된 개인식별코드입니다." }, 400);
+        const ins = await db.insert("admin_audit_log", { admin_code: newCode, admin_name: name, action: "admin_account", summary: JSON.stringify({ name, birthdate: newBirth, can_manage: newCanManage }) });
+        if (ins.error) return json({ error: "관리자 계정을 저장하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+        await audit("add_admin", `관리자 추가: ${name} (${newCanManage ? "관리자 계정 관리 권한 보유" : "관리자 계정 관리 권한 미보유"})`);
+        return json({ success: true });
+      }
       case "operation_status": {
         // 운영 현황은 실제 조회 결과로만 표시합니다. 확인하지 못한 서비스는 정상으로 단정하지 않습니다.
         // 파일 개수는 폴더를 일일이 열지 않고 한 번에 세며, 조회가 늦어져도 제한 시간 안에
@@ -379,15 +415,24 @@ export default {
           clearTimeout(timer);
           return { value, elapsedMs: Date.now() - startedAt };
         };
-        const [studentCheck, fileCheck] = await Promise.all([
-          withTimeout(fetchAll((a, b) => db.select("students", "id", { range: [a, b], order: [["id", "asc"]] })), { data: null, error: { message: "timeout" } } as any),
+        const countRows = (table: string, cols: string) => withTimeout(fetchAll((a, b) => db.select(table, cols, { range: [a, b], order: [["id", "asc"]] })), { data: null, error: { message: "timeout" } } as any);
+        const [studentCheck, fileCheck, scoreCheck, answerCheck, cutoffCheck] = await Promise.all([
+          countRows("students", "id"),
           withTimeout(countExamFiles(db), { counts: null, error: "timeout" } as any),
+          countRows("scores", "id,published_at"),
+          countRows("answer_keys", "id"),
+          countRows("grade_cutoffs", "id"),
         ]);
+        const scoreRows = scoreCheck.value, answerRows = answerCheck.value, cutoffRows = cutoffCheck.value;
         const studentRows = studentCheck.value;
         const fileResult = fileCheck.value;
         return json({
           checked_at: new Date().toISOString(),
           student_total: studentRows.error ? null : (studentRows.data ?? []).length,
+          score_total: scoreRows.error ? null : (scoreRows.data ?? []).length,
+          published_total: scoreRows.error ? null : (scoreRows.data ?? []).filter((s: any) => s.published_at && new Date(s.published_at).getTime() <= Date.now()).length,
+          answer_key_total: answerRows.error ? null : (answerRows.data ?? []).length,
+          cutoff_total: cutoffRows.error ? null : (cutoffRows.data ?? []).length,
           files: fileResult.error ? null : fileResult.counts,
           services: [
             { name: "Cloudflare Workers", role: "서버 기능", status: "정상", stability: "안정", response_ms: Date.now() - operationStartedAt, detail: "요청에 응답하였습니다." },
@@ -470,7 +515,7 @@ export default {
         const actQ = /^[a-z_]{1,40}$/.test(String(body.act ?? "")) ? String(body.act) : "";
         const fromQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.from ?? "")) ? String(body.from) : "";
         const toQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.to ?? "")) ? String(body.to) : "";
-        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra,student_login_failed,admin_login_failed,notice_store)"]];
+        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra,student_login_failed,admin_login_failed,notice_store,admin_account)"]];
         if (actQ) auditWhere.push(["eq", "action", actQ]);
         if (fromQ) auditWhere.push(["gte", "created_at", `${fromQ}T00:00:00+09:00`]);
         if (toQ) auditWhere.push(["lte", "created_at", `${toQ}T23:59:59.999+09:00`]);
