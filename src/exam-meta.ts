@@ -42,13 +42,32 @@ export const examTypeFits = (year: string, grade: string, code: string): boolean
 export const EXAM_NAME_RULE = "해당 학년도에 사용하지 않는 시험 명칭입니다. 2023학년도까지는 고등학교 3학년은 4월, 고등학교 1학년과 2학년은 11월 전국연합학력평가로 등록하고, 2024학년도부터는 고등학교 3학년은 5월, 고등학교 1학년과 2학년은 10월 전국연합학력평가로 등록합니다. 9월 전국연합학력평가는 2026학년도까지, 9월 대학수학능력시험 모의평가는 2027학년도까지 사용하고, 8월 전국연합학력평가는 2027학년도부터, 8월 대학수학능력시험 모의평가는 2028학년도부터 등록합니다.";
 export const AREA_LABELS: Record<string, string> = { korean: "국어 영역", math: "수학 영역", english: "영어 영역", social: "사회탐구 영역", science: "과학탐구 영역" };
 export const AREA_CODES: Record<string, string> = Object.fromEntries(Object.entries(AREA_LABELS).map(([k, v]) => [v, k]));
+export const CUTOFF_VARIANTS: Record<string, string[]> = { "국어 영역": ["화법과 작문", "언어와 매체"], "수학 영역": ["확률과 통계", "미적분", "기하"] };
+// 등급 기준 표에는 선택과목 열이 아직 없어, 고등학교 3학년 국어 및 수학의 선택과목은
+// 영역 값에 "국어 영역(화법과 작문)" 형식으로 함께 저장합니다. 화면과 응답에서는
+// 영역과 선택과목을 분리하여 표시하므로 저장 형식이 그대로 노출되지 않습니다.
+// 고등학교 1학년과 2학년의 기존 영역별 기준은 종전 영역 값 그대로 유지합니다.
+export const parseCutoffArea = (area: unknown): { area: string; variant: string } => {
+  const raw = String(area ?? "").trim();
+  const m = raw.match(/^(국어 영역|수학 영역)\((.+)\)$/);
+  if (m && CUTOFF_VARIANTS[m[1]].includes(m[2])) return { area: m[1], variant: m[2] };
+  return { area: raw, variant: "" };
+};
+export const encodeCutoffArea = (area: string, variant: string) => variant ? `${area}(${variant})` : area;
+export const normalizeCutoffRow = (row: any) => {
+  if (!row || typeof row !== "object") return row;
+  const parsed = parseCutoffArea(row.area);
+  return { ...row, area: parsed.area, variant: String(row.variant ?? parsed.variant ?? "") };
+};
+export const cutoffVariantRequired = (year: unknown, grade: unknown, area: unknown) =>
+  has(CUTOFF_VARIANTS, String(area ?? "")) && String(grade) === "3" && Number(year) >= 2022 && Number(year) <= 2027;
 export const AREA_LABELS_LEGACY: Record<string, string> = { ...AREA_LABELS, inquiry: "탐구" };
 // 옛 파일 경로의 전체 과목 영역 코드(all-로 시작)도 기존 표시명으로 보여 준다.
 export const legacyAreaLabel = (code: string) => AREA_LABELS_LEGACY[code] ?? (code.startsWith("all-") ? "전체 과목" : code);
 export const CATEGORY_LABELS: Record<string, string> = { paper: "문제지", answer: "정답 및 해설", audio: "듣기평가 음원", other: "기타 자료" };
 export const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
-export type ExamMeta = { year: string; grade: string; examType: string; date: string; dateEnd: string; area: string };
+export type ExamMeta = { year: string; grade: string; examType: string; date: string; dateEnd: string; area: string; variant?: string };
 
 // 구조화 필드(academic_year, school_grade, exam_type, exam_date, area)를 시험 정보로 바꾼다.
 // 저장 API 입력과 데이터베이스 행이 같은 필드명을 사용한다.
@@ -61,7 +80,8 @@ export const metaFromFields = (src: any): ExamMeta => {
     examType: String(src?.exam_type ?? "").trim(),
     date: dates[0] ?? rawDate.slice(0, 10),
     dateEnd: dates.length > 1 && dates[1] !== dates[0] ? dates[1] : "",
-    area: String(src?.area ?? "").trim(),
+    area: parseCutoffArea(src?.area).area,
+    variant: String(src?.variant ?? parseCutoffArea(src?.area).variant ?? "").trim(),
   };
 };
 // 표시 문자열은 구조화 필드에서 생성한다. 기존 표시 형식과 동일하다.
@@ -70,7 +90,7 @@ export const displayLabel = (m: ExamMeta | null): string => {
   if (!m || !m.year || !m.examType || !m.area) return "기타 시험";
   const title = m.grade ? `${m.year}학년도 고등학교 ${m.grade}학년 ${m.examType}` : `${m.year}학년도 ${m.examType}`;
   const span = m.date ? `${m.date}${m.dateEnd && m.dateEnd !== m.date ? ` ~ ${m.dateEnd}` : ""}` : "";
-  return `${title}${span ? ` (응시일 ${span})` : ""} / ${m.area}`;
+  return `${title}${span ? ` (응시일 ${span})` : ""} / ${m.area}${m.variant ? ` / ${m.variant}` : ""}`;
 };
 export const displayLabelOfRow = (row: any): string => {
   const m = rowMeta(row);
@@ -79,7 +99,7 @@ export const displayLabelOfRow = (row: any): string => {
   return area ? `기타 시험 / ${area}` : "기타 시험";
 };
 // 시험, 영역을 식별하는 키(응시 일자 제외). 등급 기준과 시험 자료는 이 키 단위로 한 번만 등록하여 모든 응시 회차가 공유한다.
-export const examKey = (m: ExamMeta) => `${m.year}|${m.grade}|${m.examType}|${m.area}`;
+export const examKey = (m: ExamMeta) => `${m.year}|${m.grade}|${m.examType}|${m.area}${m.variant ? `|${m.variant}` : ""}`;
 // 응시 회차 판정: 같은 시험(학년도, 학년, 시험 종류)이면서 같은 영역의 응시 일자를 가까운 순으로 묶는다.
 // 한 회차의 처음 응시 일자로부터 7일 이내에 응시한 성적은 응시 일자가 달라도 같은 회차로 합쳐서, 석차와 응시 인원, 평균을 산출한다.
 export const DAY_MS = 86400000;

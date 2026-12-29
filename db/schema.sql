@@ -45,7 +45,7 @@ create table if not exists grade_cutoffs (
   school_grade  integer,
   exam_type     text,
   exam_date     date,                       -- 항상 null (검증 코드)
-  area          text
+  area          text  -- 고등학교 3학년 국어·수학은 "국어 영역(화법과 작문)" 형식으로 선택과목 포함
 );
 create index if not exists grade_cutoffs_exam_idx
   on grade_cutoffs (academic_year, school_grade, exam_type, area);
