@@ -16,10 +16,10 @@ const insertWithLegacySubject = async (db: any, table: string, rows: any, label:
 };
 
 // 관리자 권한은 세 단계로 구분한다. 모든 관리자는 전체 운영 권한을 가지며, 차이는 관리자 계정 관리 범위뿐이다.
-// 최고 관리자는 다른 최고 관리자를 포함해 모든 관리자를 수정 및 삭제할 수 있고,
+// 관리자 계정 관리 총괄 권한 보유 관리자는 다른 총괄 권한 보유 관리자를 포함해 모든 관리자를 수정 및 삭제할 수 있고,
 // 관리자 계정 관리 권한 보유자는 권한 미보유자만 수정 및 삭제할 수 있으며, 권한 미보유자는 계정을 관리할 수 없다.
 type AdminTier = "super" | "manage" | "none";
-const TIER_LABEL: Record<AdminTier, string> = { super: "최고 관리자 권한 보유", manage: "관리자 계정 관리 권한 보유", none: "관리자 계정 관리 권한 미보유" };
+const TIER_LABEL: Record<AdminTier, string> = { super: "관리자 계정 관리 총괄 권한 보유", manage: "관리자 계정 관리 권한 보유", none: "관리자 계정 관리 권한 미보유" };
 const TIER_RANK: Record<AdminTier, number> = { super: 0, manage: 1, none: 2 };
 const TIER_SCOPE: Record<AdminTier, string> = { super: "모든 관리자 수정 및 삭제 가능", manage: "권한 미보유 관리자만 수정 및 삭제 가능", none: "관리자 계정 관리 불가" };
 // 기존 관리자 세 명의 권한과 목록 순서는 확정된 기준을 따른다.
@@ -33,9 +33,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-29-11. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-29-12. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-11" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-12" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -448,7 +448,7 @@ export default {
           const newCode = String(body.code ?? "").trim().toUpperCase();
           const newBirth = String(body.birthdate ?? "").trim();
           const newTier = asTier(body.tier) ?? (body.can_manage === true ? "manage" : "none");
-          if (!canCreateTier(actorTier, newTier)) return json({ error: "관리자 계정 관리 권한 보유 계정으로는 권한 미보유 관리자만 추가할 수 있습니다. 최고 관리자 또는 권한 보유 관리자는 최고 관리자만 추가할 수 있습니다." }, 403);
+          if (!canCreateTier(actorTier, newTier)) return json({ error: "관리자 계정 관리 권한 보유 계정으로는 권한 미보유 관리자만 추가할 수 있습니다. 관리자 계정 관리 총괄 권한 보유 관리자 또는 권한 보유 관리자는 총괄 권한 보유 관리자만 추가할 수 있습니다." }, 403);
           if (!name) return json({ error: "관리자 이름을 입력하여 주시기 바랍니다." }, 400);
           if (!/^[A-Z0-9]{6}$/.test(newCode) || newCode.startsWith("M")) return json({ error: "개인식별코드는 M으로 시작하지 않는 영문 및 숫자 6자리로 입력하여 주시기 바랍니다." }, 400);
           if (!/^\d{8}$/.test(newBirth)) return json({ error: "생년월일은 숫자 8자리로 입력하여 주시기 바랍니다." }, 400);
@@ -463,7 +463,7 @@ export default {
           await audit("add_admin", `관리자 추가: ${name} (${TIER_LABEL[newTier]})`);
           return json({ success: true });
         }
-        // 수정 및 삭제: 최고 관리자는 모든 관리자를, 권한 보유자는 권한 미보유자만 대상으로 할 수 있다.
+        // 수정 및 삭제: 총괄 권한 보유 관리자는 모든 관리자를, 권한 보유자는 권한 미보유자만 대상으로 할 수 있다.
         const rows = await loadAdmins();
         const target = rows.find(r => r.ref === String(body.ref ?? ""));
         if (!target) return json({ error: "관리자를 찾지 못하였습니다. 목록을 다시 불러와 주시기 바랍니다." }, 404);
@@ -471,7 +471,7 @@ export default {
         if (!canEditTier(actorTier, target.tier, false)) return json({ error: actorTier === "manage" ? "관리자 계정 관리 권한 보유 계정으로는 권한 미보유 관리자만 수정 및 삭제할 수 있습니다." : "관리자 계정을 수정하거나 삭제할 수 있는 권한이 없습니다." }, 403);
         const superCount = rows.filter(r => r.tier === "super").length;
         if (action === "delete_admin") {
-          if (target.tier === "super" && superCount <= 1) return json({ error: "마지막 최고 관리자는 삭제할 수 없습니다." }, 403);
+          if (target.tier === "super" && superCount <= 1) return json({ error: "마지막 관리자 계정 관리 총괄 권한 보유 관리자는 삭제할 수 없습니다." }, 403);
           if (target.rowId) {
             const del = await db.delete("admin_audit_log", { where: [["eq", "id", target.rowId]] });
             if (del.error) return json({ error: "관리자 계정을 삭제하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
@@ -487,7 +487,7 @@ export default {
         const newTier = asTier(body.tier) ?? target.tier;
         if (!name) return json({ error: "관리자 이름을 입력하여 주시기 바랍니다." }, 400);
         if (!canCreateTier(actorTier, newTier) && newTier !== target.tier) return json({ error: "관리자 계정 관리 권한 보유 계정으로는 권한 미보유 관리자만 수정할 수 있으며, 권한을 높일 수 없습니다." }, 403);
-        if (target.tier === "super" && newTier !== "super" && superCount <= 1) return json({ error: "마지막 최고 관리자의 권한은 낮출 수 없습니다." }, 403);
+        if (target.tier === "super" && newTier !== "super" && superCount <= 1) return json({ error: "마지막 관리자 계정 관리 총괄 권한 보유 관리자의 권한은 낮출 수 없습니다." }, 403);
         if (target.rowId) {
           const upd = await db.update("admin_audit_log", { admin_name: name, summary: JSON.stringify({ ...target.parsed, name, tier: newTier, can_manage: newTier !== "none" }) }, { where: [["eq", "id", target.rowId]] });
           if (upd.error) return json({ error: "관리자 계정을 수정하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);

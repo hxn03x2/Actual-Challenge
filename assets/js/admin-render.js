@@ -6,7 +6,7 @@ async function render(view){adminView=view;saveAdminSession(typeof lastActive!==
  if(view==="files"){filesView();return}
  if(view==="audit"){auditView();return}
  if(view==="access"){accessView();return}
- if(view==="admins"){adminsView();return}
+ if(view==="admins"){if(window.__adminCanManage===false){render("operations");return}adminsView();return}
  content.innerHTML='<p class="loading-line"><span>불러오는 중입니다</span><i></i><i></i><i></i></p>';
  try{await loadDashboard(true)}catch(e){content.innerHTML='<div class="notice">관리 데이터를 불러오지 못했습니다.<br>'+esc(e.message)+'<br>운영 현황과 파일 관리, 작업 기록, 접근 기록, 관리자 관리는 왼쪽 메뉴에서 계속 이용하실 수 있습니다.</div>';return}
  if(view==="students")studentView();if(view==="scores")scoreView();if(view==="cutoffs")cutoffView();if(view==="preview")previewView();if(view==="todo")todoView();if(view==="answers")answersView();if(view==="publish")publishView();if(view==="stats")statsView()}
