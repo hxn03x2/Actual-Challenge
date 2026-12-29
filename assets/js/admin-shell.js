@@ -17,21 +17,29 @@ function hideIdleBanner(){const b=$("idleBanner");if(b)b.classList.add("hidden")
 async function adminsView(){
   content.innerHTML=`<div class="admin-title"><h2>관리자 관리</h2></div><div id="adminList">${loadingHtml("관리자 목록을 불러오는 중입니다")}</div>`;
   try{
-    const [d,access]=await Promise.all([call("list_admins"),call("access_log").catch(()=>({logs:[]}))]);
-    const canManage=d.can_manage!==false;
-    const rows=(d.admins||[]).map(a=>`<tr${a.can_manage?' class="admin-manage-row"':""}><td>${esc(a.name||"이름 미등록")}</td><td>${a.can_manage?"관리자 계정 관리 권한 보유":"관리자 계정 관리 권한 미보유"}</td></tr>`).join("");
-    const admins=d.admins||[],holders=admins.filter(a=>a.can_manage).length;
-    const recent=(access.logs||[]).filter(l=>String(l.action).startsWith("admin_")).slice(0,5);
-    const recentRows=recent.map(l=>`<tr><td>${esc(new Date(l.created_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false}))}</td><td>${esc(l.admin_name||"이름 미등록")}</td><td>${esc({admin_login:"관리자 로그인",admin_login_failed:"관리자 로그인 실패",admin_logout:"관리자 로그아웃"}[l.action]||l.action)}</td></tr>`).join("");
-    const summary=`<div class="operation-metrics cols3"><div class="operation-metric"><span>관리자 총원</span><strong>${admins.length}명</strong></div><div class="operation-metric"><span>관리자 계정 관리 권한 보유</span><strong>${holders}명</strong></div><div class="operation-metric"><span>관리자 계정 관리 권한 미보유</span><strong>${admins.length-holders}명</strong></div></div>`;
-    const recentHtml=`<h3>최근 관리자 접근 기록</h3><div class="tablewrap"><table class="table admin-table"><thead><tr><th>일시</th><th>이름</th><th>내용</th></tr></thead><tbody>${recentRows||'<tr><td colspan="3">최근 관리자 접근 기록이 없습니다.</td></tr>'}</tbody></table></div>`;
-    $("adminList").innerHTML=summary+`<div class="tablewrap"><table class="table admin-table"><thead><tr><th>이름</th><th>권한</th></tr></thead><tbody>${rows||'<tr><td colspan="2">등록된 관리자가 없습니다.</td></tr>'}</tbody></table></div>`+(canManage?`<form id="adminAddForm" class="formbox"><h3>관리자 추가</h3><div class="grid2"><div class="field"><label for="newAdminName">이름</label><input id="newAdminName" maxlength="30" autocomplete="off" required></div><div class="field"><label for="newAdminCode">개인식별코드</label><input id="newAdminCode" maxlength="6" autocomplete="off" class="identity-input" required></div><div class="field"><label for="newAdminBirth">생년월일</label><input id="newAdminBirth" maxlength="8" inputmode="numeric" placeholder="YYYYMMDD" autocomplete="off" class="identity-input" required></div><div class="field"><label for="newAdminManage">권한</label><select id="newAdminManage"><option value="0">관리자 계정 관리 권한 미보유</option><option value="1">관리자 계정 관리 권한 보유</option></select></div></div><div class="actions"><button class="btn primary" id="adminAddBtn">관리자 추가</button></div></form>`:`<p class="operation-note">관리자 계정 관리 권한 미보유 계정으로는 관리자를 추가할 수 없습니다.</p>`)+recentHtml;
+    const d=await call("list_admins");
+    const admins=d.admins||[];
+    const actorTier=d.actor_tier||(d.can_manage===false?"none":"manage");
+    const tierOptions=(sel,actor)=>[["super","최고 관리자 권한 보유"],["manage","관리자 계정 관리 권한 보유"],["none","관리자 계정 관리 권한 미보유"]].filter(([v])=>actor==="super"||v==="none"||v===sel).map(([v,label])=>`<option value="${v}"${v===sel?" selected":""}>${label}</option>`).join("");
+    const rows=admins.map((a,i)=>`<tr class="${a.tier==="super"?"admin-super-row":a.tier==="manage"?"admin-manage-row":""}"><td>${i+1}</td><td><strong>${esc(a.name||"이름 미등록")}</strong>${a.is_self?' <span class="muted">(본인)</span>':""}</td><td>${esc(a.tier_label||"")}</td><td>${esc(a.scope||"")}</td><td>${esc(a.source||"")}</td><td>${a.editable?`<div class="row-actions"><input class="admin-edit-name" data-ref="${esc(a.ref)}" value="${esc(a.name||"")}" maxlength="30" aria-label="관리자 이름"><select class="admin-edit-tier" data-ref="${esc(a.ref)}" aria-label="관리자 권한">${tierOptions(a.tier,actorTier)}</select><button class="btn quiet small" data-adminsave="${esc(a.ref)}">수정</button><button class="btn danger small" data-admindel="${esc(a.ref)}" data-name="${esc(a.name||"")}">삭제</button></div>`:'<span class="muted">수정 및 삭제 불가</span>'}</td></tr>`).join("");
+    const addForm=actorTier!=="none"?`<form id="adminAddForm" class="formbox admin-add-form"><div class="admin-add-head"><h3>관리자 추가</h3><button class="btn primary" id="adminAddBtn">관리자 추가</button></div><div class="grid2"><div class="field"><label for="newAdminName">이름</label><input id="newAdminName" maxlength="30" autocomplete="off" required></div><div class="field"><label for="newAdminCode">개인식별코드</label><input id="newAdminCode" maxlength="6" autocomplete="off" class="identity-input" required></div><div class="field"><label for="newAdminBirth">생년월일</label><input id="newAdminBirth" maxlength="8" inputmode="numeric" placeholder="YYYYMMDD" autocomplete="off" class="identity-input" required></div><div class="field"><label for="newAdminTier">권한</label><select id="newAdminTier">${tierOptions("none",actorTier)}</select></div></div></form>`:`<p class="operation-note">관리자 계정 관리 권한 미보유 계정으로는 관리자 계정을 관리할 수 없습니다.</p>`;
+    $("adminList").innerHTML=`<div class="tablewrap"><table class="table admin-table"><thead><tr><th>순서</th><th>이름</th><th>권한</th><th>관리자 계정 관리 범위</th><th>등록 구분</th><th>관리</th></tr></thead><tbody>${rows||'<tr><td colspan="6">등록된 관리자가 없습니다.</td></tr>'}</tbody></table></div>`+addForm;
     const form=$("adminAddForm");
-    if(form)form.onsubmit=async e=>{e.preventDefault();const name=$("newAdminName").value.trim(),code=$("newAdminCode").value.trim().toUpperCase(),birthdate=$("newAdminBirth").value.trim(),can_manage=$("newAdminManage").value==="1";
+    if(form)form.onsubmit=async e=>{e.preventDefault();const name=$("newAdminName").value.trim(),code=$("newAdminCode").value.trim().toUpperCase(),birthdate=$("newAdminBirth").value.trim(),tier=$("newAdminTier").value;
       if(!name){say("관리자 이름을 입력하여 주시기 바랍니다.","error");return}
       if(!/^[A-Z0-9]{6}$/.test(code)||code.startsWith("M")){say("개인식별코드는 M으로 시작하지 않는 영문 및 숫자 6자리로 입력하여 주시기 바랍니다.","error");return}
       if(!/^\d{8}$/.test(birthdate)){say("생년월일은 숫자 8자리로 입력하여 주시기 바랍니다.","error");return}
       const done=busyButton($("adminAddBtn"),"관리자 추가 중입니다");
-      try{await call("add_admin",{name,code,birthdate,can_manage});say("관리자를 추가했습니다.","success");adminsView()}catch(err){say(err.message,"error")}finally{done()}};
+      try{await call("add_admin",{name,code,birthdate,tier,can_manage:tier!=="none"});say("관리자를 추가했습니다.","success");adminsView()}catch(err){say(err.message,"error")}finally{done()}};
+    $("adminList").onclick=async e=>{
+      const save=e.target.closest("[data-adminsave]"),del=e.target.closest("[data-admindel]");
+      if(save){const ref=save.dataset.adminsave;const name=document.querySelector(`.admin-edit-name[data-ref="${CSS.escape(ref)}"]`)?.value.trim();const tier=document.querySelector(`.admin-edit-tier[data-ref="${CSS.escape(ref)}"]`)?.value;
+        if(!name){say("관리자 이름을 입력하여 주시기 바랍니다.","error");return}
+        const done=busyButton(save,"수정 중입니다");
+        try{await call("update_admin",{ref,name,tier});say("관리자 계정을 수정했습니다.","success");adminsView()}catch(err){say(err.message,"error")}finally{done()}}
+      if(del){if(!await confirmDialog(`${del.dataset.name} 관리자 계정을 삭제하시겠습니까?`))return;
+        const done=busyButton(del,"삭제 중입니다");
+        try{await call("delete_admin",{ref:del.dataset.admindel});say("관리자 계정을 삭제했습니다.","success");adminsView()}catch(err){say(err.message,"error")}finally{done()}}
+    };
   }catch(e){$("adminList").innerHTML=`<div class="notice">관리자 목록을 불러오지 못했습니다.<br>${esc(e.message)}</div>`}
 }

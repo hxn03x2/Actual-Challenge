@@ -2821,3 +2821,21 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .file-filter-bar .field{margin:0}
 .file-filter-count{grid-column:1/-1;font-size:12px;color:#666}
 @media(max-width:760px){.file-filter-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 2026-12-29-5: black buttons become white with thin borders; admin tiers; answer form head */
+.btn.primary,.btn.danger,#studentLogout,.lookup-btn{background:#fff!important;color:#323335!important;border:1px solid #d4d5d7!important;border-radius:0!important;box-shadow:none!important}
+.btn.primary:hover,.btn.danger:hover,#studentLogout:hover,.lookup-btn:hover{background:#f2f3f5!important;border-color:#b8b9bb!important;color:#222!important}
+.nav button.active{background:#fff!important;color:#222!important;box-shadow:inset 3px 0 0 #8a8b8d!important;font-weight:700!important}
+.admin-table .admin-super-row td{background:#e7efe7}
+.admin-table .admin-manage-row td{background:#f2f5f2}
+.admin-table td{padding-top:8px;padding-bottom:8px}
+.admin-edit-name,.admin-edit-tier{min-height:33px;border:1px solid #d4d5d7;border-radius:0;background:#fff;padding:0 8px;font:inherit;font-size:12px}
+.admin-edit-name{width:96px}
+.admin-add-form{margin-top:12px;padding-top:10px}
+.admin-add-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.admin-add-head h3{margin:0!important}
+.admin-title.ak-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.admin-title.ak-title h2{margin:0}
+#akForm{margin-top:0!important;padding-top:10px!important}
+.file-list-head{margin-top:22px!important;margin-bottom:6px!important;padding-top:16px;border-top:1px solid #d9dadc}
+.file-filter-bar{margin-top:0!important}
