@@ -14,13 +14,28 @@ const insertWithLegacySubject = async (db: any, table: string, rows: any, label:
   const withSubject = Array.isArray(rows) ? rows.map((r: any) => ({ ...r, subject: label })) : { ...rows, subject: label };
   return db.insert(table, withSubject, opts);
 };
+
+// 관리자 권한은 세 단계로 구분한다. 모든 관리자는 전체 운영 권한을 가지며, 차이는 관리자 계정 관리 범위뿐이다.
+// 최고 관리자는 다른 최고 관리자를 포함해 모든 관리자를 수정 및 삭제할 수 있고,
+// 관리자 계정 관리 권한 보유자는 권한 미보유자만 수정 및 삭제할 수 있으며, 권한 미보유자는 계정을 관리할 수 없다.
+type AdminTier = "super" | "manage" | "none";
+const TIER_LABEL: Record<AdminTier, string> = { super: "최고 관리자 권한 보유", manage: "관리자 계정 관리 권한 보유", none: "관리자 계정 관리 권한 미보유" };
+const TIER_RANK: Record<AdminTier, number> = { super: 0, manage: 1, none: 2 };
+const TIER_SCOPE: Record<AdminTier, string> = { super: "모든 관리자 수정 및 삭제 가능", manage: "권한 미보유 관리자만 수정 및 삭제 가능", none: "관리자 계정 관리 불가" };
+// 기존 관리자 세 명의 권한과 목록 순서는 확정된 기준을 따른다.
+const CONFIRMED_TIER: Record<string, AdminTier> = { "김현겸": "super", "박민화": "super", "모아리": "none" };
+const CONFIRMED_ORDER: Record<string, number> = { "김현겸": 0, "박민화": 1, "모아리": 2 };
+const asTier = (v: unknown): AdminTier | null => v === "super" || v === "manage" || v === "none" ? v : null;
+const tierOf = (name: string, rawTier: unknown, canManage: unknown): AdminTier => asTier(rawTier) ?? CONFIRMED_TIER[name] ?? (canManage === false ? "none" : "manage");
+const canEditTier = (actor: AdminTier, target: AdminTier, isSelf: boolean) => !isSelf && (actor === "super" || (actor === "manage" && target === "none"));
+const canCreateTier = (actor: AdminTier, target: AdminTier) => actor === "super" || (actor === "manage" && target === "none");
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-29-4. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-29-5. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-4" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-5" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -218,9 +233,18 @@ export default {
         // 추가된 관리자 계정은 데이터베이스에 저장된다. 조회가 실패해도 기존 관리자는 로그인할 수 있다.
         try {
           const sr = await db.select("admin_audit_log", "admin_code,admin_name,summary", { where: [["eq", "action", "admin_account"], ["eq", "admin_code", code]], limit: 1, single: "maybe" });
-          if (!sr.error && sr.data) { const parsed = JSON.parse(String(sr.data.summary || "{}")); if (String(parsed.birthdate || "") === birthdate) storedAdmin = { code, name: String(sr.data.admin_name || parsed.name || ""), can_manage: parsed.can_manage === true }; }
+          if (!sr.error && sr.data) { const parsed = JSON.parse(String(sr.data.summary || "{}")); if (String(parsed.birthdate || "") === birthdate) storedAdmin = { code, name: String(sr.data.admin_name || parsed.name || ""), tier: parsed.tier, can_manage: parsed.can_manage === true }; }
         } catch { storedAdmin = null; }
         if (storedAdmin) matchedAdmin = storedAdmin;
+      }
+      let envOverride: any = null;
+      if (matchedAdmin && !storedAdmin) {
+        // 기본 관리자의 권한 수정 및 삭제는 별도 기록으로 반영한다. 조회가 실패하면 기존 계정으로 로그인할 수 있게 둔다.
+        try {
+          const ov = await db.select("admin_audit_log", "admin_name,summary", { where: [[ "eq", "action", "admin_account_override" ], [ "eq", "admin_code", code ]], limit: 1, single: "maybe" });
+          if (!ov.error && ov.data) envOverride = JSON.parse(String(ov.data.summary || "{}"));
+        } catch { envOverride = null; }
+        if (envOverride?.deleted === true) matchedAdmin = null;
       }
       const valid = !!matchedAdmin;
       if (!valid) {
@@ -232,14 +256,13 @@ export default {
         return json({ error: count >= 5 ? "인증 시도 횟수가 제한을 초과하였습니다. 15분 후 다시 시도하여 주시기 바랍니다." : "개인식별코드 또는 생년월일이 올바르지 않습니다." }, count >= 5 ? 429 : 401);
       }
       try { await db.delete("admin_login_attempts", { where: [["eq", "ip_hash", ipHash]] }); } catch { /* 연결 서비스 상태와 관계없이 로그인은 가능해야 한다. */ }
-      const adminName = typeof matchedAdmin?.name === "string" ? matchedAdmin.name.trim() : "";
-      // 모든 관리자는 전체 권한으로 운영한다. 차이는 관리자 계정 관리 권한 보유 여부뿐이다.
-      // 기존 관리자는 전원 관리자 계정 관리 권한 보유로 본다.
-      const canManage = storedAdmin ? storedAdmin.can_manage === true : true;
+      const adminName = String(envOverride?.name || matchedAdmin?.name || "").trim();
+      const tier = tierOf(adminName, envOverride?.tier ?? matchedAdmin?.tier ?? matchedAdmin?.role, storedAdmin ? storedAdmin.can_manage : matchedAdmin?.can_manage);
+      const canManage = tier !== "none";
       const permission = "full";
-      const permissionLabel = canManage ? "관리자 계정 관리 권한 보유" : "관리자 계정 관리 권한 미보유";
+      const permissionLabel = TIER_LABEL[tier];
       const header = encodeJson({ alg: "HS256", typ: "JWT" });
-      const payload = encodeJson({ sub: code, role: "admin", perm: permission, can_manage: canManage, name: adminName, exp: Math.floor(now / 1000) + 2 * 60 * 60 });
+      const payload = encodeJson({ sub: code, role: "admin", perm: permission, tier, can_manage: canManage, name: adminName, exp: Math.floor(now / 1000) + 2 * 60 * 60 });
       const unsigned = `${header}.${payload}`;
       const key = await crypto.subtle.importKey("raw", enc.encode(sessionSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
       const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(unsigned)));
@@ -247,7 +270,7 @@ export default {
       let previousLogin: any = null;
       try { const pl = await db.select("admin_audit_log", "created_at", { where: [["eq", "admin_code", code], ["eq", "action", "admin_login"]], order: [["created_at", "desc"]], limit: 1, single: "maybe" }); previousLogin = pl.data ?? null; } catch { previousLogin = null; }
       try { await writeAudit(code, adminName, "admin_login", `관리자 로그인 (${permissionLabel})`); } catch { /* 기록 실패가 로그인을 막지 않는다. */ }
-      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName, permission, can_manage: canManage, permission_label: permissionLabel, last_login_at: previousLogin?.created_at ?? null });
+      return json({ token: `${unsigned}.${b64url(signature)}`, expires_in: 7200, admin_name: adminName, permission, tier, can_manage: canManage, permission_label: permissionLabel, last_login_at: previousLogin?.created_at ?? null });
     }
 
     // All management operations require a short-lived, server-signed token.
@@ -266,11 +289,14 @@ export default {
     const adminCode = String(claims.sub);
     // 권한별 쓰기 제한은 화면이 아니라 서버에서 강제한다. 옛 토큰에 권한 정보가 없으면 기존 전체 권한으로 본다.
     const permission = "full";
-    const canManageAdmins = claims.can_manage !== false; // 옛 토큰은 기존 관리자이므로 보유로 본다.
-    if (action === "add_admin" && !canManageAdmins) return json({ error: "관리자 계정 관리 권한 미보유 계정으로는 관리자를 추가할 수 없습니다." }, 403);
+    const actorTier = tierOf(String(claims.name ?? ""), claims.tier, claims.can_manage);
+    const canManageAdmins = actorTier !== "none";
+    if (["add_admin", "update_admin", "delete_admin"].includes(action) && !canManageAdmins) return json({ error: "관리자 계정 관리 권한 미보유 계정으로는 관리자 계정을 관리할 수 없습니다." }, 403);
     const adminDisplay = String(claims.name ?? "");
     recordInBackground(db); // 관리자 요청이 오는 즉시 빠진 변경 기록을 뒤에서 보충한다. (이미 기록된 줄은 건너뛴다.)
     const audit = (act: string, summary: string) => writeAudit(adminCode, adminDisplay, act, summary);
+    // 정답 및 배점 자동 반영처럼 시스템이 수행한 작업은 관리자가 아니라 시스템으로 기록한다.
+    const systemAudit = (act: string, summary: string) => writeAudit("system", "시스템", act, summary);
     const studentCodeOf = async (id: unknown) => {
       const r = await db.select("students", "student_code", { where: [["eq", "id", id]], single: "maybe" });
       return String(r.data?.student_code ?? id ?? "");
@@ -373,31 +399,101 @@ export default {
         await audit("delete_exam_file", `파일 삭제: ${describePath(path)}`);
         return json({ success: true });
       }
-      case "list_admins": {
-        let envAccounts: any[] = [];
-        try { envAccounts = JSON.parse(accountsRaw); } catch { envAccounts = []; }
-        const admins = envAccounts.map((a: any) => ({ name: String(a.name || "").trim(), can_manage: true }));
-        const sr = await db.select("admin_audit_log", "admin_name,summary,created_at", { where: [["eq", "action", "admin_account"]], limit: 200, order: [["created_at", "asc"]] });
-        if (!sr.error) for (const row of sr.data ?? []) { try { const parsed = JSON.parse(String(row.summary || "{}")); admins.push({ name: String(row.admin_name || parsed.name || "").trim(), can_manage: parsed.can_manage === true }); } catch { /* 형식이 올바르지 않은 행은 건너뛴다. */ } }
-        return json({ admins, can_manage: canManageAdmins });
-      }
-      case "add_admin": {
-        const name = String(body.name ?? "").trim().slice(0, 30);
-        const newCode = String(body.code ?? "").trim().toUpperCase();
-        const newBirth = String(body.birthdate ?? "").trim();
-        const newCanManage = body.can_manage === true;
+      case "list_admins":
+      case "add_admin":
+      case "update_admin":
+      case "delete_admin": {
+        // 관리자 목록은 이름과 권한만 화면에 전달한다. 개인식별코드와 생년월일은 전달하지 않는다.
+        type AdminRow = { name: string; tier: AdminTier; source: string; ref: string; code: string; rowId?: any; parsed?: any };
+        const loadAdmins = async (): Promise<AdminRow[]> => {
+          let envAccounts: any[] = [];
+          try { envAccounts = JSON.parse(accountsRaw); } catch { envAccounts = []; }
+          const ovr = await db.select("admin_audit_log", "admin_code,admin_name,summary", { where: [["eq", "action", "admin_account_override"]], limit: 200 });
+          const overrides = new Map<string, any>();
+          if (!ovr.error) for (const row of ovr.data ?? []) { try { overrides.set(String(row.admin_code).trim().toUpperCase(), JSON.parse(String(row.summary || "{}"))); } catch { /* 형식이 올바르지 않은 행은 건너뛴다. */ } }
+          const rows: AdminRow[] = [];
+          for (const a of envAccounts) {
+            const code = String(a.code || "").trim().toUpperCase();
+            const ov = overrides.get(code);
+            if (ov?.deleted === true) continue;
+            const name = String(ov?.name || a.name || "").trim();
+            rows.push({ name, tier: tierOf(name, ov?.tier ?? a.tier ?? a.role, a.can_manage), source: "기본 관리자", ref: `env:${name}`, code });
+          }
+          const sr = await db.select("admin_audit_log", "id,admin_code,admin_name,summary,created_at", { where: [["eq", "action", "admin_account"]], limit: 200, order: [["created_at", "asc"]] });
+          if (!sr.error) for (const row of sr.data ?? []) {
+            try {
+              const parsed = JSON.parse(String(row.summary || "{}"));
+              const name = String(row.admin_name || parsed.name || "").trim();
+              rows.push({ name, tier: tierOf(name, parsed.tier, parsed.can_manage === true), source: "추가 관리자", ref: `db:${row.id}`, code: String(row.admin_code || "").trim().toUpperCase(), rowId: row.id, parsed });
+            } catch { /* 형식이 올바르지 않은 행은 건너뛴다. */ }
+          }
+          rows.sort((x, y) => TIER_RANK[x.tier] - TIER_RANK[y.tier] || (CONFIRMED_ORDER[x.name] ?? 99) - (CONFIRMED_ORDER[y.name] ?? 99) || x.name.localeCompare(y.name, "ko"));
+          return rows;
+        };
+        if (action === "list_admins") {
+          const rows = await loadAdmins();
+          return json({
+            admins: rows.map(r => {
+              const editable = canEditTier(actorTier, r.tier, r.code === adminCode);
+              return { name: r.name, tier: r.tier, tier_label: TIER_LABEL[r.tier], can_manage: r.tier !== "none", source: r.source, scope: TIER_SCOPE[r.tier], ref: r.ref, editable, deletable: editable, is_self: r.code === adminCode };
+            }),
+            can_manage: canManageAdmins, actor_tier: actorTier, actor_tier_label: TIER_LABEL[actorTier],
+          });
+        }
+        if (action === "add_admin") {
+          const name = String(body.name ?? "").trim().slice(0, 30);
+          const newCode = String(body.code ?? "").trim().toUpperCase();
+          const newBirth = String(body.birthdate ?? "").trim();
+          const newTier = asTier(body.tier) ?? (body.can_manage === true ? "manage" : "none");
+          if (!canCreateTier(actorTier, newTier)) return json({ error: "관리자 계정 관리 권한 보유 계정으로는 권한 미보유 관리자만 추가할 수 있습니다. 최고 관리자 또는 권한 보유 관리자는 최고 관리자만 추가할 수 있습니다." }, 403);
+          if (!name) return json({ error: "관리자 이름을 입력하여 주시기 바랍니다." }, 400);
+          if (!/^[A-Z0-9]{6}$/.test(newCode) || newCode.startsWith("M")) return json({ error: "개인식별코드는 M으로 시작하지 않는 영문 및 숫자 6자리로 입력하여 주시기 바랍니다." }, 400);
+          if (!/^\d{8}$/.test(newBirth)) return json({ error: "생년월일은 숫자 8자리로 입력하여 주시기 바랍니다." }, 400);
+          let envAccounts: any[] = [];
+          try { envAccounts = JSON.parse(accountsRaw); } catch { envAccounts = []; }
+          if (envAccounts.some((a: any) => String(a.code).trim().toUpperCase() === newCode)) return json({ error: "이미 등록된 개인식별코드입니다." }, 400);
+          const ex = await db.select("admin_audit_log", "id", { where: [["eq", "action", "admin_account"], ["eq", "admin_code", newCode]], limit: 1 });
+          if (ex.error) return json({ error: "관리자 계정을 확인하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+          if ((ex.data ?? []).length) return json({ error: "이미 등록된 개인식별코드입니다." }, 400);
+          const ins = await db.insert("admin_audit_log", { admin_code: newCode, admin_name: name, action: "admin_account", summary: JSON.stringify({ name, birthdate: newBirth, tier: newTier, can_manage: newTier !== "none" }) });
+          if (ins.error) return json({ error: "관리자 계정을 저장하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+          await audit("add_admin", `관리자 추가: ${name} (${TIER_LABEL[newTier]})`);
+          return json({ success: true });
+        }
+        // 수정 및 삭제: 최고 관리자는 모든 관리자를, 권한 보유자는 권한 미보유자만 대상으로 할 수 있다.
+        const rows = await loadAdmins();
+        const target = rows.find(r => r.ref === String(body.ref ?? ""));
+        if (!target) return json({ error: "관리자를 찾지 못하였습니다. 목록을 다시 불러와 주시기 바랍니다." }, 404);
+        if (target.code === adminCode) return json({ error: "본인 계정은 수정하거나 삭제할 수 없습니다." }, 403);
+        if (!canEditTier(actorTier, target.tier, false)) return json({ error: actorTier === "manage" ? "관리자 계정 관리 권한 보유 계정으로는 권한 미보유 관리자만 수정 및 삭제할 수 있습니다." : "관리자 계정을 수정하거나 삭제할 수 있는 권한이 없습니다." }, 403);
+        const superCount = rows.filter(r => r.tier === "super").length;
+        if (action === "delete_admin") {
+          if (target.tier === "super" && superCount <= 1) return json({ error: "마지막 최고 관리자는 삭제할 수 없습니다." }, 403);
+          if (target.rowId) {
+            const del = await db.delete("admin_audit_log", { where: [["eq", "id", target.rowId]] });
+            if (del.error) return json({ error: "관리자 계정을 삭제하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+          } else {
+            await db.delete("admin_audit_log", { where: [["eq", "action", "admin_account_override"], ["eq", "admin_code", target.code]] });
+            const ins = await db.insert("admin_audit_log", { admin_code: target.code, admin_name: target.name, action: "admin_account_override", summary: JSON.stringify({ name: target.name, tier: target.tier, deleted: true }) });
+            if (ins.error) return json({ error: "관리자 계정을 삭제하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+          }
+          await audit("delete_admin", `관리자 삭제: ${target.name} (${TIER_LABEL[target.tier]})`);
+          return json({ success: true });
+        }
+        const name = String(body.name ?? target.name).trim().slice(0, 30);
+        const newTier = asTier(body.tier) ?? target.tier;
         if (!name) return json({ error: "관리자 이름을 입력하여 주시기 바랍니다." }, 400);
-        if (!/^[A-Z0-9]{6}$/.test(newCode) || newCode.startsWith("M")) return json({ error: "개인식별코드는 M으로 시작하지 않는 영문 및 숫자 6자리로 입력하여 주시기 바랍니다." }, 400);
-        if (!/^\d{8}$/.test(newBirth)) return json({ error: "생년월일은 숫자 8자리로 입력하여 주시기 바랍니다." }, 400);
-        let envAccounts: any[] = [];
-        try { envAccounts = JSON.parse(accountsRaw); } catch { envAccounts = []; }
-        if (envAccounts.some((a: any) => String(a.code).trim().toUpperCase() === newCode)) return json({ error: "이미 등록된 개인식별코드입니다." }, 400);
-        const ex = await db.select("admin_audit_log", "id", { where: [["eq", "action", "admin_account"], ["eq", "admin_code", newCode]], limit: 1 });
-        if (ex.error) return json({ error: "관리자 계정을 확인하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
-        if ((ex.data ?? []).length) return json({ error: "이미 등록된 개인식별코드입니다." }, 400);
-        const ins = await db.insert("admin_audit_log", { admin_code: newCode, admin_name: name, action: "admin_account", summary: JSON.stringify({ name, birthdate: newBirth, can_manage: newCanManage }) });
-        if (ins.error) return json({ error: "관리자 계정을 저장하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
-        await audit("add_admin", `관리자 추가: ${name} (${newCanManage ? "관리자 계정 관리 권한 보유" : "관리자 계정 관리 권한 미보유"})`);
+        if (!canCreateTier(actorTier, newTier) && newTier !== target.tier) return json({ error: "관리자 계정 관리 권한 보유 계정으로는 권한 미보유 관리자만 수정할 수 있으며, 권한을 높일 수 없습니다." }, 403);
+        if (target.tier === "super" && newTier !== "super" && superCount <= 1) return json({ error: "마지막 최고 관리자의 권한은 낮출 수 없습니다." }, 403);
+        if (target.rowId) {
+          const upd = await db.update("admin_audit_log", { admin_name: name, summary: JSON.stringify({ ...target.parsed, name, tier: newTier, can_manage: newTier !== "none" }) }, { where: [["eq", "id", target.rowId]] });
+          if (upd.error) return json({ error: "관리자 계정을 수정하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+        } else {
+          await db.delete("admin_audit_log", { where: [["eq", "action", "admin_account_override"], ["eq", "admin_code", target.code]] });
+          const ins = await db.insert("admin_audit_log", { admin_code: target.code, admin_name: name, action: "admin_account_override", summary: JSON.stringify({ name, tier: newTier, deleted: false }) });
+          if (ins.error) return json({ error: "관리자 계정을 수정하지 못하였습니다. 잠시 후 다시 시도하여 주시기 바랍니다." }, 500);
+        }
+        await audit("update_admin", `관리자 수정: ${target.name} (${TIER_LABEL[target.tier]}) → ${name} (${TIER_LABEL[newTier]})`);
         return json({ success: true });
       }
       case "operation_status": {
@@ -515,7 +611,7 @@ export default {
         const actQ = /^[a-z_]{1,40}$/.test(String(body.act ?? "")) ? String(body.act) : "";
         const fromQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.from ?? "")) ? String(body.from) : "";
         const toQ = /^\d{4}-\d{2}-\d{2}$/.test(String(body.to ?? "")) ? String(body.to) : "";
-        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra,student_login_failed,admin_login_failed,notice_store,admin_account)"]];
+        const auditWhere: any[] = [["not", "action", "in", "(pending_issue,issue_kept,file_checked,suspect_ok,cutoff_extra,student_login_failed,admin_login_failed,notice_store,admin_account,admin_account_override)"]];
         if (actQ) auditWhere.push(["eq", "action", actQ]);
         if (fromQ) auditWhere.push(["gte", "created_at", `${fromQ}T00:00:00+09:00`]);
         if (toQ) auditWhere.push(["lte", "created_at", `${toQ}T23:59:59.999+09:00`]);
@@ -761,14 +857,14 @@ export default {
           const completed = await findAnswerKey(db, m, variant);
           if (completed) await regradeScores(db, m, variant, completed.items);
         }
-        if (r.status !== "same") await audit(isPts ? "auto_points" : "auto_answer_key", `${exam}: ${note[r.status ?? ""] ?? what}`); // 변경이 없었던 경우는 기록하지 않는다.
+        if (r.status !== "same") await systemAudit(isPts ? "auto_points" : "auto_answer_key", `${exam}: ${note[r.status ?? ""] ?? what}`); // 변경이 없었던 경우는 기록하지 않는다.
         return json({ status: r.status, diff: r.diff ?? [] });
       }
       case "log_auto_failure": {
         const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
         const exam = `${clip(body.year, 4)}학년도 ${clip(body.grade, 1)}학년 ${clip(body.examType, 40)} / ${clip(body.area, 20)}${clip(body.variant, 30) ? ` / ${clip(body.variant, 30)}` : ""}`;
         const what = body.what === "배점" ? "배점" : "정답";
-        await audit("auto_read_failed", `${exam}: ${what}을 파일에서 자동으로 반영하지 못하였습니다. 사유: ${clip(body.reason, 200)}`);
+        await systemAudit("auto_read_failed", `${exam}: ${what}을 파일에서 자동으로 반영하지 못하였습니다. 사유: ${clip(body.reason, 200)}`);
         const fy = clip(body.year, 4), fg = clip(body.grade, 1), ft = clip(body.examType, 40), fa = clip(body.area, 20);
         if (fy && fg && ft && fa && !NET_ERR.test(String(body.reason ?? ""))) await openIssue(db, { k: "readfail", y: fy, g: fg, t: ft, a: fa, v: clip(body.variant, 30), w: what, r: clip(body.reason, 160) });
         return json({ success: true });
@@ -849,7 +945,7 @@ export default {
         const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
         const ver = /^review-[a-z0-9-]{1,16}$/.test(String(body.version ?? "")) ? String(body.version) : "review-1";
         const files = Math.max(0, Math.min(9999, Number(body.files) || 0));
-        await db.insert("admin_audit_log", { admin_code: ver, admin_name: (adminDisplay || "관리자"), action: "answer_review", summary: `기존에 등록된 정답 및 해설, 문제지 파일 ${files}건을 ${ver === "review-manual" ? "다시" : "자동으로"} 점검하였습니다. ${clip(body.summary, 300)}` });
+        await db.insert("admin_audit_log", { admin_code: ver, admin_name: "시스템", action: "answer_review", summary: `기존에 등록된 정답 및 해설, 문제지 파일 ${files}건을 ${ver === "review-manual" ? "다시" : "자동으로"} 점검하였습니다. ${clip(body.summary, 300)}` });
         return json({ success: true });
       }
       case "resolve_issue": {
