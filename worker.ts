@@ -33,9 +33,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-29-12. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-29-14. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-12" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-14" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -593,6 +593,8 @@ export default {
         const raw = Array.isArray(body.releases) ? body.releases.slice(0, 200) : [];
         const clean: ChangeRelease[] = raw.map((r: any) => ({
           version: String(r?.version ?? "").slice(0, 30),
+          // 작성자 이름 기록은 시험 자료 업로드 완료 기록(김현겸)만 허용한다.
+          author: r?.author === "김현겸" ? "김현겸" : undefined,
           changes: (Array.isArray(r?.changes) ? r.changes : []).filter((s: unknown) => typeof s === "string").map((s: unknown) => String(s).trim().slice(0, 600)).filter(Boolean).slice(0, 60),
         })).filter((r: ChangeRelease) => /^\d{4}-\d{2}-\d{2}-\d{1,3}$/.test(r.version) && r.changes.length);
         await recordChanges(db, clean);
