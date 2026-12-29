@@ -2923,3 +2923,10 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .admin-table .row-actions.edit-actions:has(.btn.is-busy){grid-template-columns:auto 52px 52px}
 .admin-table .row-actions.view-actions:has(.btn.is-busy){grid-template-columns:52px auto}
 .admin-table .row-actions .btn.is-busy{width:auto!important;min-width:96px;padding-left:8px!important;padding-right:8px!important;overflow:visible;white-space:nowrap}
+
+
+/* 2026-12-29-15: match every admin row to the first row height exactly */
+.admin-table tbody tr{height:32px!important}
+.admin-table tbody td{height:32px!important;min-height:32px!important;max-height:32px!important;padding-top:3px!important;padding-bottom:3px!important;vertical-align:middle!important}
+.admin-table .row-actions{height:24px!important;min-height:24px!important;max-height:24px!important;align-items:center!important}
+.admin-table .row-actions .btn,.admin-table .admin-edit-name,.admin-table .admin-edit-tier{height:24px!important;min-height:24px!important;max-height:24px!important}
