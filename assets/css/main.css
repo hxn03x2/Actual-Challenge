@@ -2930,3 +2930,5 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .admin-table tbody td{height:32px!important;min-height:32px!important;max-height:32px!important;padding-top:3px!important;padding-bottom:3px!important;vertical-align:middle!important}
 .admin-table .row-actions{height:24px!important;min-height:24px!important;max-height:24px!important;align-items:center!important}
 .admin-table .row-actions .btn,.admin-table .admin-edit-name,.admin-table .admin-edit-tier{height:24px!important;min-height:24px!important;max-height:24px!important}
+
+.cutoff-note{margin:10px 0 0;font-size:11px;line-height:1.65;color:#666;word-break:keep-all}
