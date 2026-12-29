@@ -2866,3 +2866,9 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .admin-add-btn-field .btn,.ak-make-field .btn{width:100%;height:39px;min-height:39px;box-sizing:border-box;white-space:nowrap}
 #akForm .grid2{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:900px){.admin-add-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#akForm .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.admin-add-btn-row,.ak-make-row{display:flex;justify-content:flex-end;margin-top:10px}
+.admin-add-btn-row .btn,.ak-make-row .btn{min-width:120px;height:39px;box-sizing:border-box}
+.admin-table .admin-super-row td{background:#cfe3cf!important;box-shadow:inset 4px 0 0 #5f8a5f}
+.admin-table .admin-manage-row td{background:#d8e2ea!important;box-shadow:inset 4px 0 0 #6f879c}
+.admin-table .admin-none-row td{background:#e9e9eb!important;box-shadow:inset 4px 0 0 #9a9a9e}
