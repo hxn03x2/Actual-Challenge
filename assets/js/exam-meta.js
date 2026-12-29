@@ -1,21 +1,25 @@
+const CUTOFF_VARIANTS={"국어 영역":["화법과 작문","언어와 매체"],"수학 영역":["확률과 통계","미적분","기하"]};
+function parseCutoffArea(area){const raw=String(area||"").trim();const m=raw.match(/^(국어 영역|수학 영역)\((.+)\)$/);if(m&&CUTOFF_VARIANTS[m[1]].includes(m[2]))return{area:m[1],variant:m[2]};return{area:raw,variant:""}}
+function cutoffVariantRequired(year,grade,area){return !!CUTOFF_VARIANTS[area]&&String(grade)==="3"&&Number(year)>=2022&&Number(year)<=2027}
+function cutoffAreaLabel(row){const p=resultParts(row);return p.variant?`${p.area} / ${p.variant}`:p.area}
 /* 구조화 컬럼(academic_year, school_grade, exam_type, exam_date, area)만 읽는다.
    학년도, 시험 종류, 영역 중 하나라도 비어 있으면 "기타 시험"으로 표시하고, 점검 항목에 수동 확인 필요로 남는다. */
 function resultParts(row){
   if(row&&row.academic_year!=null&&String(row.academic_year)!==""&&row.exam_type&&row.area){
     const year=String(row.academic_year),schoolGrade=row.school_grade==null?"":String(row.school_grade),event=String(row.exam_type);
     const dates=String(row.exam_date||"").match(/\d{4}-\d{2}-\d{2}/g)||[];
-    const date=dates[0]||"",dateEnd=dates.length>1&&dates[1]!==dates[0]?dates[1]:"",area=String(row.area);
+    const date=dates[0]||"",dateEnd=dates.length>1&&dates[1]!==dates[0]?dates[1]:"",parsedArea=parseCutoffArea(row.area),area=parsedArea.area,variant=String(row.variant||parsedArea.variant||"");
     const title=schoolGrade?`${year}학년도 고등학교 ${schoolGrade}학년 ${event}`:`${year}학년도 ${event}`;
-    return {exam:title+(date?` (응시일 ${date}${dateEnd?` ~ ${dateEnd}`:""})`:""),year,schoolGrade,event,date,dateEnd,area};
+    return {exam:title+(date?` (응시일 ${date}${dateEnd?` ~ ${dateEnd}`:""})`:""),year,schoolGrade,event,date,dateEnd,area,variant};
   }
-  return {exam:"기타 시험",year:row&&row.academic_year!=null?String(row.academic_year):"",schoolGrade:row&&row.school_grade!=null?String(row.school_grade):"",event:"기타 시험",date:row&&row.exam_date?String(row.exam_date).slice(0,10):"",dateEnd:"",area:row&&row.area?String(row.area):""};
+  return {exam:"기타 시험",year:row&&row.academic_year!=null?String(row.academic_year):"",schoolGrade:row&&row.school_grade!=null?String(row.school_grade):"",event:"기타 시험",date:row&&row.exam_date?String(row.exam_date).slice(0,10):"",dateEnd:"",area:row&&row.area?parseCutoffArea(row.area).area:"",variant:row?String(row.variant||parseCutoffArea(row.area).variant||""):""};
 }
 /* 표시 문자열은 구조화 필드에서 생성한다. 기존 표시 형식과 동일하다. */
-function displayLabelOf(row){const p=resultParts(row);return p.event==="기타 시험"?(p.area?`기타 시험 / ${p.area}`:"기타 시험"):`${p.exam} / ${p.area}`}
+function displayLabelOf(row){const p=resultParts(row);const area=p.variant?`${p.area} / ${p.variant}`:p.area;return p.event==="기타 시험"?(p.area?`기타 시험 / ${area}`:"기타 시험"):`${p.exam} / ${area}`}
 function metaMissing(row,requireDate){if(!row||row.academic_year==null||String(row.academic_year)===""||row.school_grade==null||String(row.school_grade)===""||!row.exam_type||!row.area)return true;if(requireDate&&!row.exam_date)return true;return false}
 let activeResultData=null;
 /* 시험 단위 키: 응시 일자와 무관하게 학년도, 학년, 시험 종류, 영역으로 식별한다. (등급 기준 및 시험 자료) */
-function examKeyOf(row){const p=resultParts(row);return `${p.year}|${p.schoolGrade||""}|${p.event}|${p.area}`}
+function examKeyOf(row){const p=resultParts(row);return `${p.year}|${p.schoolGrade||""}|${p.event}|${p.area}${p.variant?`|${p.variant}`:""}`}
 /* 응시 회차 판정: 같은 시험의 응시 일자를 최초 일자로부터 7일 이내로 묶는다. (서버와 동일한 규칙) */
 const SITTING_SPAN_DAYS=7;
 const dayNumOf=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?Date.parse(d+"T00:00:00Z")/864e5:NaN;
@@ -43,4 +47,4 @@ let cutIdx=null,cutIdxSrc=null;
 function cutIndex(){if(cutIdxSrc===cutoffs&&cutIdx)return cutIdx;const m=new Map();(cutoffs||[]).forEach(c=>{if(Number(c.grade)>8)return;const k=examKeyOf(c);if(!m.has(k))m.set(k,[]);m.get(k).push(c)});m.forEach(v=>v.sort((a,b)=>Number(a.grade)-Number(b.grade)));cutIdx=m;cutIdxSrc=cutoffs;return m}
 /* 등급 기준 관리에 등록된 기준 원점수로 예상 등급을 계산한다. 기준이 없으면 "—"를 반환한다. */
 const isAbsRow=sc=>!!sc&&(sc.absent===true||sc.score===null||sc.score===undefined||sc.score==="");
-function expectedGrade(sc){const n=Number(sc.score);if(isAbsRow(sc)||!Number.isFinite(n))return "—";const p=resultParts(sc);if(p.area==="영어 영역"){const cuts=[90,80,70,60,50,40,30,20];const i=cuts.findIndex(c=>n>=c);return (i<0?9:i+1)+"등급"}const cs=cutIndex().get(examKeyOf(sc));if(!cs||!cs.length)return "—";const hit=cs.find(c=>n>=Number(c.min_score));return (hit?Number(hit.grade):9)+"등급"}
+function expectedGrade(sc){const n=Number(sc.score);if(isAbsRow(sc)||!Number.isFinite(n))return "—";const p=resultParts(sc);if(p.area==="영어 영역"){const cuts=[90,80,70,60,50,40,30,20];const i=cuts.findIndex(c=>n>=c);return (i<0?9:i+1)+"등급"}const variant=String(sc.variant||sc.answers?.variant||"");if(cutoffVariantRequired(p.year,p.schoolGrade,p.area)&&!CUTOFF_VARIANTS[p.area].includes(variant))return "—";const cs=cutIndex().get(examKeyOf({...sc,variant}));if(!cs||!cs.length)return "—";const hit=cs.find(c=>n>=Number(c.min_score));return (hit?Number(hit.grade):9)+"등급"}

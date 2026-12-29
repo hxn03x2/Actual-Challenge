@@ -2932,3 +2932,6 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .admin-table .row-actions .btn,.admin-table .admin-edit-name,.admin-table .admin-edit-tier{height:24px!important;min-height:24px!important;max-height:24px!important}
 
 .cutoff-note{margin:10px 0 0;font-size:11px;line-height:1.65;color:#666;word-break:keep-all}
+
+.cutoff-area-grid.cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:720px){.cutoff-area-grid.cols-5{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -145,7 +145,7 @@ export const gradeAnswers = (items: AnswerItem[], a: string[]) => {
 export async function regradeScores(db: any, m: ExamMeta, variant: string, items: AnswerItem[]) {
   const r = await fetchAll((a, b) => db.select("scores", "id,score,answers", { where: [["eq", "academic_year", m.year], ["eq", "school_grade", m.grade], ["eq", "exam_type", m.examType], ["eq", "area", m.area], ["not", "answers", "is", null]], range: [a, b], order: [["id", "asc"]] }));
   if (r.error) return { regraded: 0, changed: 0, failed: true };
-  const targets = (r.data ?? []).filter((x: any) => String(x.answers?.variant ?? "") === variant);
+  const targets = (r.data ?? []).filter((x: any) => Array.isArray(x.answers?.a) && String(x.answers?.variant ?? "") === variant);
   let changed = 0;
   for (const part of chunk(targets, 10)) {
     await Promise.all(part.map(async (x: any) => {
