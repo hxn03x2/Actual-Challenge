@@ -1,7 +1,7 @@
 import { corsHeaders, json, enc, clientIp, b64url, fromB64url, encodeJson } from "./src/http";
 import { isEnglish, isInquiry, absoluteGrade, validScore, maxScoreForArea, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, has, ExamMeta, metaFromFields, displayLabel, displayLabelOfRow, examKey, examOnlyKey, nationalKey, loadNational, sameSitting, metaColumns, rowMeta, examKeyOfRow, sittingResolverRows, validateWritableMeta } from "./src/exam-meta";
 import { isAdminRequest, verifyStudent } from "./src/auth";
-import { parseGroup, describePath, validPath, validateFileMeta, listExamFiles, countExamFiles, accessKeyOfRow, signedDownload } from "./src/files";
+import { parseGroup, describePath, validPath, validateFileMeta, listExamFiles, countExamFiles, accessKeyOfRow, signedDownload, replaceSameClassification } from "./src/files";
 import { AnswerItem, findAnswerKey, AUTO_N, INQ_AREAS, autoCount, VARIANT_LIST, hasVariantsFor, MATH_PTS_OLD, mathShortAt, mathPtsAt, NET_ERR, Issue, sha12, issueId, openIssue, closeIssues, loadIssues, autoKey, sanitizeAnswers, gradeAnswers, regradeScores } from "./src/answer-keys";
 import { recordChanges, recordInBackground, recordSystemUpdate, fetchAll, chunk, ChangeRelease } from "./src/audit";
 import { createDataAccess, Env } from "./src/db";
@@ -33,9 +33,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-29-9. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-29-10. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-9" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-10" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -323,8 +323,11 @@ export default {
         const path = String(body.path ?? "");
         const bits = path.split("/");
         if (!validPath(path) || bits.length !== 3 || !parseGroup(bits[0])) return json({ error: "파일 경로가 올바르지 않습니다." }, 400);
-        const { data, error } = await db.listFiles(`${bits[0]}/${bits[1]}`, { limit: 100, search: bits[2] });
-        if (error || !(data ?? []).some((f: any) => f.name === bits[2])) return json({ error: "업로드된 파일을 확인하지 못하였습니다." }, 404);
+        // 새 파일이 저장소에 들어간 것을 확인한 뒤, 같은 분류의 기존 동일 파일만 교체한다.
+        // 분류가 다른 시험의 파일은 내용이 같아도 별도 항목으로 남는다.
+        const replaced = await replaceSameClassification(db, path);
+        if (replaced.missing) return json({ error: "업로드된 파일을 확인하지 못하였습니다." }, 404);
+        if (replaced.error) return json({ error: "파일은 업로드되었으나 같은 분류의 기존 파일을 교체하지 못하였습니다. 다시 시도하여 주시기 바랍니다." }, 500);
         const summary = `파일 업로드: ${describePath(path)}`;
         // 확인 요청이 재시도되어도 같은 업로드가 두 번 기록되지 않게 합니다.
         const existing = await db.select("admin_audit_log", "id", { where: [["eq", "action", "upload_exam_file"], ["eq", "summary", summary]], limit: 1 });
