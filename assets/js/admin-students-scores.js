@@ -25,7 +25,7 @@ function operationStatusHtml(d){
     <div class="operation-metric"><span>문제지</span><strong>${num(files?.paper)}${files?"개":""}</strong></div>
     <div class="operation-metric"><span>정답 및 해설</span><strong>${num(files?.answer)}${files?"개":""}</strong></div>
     <div class="operation-metric"><span>듣기평가 음원</span><strong>${num(files?.audio)}${files?"개":""}</strong></div>
-    <div class="operation-metric"><span>미분류 파일</span><strong>${num(files?.other)}${files?"개":""}</strong><small>문제지, 정답 및 해설, 듣기평가 음원으로 분류되지 않은 파일</small></div>
+    <div class="operation-metric"><span>미분류 파일</span><strong>${num(files?.other)}${files?"개":""}</strong></div>
   </div></div>
   <div class="operation-group"><h3>정답 및 등급 기준</h3><div class="operation-metrics cols2">
     <div class="operation-metric"><span>정답 및 배점</span><strong>${num(d?.answer_key_total)}${d?.answer_key_total==null?"":"개 영역"}</strong></div>
