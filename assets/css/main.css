@@ -2903,3 +2903,11 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 /* 2026-12-29-7 follow-up: narrower admin add button; smaller top gap only */
 .admin-add-btn-row{margin-top:6px}
 .admin-add-btn-row .btn{min-width:0;padding-left:10px;padding-right:10px}
+
+/* 2026-12-29-8: admin rows edit only after pressing edit; tighter rows; ellipsis */
+.admin-table tbody td{height:auto!important;padding-top:5px!important;padding-bottom:5px!important;white-space:nowrap;text-overflow:ellipsis}
+.admin-table td:first-child,.admin-table th:first-child{padding-left:16px}
+.admin-table .row-actions.view-actions{grid-template-columns:52px 52px;justify-content:end}
+.admin-table .row-actions.edit-actions{grid-template-columns:52px 52px 52px;justify-content:end}
+.admin-table .admin-edit-tier{width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
+.admin-add-btn-row{margin-top:2px}
