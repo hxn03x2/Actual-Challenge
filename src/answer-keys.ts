@@ -74,7 +74,7 @@ export async function loadIssues(db: any, keys: any[]): Promise<any[]> {
       solved = true;
     } else {
       const present = p.v !== "" ? ks.length >= 1 : (hasVariantsFor(p.y, p.g, p.a) ? VARIANT_LIST[p.a].every((v: string) => ks.some((k: any) => String(k.variant ?? "") === v)) : ks.length >= 1);
-      solved = !(p.w === "배점" && p.a === "수학 영역") && present && ks.every((k: any) => Array.isArray(k.items) && k.items.length > 0 && k.items.every((it: any) => p.w === "배점" ? Number(it.pts) > 0 : String(it.ans ?? "") !== ""));
+      solved = present && ks.every((k: any) => Array.isArray(k.items) && k.items.length > 0 && k.items.every((it: any) => p.w === "배점" ? Number(it.pts) > 0 : String(it.ans ?? "") !== ""));
     }
     if (solved) del.push(row.id); else out.push({ id: row.admin_code, created_at: row.created_at, ...p });
   }
