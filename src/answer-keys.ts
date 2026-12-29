@@ -19,9 +19,9 @@ export const autoCount = (m: ExamMeta): number => {
   if (INQ_AREAS.includes(m.area)) return ["1", "2"].includes(m.grade) ? (m.year === "2025" && m.grade === "1" && /^3월/.test(m.examType) ? 20 : 25) : 0;
   return AUTO_N[m.area] ?? 0;
 };
-// 선택과목이 있는 시험: 2022학년도부터 2026학년도까지 고등학교 3학년의 국어, 수학 (1, 2학년은 선택과목이 없다.)
+// 선택과목이 있는 시험: 2022학년도부터 2027학년도까지 고등학교 3학년의 국어, 수학 (1, 2학년은 선택과목이 없다.)
 export const VARIANT_LIST: Record<string, string[]> = { "국어 영역": ["화법과 작문", "언어와 매체"], "수학 영역": ["확률과 통계", "미적분", "기하"] };
-export const hasVariantsFor = (year: string, grade: string, area: string) => has(VARIANT_LIST, area) && String(grade) === "3" && Number(year) >= 2022 && Number(year) <= 2026;
+export const hasVariantsFor = (year: string, grade: string, area: string) => has(VARIANT_LIST, area) && String(grade) === "3" && Number(year) >= 2022 && Number(year) <= 2027;
 export const MATH_PTS_OLD = [2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,3,3,3,3,4,4,4,2,3,3,3,3,4,4,4];
 export const mathShortAt = (grade: string, i: number) => { const k = i + 1; return String(grade) === "3" ? (k >= 16 && k <= 22) || k >= 29 : k >= 22; };
 // 수학 문항별 기본 배점: 고등학교 3학년(수능 구조)과 1, 2학년(공통 30문항)이 서로 다르다.
@@ -119,7 +119,7 @@ export async function autoKey(db: any, m: ExamMeta, variant: string, answers: st
   const items: { ans: string; pts: number | null }[] = [];
   for (let i = 0; i < n; i++) {
     const ans = oldAns(i) !== "" ? oldAns(i) : (answers ? answers[i] : "");
-    const pts = oldPts(i) ?? (points ? points[i] : (isMath && answers ? mathPtsAt(m.grade, i) : null));
+    const pts = oldPts(i) ?? (points ? points[i] : null); // 배점은 문제지에서 읽은 값만 인정한다. 기본 배점을 자동으로 채우지 않는다.
     items.push({ ans, pts });
   }
   if (old.length === n && items.every((x, i) => x.ans === oldAns(i) && x.pts === oldPts(i))) return { status: "same" };

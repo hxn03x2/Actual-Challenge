@@ -2813,3 +2813,11 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .tr-admin .tr-detail>div:nth-child(3),.tr-admin .tr-detail>div:nth-child(4){padding-bottom:8px!important}
 .tr-admin .tr-right .tr-side-head{padding-top:10px!important;padding-bottom:8px!important;margin-top:6px!important}
 .tr-admin .tr-right .tr-side-head:first-child{margin-top:0!important}
+
+/* 관리자 관리: 계정 관리 권한 보유 관리자는 은은하게 강조한다. */
+.admin-table .admin-manage-row td{background:#eef3ee}
+.operation-metric small{display:block;margin-top:4px;font-size:11px;line-height:1.45;color:#888}
+.file-filter-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 12px;padding:10px 12px;border:1px solid #d9dadc;background:#fff}
+.file-filter-bar .field{margin:0}
+.file-filter-count{grid-column:1/-1;font-size:12px;color:#666}
+@media(max-width:760px){.file-filter-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
