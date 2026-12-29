@@ -2935,3 +2935,13 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 
 .cutoff-area-grid.cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:720px){.cutoff-area-grid.cols-5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 2026-12-29-19: cutoff label hierarchy; edit button never wraps; one-line note */
+.area-sep{font-weight:400;color:#777}
+.cutoff-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:860px){.cutoff-note{white-space:normal;overflow:visible;text-overflow:clip}}
+.cutoff-area h4{align-items:flex-start!important;gap:10px}
+.cutoff-area-name{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.35}
+.cutoff-area-name strong{font-size:12.5px;font-weight:700;color:#222;white-space:nowrap}
+.cutoff-area-name small{font-size:11px;font-weight:500;color:#777;white-space:nowrap}
+.cutoff-area h4 .cutoff-edit-btn{flex:0 0 auto;white-space:nowrap;word-break:keep-all;min-width:44px;padding:0 10px}
