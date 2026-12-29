@@ -47,6 +47,7 @@ export interface DataAccess {
   delete(table: string, opts?: QueryOptions): Promise<QueryResult>;
   listFiles(prefix?: string, opts?: { limit?: number; search?: string; sortBy?: { column?: string; order?: string } }): Promise<QueryResult>;
   listObjectKeys(): Promise<QueryResult>;
+  listObjects(): Promise<QueryResult>;
   signedDownloadUrl(path: string, expiresIn?: number, downloadName?: string): Promise<QueryResult>;
   signedUploadUrl(path: string): Promise<QueryResult>;
   moveFile(fromPath: string, toPath: string): Promise<{ error: { message: string } | null }>;
@@ -340,6 +341,26 @@ export function createDataAccess(env: Env): DataAccess {
           cursor = res.truncated ? res.cursor : undefined;
         } while (cursor);
         return { data: keys, error: null };
+      } catch (err: any) {
+        return fail(err);
+      }
+    },
+
+    // 폴더 구분 없이 전체 객체를 페이지 단위로 나열합니다. 파일 목록처럼 전체가
+    // 필요한 경우 분류 폴더마다 따로 조회하면 조회 횟수가 파일 수만큼 늘어나
+    // 일부 폴더 조회가 실패한 채 목록에서 조용히 빠질 수 있으므로 한 번에 읽습니다.
+    async listObjects() {
+      try {
+        const objects: any[] = [];
+        let cursor: string | undefined;
+        do {
+          const res = await bucket.list({ limit: 1000, cursor });
+          for (const obj of res.objects || []) {
+            objects.push({ key: obj.key, size: obj.size, etag: obj.etag ?? null, uploaded: obj.uploaded ? obj.uploaded.toISOString() : null });
+          }
+          cursor = res.truncated ? res.cursor : undefined;
+        } while (cursor);
+        return { data: objects, error: null };
       } catch (err: any) {
         return fail(err);
       }

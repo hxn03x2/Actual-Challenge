@@ -1,5 +1,4 @@
 import { rowMeta, TYPE_LABELS, TYPE_CODES, LOWER_GRADE_CODES, examTypeFits, EXAM_NAME_RULE, AREA_LABELS, AREA_CODES, CATEGORY_LABELS, has, legacyAreaLabel } from "./exam-meta";
-import { chunk } from "./audit";
 // ---------------------------------------------------------------------------
 // 시험 자료 파일 처리
 // ---------------------------------------------------------------------------
@@ -77,37 +76,32 @@ export async function replaceSameClassification(db: any, path: string) {
 }
 
 export async function listExamFiles(db: any, accept?: (g: { year: string; grade: string; typeCode: string; area: string; date: string }, groupOnly?: boolean) => boolean) {
-  const { data: groups, error } = await db.listFiles("", { limit: 1000 });
+  // 분류 폴더와 날짜 폴더를 폴더마다 따로 조회하면 파일이 수백 개일 때 조회 횟수가
+  // 천 번을 넘어, 뒤쪽 학년도 폴더 조회가 실패한 채 목록에서 조용히 빠질 수 있다.
+  // 전체 객체를 페이지 단위로 한 번에 읽어 경로에서 분류를 해석한다.
+  const { data: objects, error } = await db.listObjects();
   if (error) return { files: [] as any[], error: String(error.message) };
   const files: any[] = [];
-  const targets = (groups ?? []).filter((g: any) => g.id === null && !g.metadata).map((g: any) => ({ g, p: parseGroup(g.name) }))
-    .filter((x: any) => x.p && !(["1", "2"].includes(x.p.grade) && !LOWER_GRADE_CODES.includes(x.p.typeCode)))
-    .filter((x: any) => !accept || accept({ year: x.p.year, grade: x.p.grade, typeCode: x.p.typeCode, area: x.p.area, date: "" }, true));
-  // 분류 폴더와 날짜 폴더를 순차로 읽으면 느려지므로 일정 개수씩 병렬로 조회한다.
-  for (const part of chunk(targets, 32)) {
-    await Promise.all(part.map(async ({ g, p }: any) => {
-      const { data: dates } = await db.listFiles(g.name, { limit: 1000 });
-      await Promise.all((dates ?? []).filter((d: any) => d.id === null && !d.metadata).map(async (d: any) => {
-        if (accept && !accept({ year: p.year, grade: p.grade, typeCode: p.typeCode, area: p.area, date: d.name })) return;
-        const { data: children } = await db.listFiles(`${g.name}/${d.name}`, { limit: 1000 });
-        for (const f of children ?? []) {
-          if (!f.id || !/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(f.name)) continue;
-          files.push({
-            path: `${g.name}/${d.name}/${f.name}`,
-            name: displayNameFromStored(f.name),
-            category: CATEGORY_LABELS[p.category],
-            academic_year: p.year,
-            school_grade: p.grade,
-            exam_month: Number(p.month),
-            exam_type: TYPE_LABELS[p.typeCode] || `${Number(p.month)}월 전국연합학력평가`,
-            exam_date: d.name === "undated" ? "" : d.name,
-            area_label: legacyAreaLabel(p.area),
-            size: f.metadata?.size ?? 0,
-            created_at: f.created_at,
-          });
-        }
-      }));
-    }));
+  for (const obj of objects ?? []) {
+    const bits = String(obj.key).split("/");
+    if (bits.length !== 3 || !/\.(mp3|pdf|hwp|hwpx|zip)$/i.test(bits[2])) continue;
+    const g = parseGroup(bits[0]);
+    if (!g) continue;
+    if (["1", "2"].includes(g.grade) && !LOWER_GRADE_CODES.includes(g.typeCode)) continue;
+    if (accept && !accept({ year: g.year, grade: g.grade, typeCode: g.typeCode, area: g.area, date: bits[1] })) continue;
+    files.push({
+      path: String(obj.key),
+      name: displayNameFromStored(bits[2]),
+      category: CATEGORY_LABELS[g.category],
+      academic_year: g.year,
+      school_grade: g.grade,
+      exam_month: Number(g.month),
+      exam_type: TYPE_LABELS[g.typeCode] || `${Number(g.month)}월 전국연합학력평가`,
+      exam_date: bits[1] === "undated" ? "" : bits[1],
+      area_label: legacyAreaLabel(g.area),
+      size: obj.size ?? 0,
+      created_at: obj.uploaded ?? null,
+    });
   }
   return { files };
 }
