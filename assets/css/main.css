@@ -2911,3 +2911,8 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 .admin-table .row-actions.edit-actions{grid-template-columns:52px 52px 52px;justify-content:end}
 .admin-table .admin-edit-tier{width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
 .admin-add-btn-row{margin-top:2px}
+
+/* 2026-12-29-12: admin tab only for managers; equal row height; formal tier name */
+.admin-table tbody td{height:38px!important;padding-top:4px!important;padding-bottom:4px!important;vertical-align:middle!important}
+.admin-table .row-actions .btn{height:24px!important;min-height:24px!important;padding-top:1px!important;padding-bottom:1px!important;line-height:1.2!important}
+.admin-table .admin-edit-name,.admin-table .admin-edit-tier{height:24px!important;min-height:24px!important}
