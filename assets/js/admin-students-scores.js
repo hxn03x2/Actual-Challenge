@@ -120,7 +120,7 @@ function parseCutoffText(text,pos){const lines=String(text||"").replace(/\r/g,""
 function printHandover(){
   const today=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric"}).format(new Date());
   const html=`<section class="handover-page">
-  <header class="handover-head"><p class="handover-kicker">광주중앙고등학교 청운학사</p><h2>「 청운학사 실전 챌린지 」 운영 인수인계 문서</h2><p class="handover-date">출력일자: ${esc(today)}</p><p class="handover-author">작성: 30309 김현겸 (2026)</p></header>
+  <header class="handover-head"><p class="handover-kicker">광주중앙고등학교 청운학사</p><h2>「 청운학사 실전 챌린지 」 운영 인수인계 문서</h2><p class="handover-date">출력 일자: ${esc(today)}</p><p class="handover-author">작성: 30309 김현겸 (2026)</p></header>
   <p class="handover-intro">청운학사 프로그램 담당 자치위원(이하 관리자)에게 모의고사 성적 조회 및 관리 웹사이트의 운영을 인수인계하기 위한 문서입니다. 연결된 서비스와 관리자의 권한, 파일 등록 순서, 정답 자동 불러오기, 등급컷 기준과 점검 순서를 순서대로 기재하였으므로, 운영을 담당한 관리자는 본 문서의 순서에 따라 업무를 진행하여 주시기 바랍니다. 계정과 비밀번호는 본 문서에 기재하지 않으며, 별도의 안전한 방법으로 인계하여 주시기 바랍니다.</p>
   <section class="handover-section"><h3>1. 연결된 서비스</h3>
   <table class="handover-table"><thead><tr><th>연결된 서비스</th><th>용도</th><th>확인 방법</th></tr></thead><tbody>
