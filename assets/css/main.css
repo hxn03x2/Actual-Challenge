@@ -3165,3 +3165,9 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
 @media print and (orientation:portrait){
   body.printing-handover #printSheet{display:none!important}
 }
+.confirm-text{white-space:pre-line;word-break:keep-all;line-height:1.7}
+@media print and (orientation:portrait){
+  body.printing-handover #printSheet{display:block!important}
+  body.printing-handover #printSheet .handover-page{display:none!important}
+  body.printing-handover #printSheet .handover-page:first-child{display:block!important;height:257mm!important;visibility:hidden}
+}
