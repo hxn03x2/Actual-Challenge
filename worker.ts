@@ -34,9 +34,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-30-15. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-30-16. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-15" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-16" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -778,9 +778,11 @@ export default {
           try {
             const r = await fetch(`https://www.mimacstudy.com/hmockTest/HmockAnalysisExamPointCut.ds?groupNo=${groupNo}`, { signal: ctrl.signal, headers: { "User-Agent": "Mozilla/5.0 (compatible; CheongunChallenge/1.0)" } });
             if (!r.ok) throw new Error(`표본 기관 페이지 응답 ${r.status}`);
-            const text = await r.text();
-            if (text.length > 3000000) throw new Error("표본 기관 페이지가 지나치게 큽니다.");
-            return text;
+            const buf = await r.arrayBuffer();
+            if (buf.byteLength > 3000000) throw new Error("표본 기관 페이지가 지나치게 큽니다.");
+            const utf8 = new TextDecoder("utf-8").decode(buf);
+            if (utf8.includes("등급컷") || utf8.includes("국어")) return utf8;
+            return new TextDecoder("euc-kr").decode(buf);
           } finally { clearTimeout(timer); }
         };
         let groupNo = known[`${year}|${examType}`];
@@ -807,12 +809,13 @@ export default {
         const title = (text.match(/고3\s*([^\s]{0,20}(?:수능|학력평가|모의평가))/) || [])[1] || "";
         const subject = area.replace(" 영역", "");
         const heading = variant ? `${subject} - ${variant}` : subject;
-        const start = text.indexOf(heading);
+        const compact = text.replace(/\s+/g, "");
+        const start = compact.indexOf(heading.replace(/\s+/g, ""));
         if (start < 0) return json({ error: `표본 기관 페이지에서 '${heading}' 표를 찾지 못하였습니다. 선택과목을 확인하여 주시기 바랍니다.` }, 404);
-        const section = text.slice(start, start + 1200);
+        const section = compact.slice(start, start + 800);
         const cuts: { grade: number; min_score: number }[] = [];
         for (let g = 1; g <= 8; g++) {
-          const m = section.match(new RegExp(`${g}등급\\s+(\\d{1,3})(?:\\s*-\\s*(\\d{1,3}))?`));
+          const m = section.match(new RegExp(`${g}등급(\\d{1,3})(?:-(\\d{1,3}))?`));
           if (!m) return json({ error: `표본 기관 페이지에서 ${g}등급 기준 원점수를 읽지 못하였습니다. 값을 채우지 않았으므로 직접 입력하여 주시기 바랍니다.` }, 502);
           cuts.push({ grade: g, min_score: Number(m[2] ?? m[1]) });
         }
