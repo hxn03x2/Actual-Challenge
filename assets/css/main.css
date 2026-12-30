@@ -1980,8 +1980,9 @@ body,p,span,div,td,th,li,button,label{word-break:keep-all;overflow-wrap:break-wo
 /* 후속 수정 (2026-12-28-25) */
 .admin-title.todo-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .admin-title.todo-title .btn{flex:0 0 auto}
-.student-search{display:flex;gap:8px;align-items:stretch}
-.student-search input{flex:1 1 auto;min-width:0}
+.student-search{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.student-search input{flex:1 1 220px}
+.student-search input{min-width:0}
 .student-search .btn{flex:0 0 auto;white-space:nowrap}
 .student-name-value{display:inline-block;min-width:3.2em;color:#3f4042;filter:blur(5px);user-select:none;margin-right:6px;vertical-align:middle}
 tr.name-shown .student-name-value{filter:none;color:#8a8b8d}
@@ -2948,3 +2949,63 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 
 /* 2026-12-29-20: two-line cutoff note */
 .cutoff-note{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* 2026-12-30-2: 자료 등록 상태 점검 */
+.reg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 6px;padding-top:16px;border-top:1px solid #d9dadc}
+.reg-head h3{margin:0;font-size:15px}
+.reg-filter{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#444;cursor:pointer}
+.reg-note{margin:0 0 10px;font-size:12.5px;line-height:1.7;color:#555;word-break:keep-all}
+.reg-exam{border:1px solid #d9dadc;border-bottom:0;background:#fff}
+.reg-exam:last-child{border-bottom:1px solid #d9dadc}
+.reg-exam summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:9px 12px;cursor:pointer;list-style:none}
+.reg-exam summary::-webkit-details-marker{display:none}
+.reg-exam-title{font-weight:700;font-size:13px;color:#222;word-break:keep-all}
+.reg-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:#555}
+.reg-table{width:100%}
+.reg-table th,.reg-table td{white-space:normal;vertical-align:top}
+.reg-state{font-weight:700;white-space:nowrap}
+.reg-state.is-ok{color:#2f6f4a}
+.reg-state.is-missing{color:#b03a32}
+.reg-state.is-part{color:#8a5a12}
+.reg-state.is-muted{color:#777;font-weight:600}
+.reg-detail{display:block;margin-top:2px;font-size:11.5px;line-height:1.55;color:#777;word-break:keep-all}
+.reg-name-issues{margin:22px 0 4px;padding-top:16px;border-top:1px solid #d9dadc}
+.reg-name-issues h3{margin:0 0 6px;font-size:15px}
+/* 2026-12-30-3: 안내문 QR 코드 */
+.issue-access{display:flex;align-items:flex-start;gap:18px}
+.issue-access-main{flex:1;min-width:0}
+.issue-qr{flex:0 0 auto;text-align:center;border:1px solid #999;padding:6px 8px 5px;background:#fff}
+.issue-qr svg{display:block;width:26mm;height:26mm}
+.issue-qr p{margin:4px 0 0;font-size:10.5px;line-height:1.5;color:#333;word-break:keep-all}
+.issue-qr .issue-qr-url{font-size:9.5px;letter-spacing:0;color:#111}
+/* 2026-12-30-4: 인수인계 문서 */
+.operation-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.handover-page{background:#fff;color:#111;word-break:keep-all}
+.handover-kicker{font-size:11px;margin:0 0 8px;color:#444;font-weight:600}
+.handover-head{border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:16px}
+.handover-head h2{font-size:20px;margin:0;font-weight:700}
+.handover-date{margin:8px 0 0;font-size:12.5px;color:#333;text-align:right}
+.handover-page h3{font-size:14px;margin:20px 0 7px;padding-bottom:6px;border-bottom:1px solid #999}
+.handover-page p{font-size:12.5px;line-height:1.85;margin:0 0 10px}
+.handover-intro{font-size:13px}
+.handover-steps{font-size:12.5px;line-height:1.85;margin:0 0 10px;padding-left:20px}
+.handover-table{width:100%;border-collapse:collapse;border-top:1.5px solid #000;border-bottom:1.5px solid #000;margin:0 0 10px}
+.handover-table th,.handover-table td{border-bottom:1px solid #c9cacc;padding:8px 10px;text-align:left;vertical-align:top;font-size:12.5px;line-height:1.65}
+.handover-table th{background:#f4f4f5;font-weight:700;white-space:nowrap}
+.handover-note{margin-top:18px;padding-top:12px;border-top:1px solid #c9cacc;color:#333}
+.handover-foot{margin-top:30px;font-size:13px;font-weight:700;color:#222325;text-align:right}
+@media print{
+  body.printing-handover{width:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+  body.printing-handover>*:not(#printSheet){display:none!important}
+  body.printing-handover>#printSheet{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;visibility:visible!important}
+  body.printing-handover #printSheet .handover-page{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:11mm 13mm!important;box-sizing:border-box!important;border:1px solid #111!important;page-break-inside:auto!important;break-inside:auto!important}
+  body.printing-handover #printSheet .handover-table tr{page-break-inside:avoid;break-inside:avoid}
+  body.printing-handover #printSheet .handover-page h3{page-break-after:avoid;break-after:avoid}
+}
+@media print and (orientation:portrait){
+  @page{size:A4 portrait;margin:0}
+  body.printing-handover,body.printing-handover>#printSheet{display:block!important;visibility:visible!important;height:auto!important;max-height:none!important;overflow:visible!important}
+}
+@media print and (orientation:landscape){
+  body.printing-handover #printSheet .handover-page{height:auto!important;max-height:none!important;overflow:visible!important}
+}

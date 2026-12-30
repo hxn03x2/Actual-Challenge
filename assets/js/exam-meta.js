@@ -1,3 +1,13 @@
+/* 학년도 선택지는 현재 날짜(한국 표준시)를 기준으로 다음 학년도까지 자동으로 준비한다.
+   학년도는 3월에 시작하므로 3월부터 12월까지는 이듬해 학년도까지, 1월과 2월에는 그해 학년도까지 표시한다.
+   예: 2026년 12월에는 2027학년도까지, 2027년 3월부터는 2028학년도까지 표시된다. */
+function academicYears(){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric"}).formatToParts(new Date()).map(x=>[x.type,Number(x.value)]));
+  const last=parts.month>=3?parts.year+1:parts.year;
+  const years=[];
+  for(let y=2022;y<=Math.max(2027,last);y++)years.push(y);
+  return years;
+}
 const CUTOFF_VARIANTS={"국어 영역":["화법과 작문","언어와 매체"],"수학 영역":["확률과 통계","미적분","기하"]};
 function parseCutoffArea(area){const raw=String(area||"").trim();const m=raw.match(/^(국어 영역|수학 영역)\((.+)\)$/);if(m&&CUTOFF_VARIANTS[m[1]].includes(m[2]))return{area:m[1],variant:m[2]};return{area:raw,variant:""}}
 function cutoffVariantRequired(year,grade,area){return !!CUTOFF_VARIANTS[area]&&String(grade)==="3"&&Number(year)>=2022&&Number(year)<=2027}
