@@ -34,9 +34,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-30-16. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-30-17. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-16" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-17" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -809,18 +809,18 @@ export default {
         const title = (text.match(/고3\s*([^\s]{0,20}(?:수능|학력평가|모의평가))/) || [])[1] || "";
         const subject = area.replace(" 영역", "");
         const heading = variant ? `${subject} - ${variant}` : subject;
-        const compact = text.replace(/\s+/g, "");
-        const start = compact.indexOf(heading.replace(/\s+/g, ""));
-        if (start < 0) return json({ error: `표본 기관 페이지에서 '${heading}' 표를 찾지 못하였습니다. 선택과목을 확인하여 주시기 바랍니다.` }, 404);
-        const section = compact.slice(start, start + 800);
+        const headingPattern = new RegExp(heading.split("").map((c) => c === " " ? "\\s*" : c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(""));
+        const headingMatch = text.match(headingPattern);
+        if (!headingMatch || headingMatch.index === undefined) return json({ error: `표본 기관 페이지에서 '${heading}' 표를 찾지 못하였습니다. 선택과목을 확인하여 주시기 바랍니다.` }, 404);
+        const section = text.slice(headingMatch.index, headingMatch.index + 1200);
         const cuts: { grade: number; min_score: number }[] = [];
         for (let g = 1; g <= 8; g++) {
-          const m = section.match(new RegExp(`${g}등급(\\d{1,3})(?:-(\\d{1,3}))?`));
+          const m = section.match(new RegExp(`${g}등급\\s+(\\d{1,3})(?:\\s*-\\s*(\\d{1,3}))?(?=\\s|$)`));
           if (!m) return json({ error: `표본 기관 페이지에서 ${g}등급 기준 원점수를 읽지 못하였습니다. 값을 채우지 않았으므로 직접 입력하여 주시기 바랍니다.` }, 502);
           cuts.push({ grade: g, min_score: Number(m[2] ?? m[1]) });
         }
         for (let i = 1; i < cuts.length; i++) {
-          if (cuts[i].min_score >= cuts[i - 1].min_score) return json({ error: "불러온 기준 원점수가 등급 순서와 맞지 않아 값을 채우지 않았습니다. 직접 입력하여 주시기 바랍니다." }, 502);
+          if (cuts[i].min_score < 0 || cuts[i].min_score > 100 || cuts[0].min_score > 100 || cuts[i].min_score >= cuts[i - 1].min_score) return json({ error: "불러온 기준 원점수가 등급 순서와 맞지 않아 값을 채우지 않았습니다. 직접 입력하여 주시기 바랍니다." }, 502);
         }
         return json({ cuts, status, updated, title, group_no: groupNo });
       }
