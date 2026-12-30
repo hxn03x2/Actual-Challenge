@@ -3185,3 +3185,8 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
   .handover-table th,.handover-table td{padding:3px 10px;font-size:11px}
   .handover-page h3{margin:10px 0 4px}
 }
+/* 2026-12-30 후속 8: 인수인계 연속 흐름, 방향 전환 시 동일 모습 */
+@media print{
+  body.printing-handover #printSheet .handover-page{page:auto;border:0!important;padding:0!important;break-after:auto;page-break-after:auto}
+  body.printing-handover #printSheet .handover-section{break-inside:avoid;page-break-inside:avoid}
+}
