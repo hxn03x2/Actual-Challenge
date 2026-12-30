@@ -5,7 +5,6 @@ import { parseGroup, describePath, validPath, validateFileMeta, listExamFiles, c
 import { AnswerItem, findAnswerKey, AUTO_N, INQ_AREAS, autoCount, VARIANT_LIST, hasVariantsFor, MATH_PTS_OLD, mathShortAt, mathPtsAt, NET_ERR, Issue, sha12, issueId, openIssue, closeIssues, loadIssues, autoKey, sanitizeAnswers, gradeAnswers, regradeScores } from "./src/answer-keys";
 import { recordChanges, recordInBackground, recordSystemUpdate, fetchAll, chunk, ChangeRelease } from "./src/audit";
 import { createDataAccess, Env } from "./src/db";
-import { GRADE3_CUTOFF_SEED } from "./src/grade-cutoff-seed";
 // 운영 데이터베이스에 표시 문자열 컬럼(subject)이 남아 있고 빈 값을 허용하지 않으면,
 // 구조화 컬럼만으로 새 행을 넣을 때 데이터베이스가 삽입을 거부합니다. 그 경우에만
 // 표시 문자열을 함께 넣어 다시 저장하여, 컬럼 삭제 전후 모두 저장할 수 있게 합니다.
@@ -35,9 +34,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-29-20. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-30-7. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-29-20" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-7" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -822,57 +821,6 @@ export default {
         await closeIssues(db, { y: v.meta.year, g: v.meta.grade, t: v.meta.examType, a: v.meta.area, v: variant }, "등급컷");
         await audit("save_cutoffs", `등급 기준 저장: ${label} / 저장 ${toInsert.length + toUpdate.length}건, 삭제 ${toDelete.length}건`);
         return json({ saved: toInsert.length + toUpdate.length, deleted: toDelete.length });
-      }
-      case "save_grade3_cutoffs_bulk": {
-        // 고등학교 3학년 28개 시험의 선택과목별 예상 등급컷 140개 묶음(1,120개 값)을 한 번에 등록합니다.
-        // 이미 같은 시험, 영역, 선택과목, 등급으로 등록된 값은 같은 값이면 그대로 두고, 다르면 수정하며,
-        // 중복 행이 있으면 첫 행만 남깁니다. 여러 번 실행하여도 같은 결과로 수렴합니다.
-        const seed = GRADE3_CUTOFF_SEED;
-        if (seed.length !== 140) return json({ error: "일괄 등록 자료의 개수가 올바르지 않습니다." }, 500);
-        for (const item of seed) {
-          if (!cutoffVariantRequired(item.academic_year, "3", item.area) || !CUTOFF_VARIANTS[item.area]?.includes(item.variant) || item.cuts.length !== 8 || item.cuts.some((n, i) => !validScore(n, 100) || (i > 0 && n >= item.cuts[i - 1]))) {
-            return json({ error: "일괄 등록 자료에 올바르지 않은 값이 있어 등록을 중단하였습니다." }, 500);
-          }
-        }
-        const exRes = await fetchAll((a, b) => db.select("grade_cutoffs", "id,grade,min_score,academic_year,school_grade,exam_type,exam_date,area", { where: [["eq", "school_grade", "3"], ["lte", "grade", 8]], range: [a, b], order: [["id", "asc"]] }));
-        if (exRes.error) return json({ error: "기존 등급 기준을 확인하지 못하였습니다." }, 500);
-        const existing = new Map<string, any>();
-        const duplicateIds: any[] = [];
-        for (const row of exRes.data ?? []) {
-          const parsed = parseCutoffArea(row.area);
-          if (!parsed.variant) continue;
-          const k = `${row.academic_year}|${row.exam_type}|${parsed.area}|${parsed.variant}|${row.grade}`;
-          if (existing.has(k)) duplicateIds.push(row.id); else existing.set(k, row);
-        }
-        const toInsert: any[] = [], toUpdate: any[] = [];
-        let unchanged = 0;
-        for (const item of seed) {
-          item.cuts.forEach((min_score, i) => {
-            const grade = i + 1;
-            const k = `${item.academic_year}|${item.exam_type}|${item.area}|${item.variant}|${grade}`;
-            const ex = existing.get(k);
-            const record = { grade, min_score, academic_year: item.academic_year, school_grade: "3", exam_type: item.exam_type, exam_date: null, area: encodeCutoffArea(item.area, item.variant) };
-            if (!ex) toInsert.push(record);
-            else if (Number(ex.min_score) !== min_score) toUpdate.push({ id: ex.id, ...record });
-            else unchanged++;
-          });
-        }
-        if (duplicateIds.length) {
-          for (const part of chunk(duplicateIds, 200)) {
-            const r = await db.delete("grade_cutoffs", { where: [["in", "id", part]] });
-            if (r.error) return json({ error: "중복된 등급 기준을 정리하지 못하였습니다." }, 400);
-          }
-        }
-        for (const part of chunk(toUpdate, 20)) {
-          const results = await Promise.all(part.map((row: any) => { const { id, ...values } = row; return db.update("grade_cutoffs", values, { where: [["eq", "id", id]] }); }));
-          if (results.some((r: any) => r.error)) return json({ error: "등급 기준 원점수를 수정하지 못하였습니다." }, 400);
-        }
-        for (const part of chunk(toInsert, 200)) {
-          const r = await insertWithLegacySubject(db, "grade_cutoffs", part, (row: any) => displayLabelOfRow(row));
-          if (r.error) return json({ error: "등급 기준 원점수를 등록하지 못하였습니다." }, 400);
-        }
-        await audit("save_cutoffs", `고등학교 3학년 선택과목별 예상 등급컷 일괄 등록: 28개 시험, 140개 선택과목 묶음, 1,120개 값 중 신규 ${toInsert.length}건, 수정 ${toUpdate.length}건, 동일 ${unchanged}건, 중복 정리 ${duplicateIds.length}건`);
-        return json({ success: true, exams: 28, sets: seed.length, values: seed.length * 8, inserted: toInsert.length, updated: toUpdate.length, unchanged, duplicates_deleted: duplicateIds.length });
       }
       case "delete_cutoff": {
         const id = String(body.id ?? ""); if (!id) return json({ error: "등급 컷 ID가 필요합니다." }, 400);
