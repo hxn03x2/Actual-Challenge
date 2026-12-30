@@ -3129,3 +3129,15 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
 .reg-summary{grid-template-columns:12% 13% 17% 19% 20% 19%}
 .reg-summary>span{padding-right:14px}
 .reg-note{word-break:keep-all}
+/* 2026-12-30 후속 3: 인수인계 세 쪽 이내, 표 한 줄 표기, 상하 대칭 */
+.handover-page p,.handover-steps{font-size:12px;line-height:1.55;margin:0 0 6px}
+.handover-page h3{margin:15px 0 5px}
+.handover-table th,.handover-table td{padding:4px 10px;font-size:12px;line-height:1.45}
+.handover-table th:first-child,.handover-table td:first-child{width:27%;white-space:nowrap}
+.handover-table th:nth-child(2),.handover-table td:nth-child(2){width:24%;white-space:nowrap}
+.handover-date,.handover-author{line-height:1.35;margin:0}
+.handover-head{padding-bottom:5px;margin-bottom:8px}
+.handover-foot{margin-top:12px}
+@media print{
+  body.printing-handover #printSheet .handover-page{padding:8mm 12mm!important}
+}
