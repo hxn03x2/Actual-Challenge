@@ -121,14 +121,14 @@ function printHandover(){
   const today=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric"}).format(new Date());
   const html=`<section class="handover-page">
   <header class="handover-head"><p class="handover-kicker">광주중앙고등학교 청운학사</p><h2>「 청운학사 실전 챌린지 」 운영 인수인계 문서</h2><p class="handover-date">출력 일자: ${esc(today)}</p><p class="handover-author">작성: 30309 김현겸 (2026)</p></header>
-  <p class="handover-intro">청운학사 프로그램 담당 자치위원(이하 관리자)에게 모의고사 성적 조회 및 관리 웹사이트의 운영을 인수인계하기 위한 문서입니다. 연결된 서비스와 관리자의 권한, 파일 등록 순서, 정답 자동 불러오기, 등급컷 기준과 점검 순서를 순서대로 기재하였으므로, 운영을 담당한 관리자는 본 문서의 순서에 따라 업무를 진행하여 주시기 바랍니다. 계정과 비밀번호는 본 문서에 기재하지 않으며, 별도의 안전한 방법으로 인계하여 주시기 바랍니다.</p>
+  <p class="handover-intro">청운학사 프로그램 담당 자치위원(이하 관리자)에게 모의고사 성적 조회 및 관리 웹사이트의 운영을 인수인계하기 위한 문서입니다. 연결된 서비스와 관리자의 권한, 파일 등록 순서, 정답 자동 불러오기, 등급컷 기준과 점검 순서를 순서대로 기재하였으므로, 운영을 담당한 관리자는 본 문서의 순서에 따라 업무를 진행하여 주시기 바랍니다.</p>
   <section class="handover-section"><h3>1. 연결된 서비스</h3>
   <table class="handover-table"><thead><tr><th>연결된 서비스</th><th>용도</th><th>확인 방법</th></tr></thead><tbody>
   <tr><td>「 실전 챌린지 웹사이트 」</td><td>성적 조회 및 관리</td><td>https://hxn03x2.github.io/Actual-Challenge/ 주소로 접속하여 확인합니다.</td></tr>
   <tr><td>GitHub Pages</td><td>화면 배포</td><td>관리자 화면이 정상적으로 제공되는지 운영 현황에서 확인합니다.</td></tr>
   <tr><td>GitHub Repository</td><td>소스 코드 저장소</td><td>병합된 변경 사항이 저장소에 반영되었는지 확인합니다.</td></tr>
   <tr><td>GitHub Actions</td><td>검증 및 배포 자동화</td><td>검증을 통과한 뒤 서버가 배포되었는지 확인합니다.</td></tr>
-  <tr><td>GitHub Secrets</td><td>비밀값 저장</td><td>데이터베이스 접속 정보 등 비밀값이 저장되어 있으며, 문서나 화면에 적지 않습니다.</td></tr>
+  <tr><td>GitHub Secrets</td><td>비밀값 저장</td><td>운영 현황에서 연결 상태를 확인합니다.</td></tr>
   <tr><td>Cloudflare Workers</td><td>서버 기능</td><td>운영 현황의 연결 상태와 응답 시간을 확인합니다.</td></tr>
   <tr><td>Cloudflare R2</td><td>시험 자료 파일 저장소</td><td>운영 현황에서 파일 목록 조회 결과를 확인합니다.</td></tr>
   <tr><td>Neon Postgres</td><td>학생 및 성적 데이터베이스</td><td>운영 현황에서 학생 자료 조회 결과를 확인합니다.</td></tr>
