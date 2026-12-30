@@ -3194,3 +3194,6 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
   body.printing-handover #printSheet .handover-page:nth-of-type(2){break-before:page;page-break-before:always}
   body.printing-handover #printSheet .handover-page:nth-of-type(3) .handover-section:nth-of-type(2){break-before:page;page-break-before:always}
 }
+@media print and (orientation:landscape){
+  body.printing-handover #printSheet .handover-break-landscape{break-before:page!important;page-break-before:always!important}
+}
