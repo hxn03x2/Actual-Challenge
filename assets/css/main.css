@@ -3171,3 +3171,7 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
   body.printing-handover #printSheet .handover-page{display:none!important}
   body.printing-handover #printSheet .handover-page:first-child{display:block!important;height:257mm!important;visibility:hidden}
 }
+@page handover{size:A4 landscape}
+@media print{
+  body.printing-handover #printSheet .handover-page{page:handover}
+}
