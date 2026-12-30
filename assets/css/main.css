@@ -3115,3 +3115,17 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
   body.printing-handover #printSheet .handover-page{padding:9mm 12mm!important}
   body.printing-handover #printSheet .handover-section{break-inside:auto}
 }
+/* 2026-12-30 후속 2: 인수인계 머리글 간격과 번호별 페이지, 안내문 QR 높이, 자료 등록 상태 좌우 간격 */
+.handover-date{margin-top:2px;line-height:1.5}
+.handover-author{margin-top:0;line-height:1.5}
+.handover-head{padding-bottom:4px;margin-bottom:9px}
+@media print{
+  body.printing-handover #printSheet .handover-section{break-inside:avoid;page-break-inside:avoid}
+  #printSheet .issue-head{margin-bottom:14px!important}
+  #printSheet .issue-intro{margin-top:4px!important}
+  #printSheet .issue-qr svg{width:20mm!important;height:20mm!important}
+  #printSheet .issue-access{align-items:center!important}
+}
+.reg-summary{grid-template-columns:12% 13% 17% 19% 20% 19%}
+.reg-summary>span{padding-right:14px}
+.reg-note{word-break:keep-all}
