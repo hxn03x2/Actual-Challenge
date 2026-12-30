@@ -3197,3 +3197,6 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
 @media print and (orientation:landscape){
   body.printing-handover #printSheet .handover-break-landscape{break-before:page!important;page-break-before:always!important}
 }
+@media print and (min-aspect-ratio:1/1){
+  body.printing-handover #printSheet .handover-break-landscape{break-before:page!important;page-break-before:always!important}
+}
