@@ -34,9 +34,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-30-7. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-30-14. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-7" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-14" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -756,6 +756,70 @@ export default {
         if (r.error) return json({ error: "등급 컷을 저장하지 못하였습니다. docs/database-schema.md와 db/schema.sql의 테이블 설정을 확인하여 주시기 바랍니다." }, 400);
         await audit("save_cutoff", `등급 기준 ${editId ? "수정" : "등록"}: ${label} / ${grade}등급 / ${min_score}점`);
         return json({ cutoff: normalizeCutoffRow(r.data) });
+      }
+
+      case "preview_sample_cutoffs": {
+        // 표본 기관(대성마이맥)의 예상 등급컷을 읽어 미리보기만 반환한다. 저장은 관리자가 확인한 뒤 save_cutoffs로 한다.
+        const year = String(body.academic_year ?? body.year ?? ""), grade = String(body.school_grade ?? body.grade ?? "");
+        const examType = String(body.exam_type ?? body.examType ?? "").trim(), area = String(body.area ?? "").trim(), variant = String(body.variant ?? "").trim();
+        if (grade !== "3" || !["국어 영역", "수학 영역"].includes(area)) return json({ error: "표본 기관의 예상 등급컷 불러오기는 고등학교 3학년 국어 영역과 수학 영역에서만 사용할 수 있습니다." }, 400);
+        const known: Record<string, number> = {
+          "2023|3월 전국연합학력평가": 362, "2023|4월 전국연합학력평가": 366, "2023|7월 전국연합학력평가": 373, "2023|10월 전국연합학력평가": 377,
+          "2024|6월 대학수학능력시험 모의평가": 370, "2024|9월 대학수학능력시험 모의평가": 374, "2024|11월 대학수학능력시험": 378,
+          "2024|3월 전국연합학력평가": 388, "2024|5월 전국연합학력평가": 391, "2024|7월 전국연합학력평가": 395, "2024|10월 전국연합학력평가": 399,
+          "2025|6월 대학수학능력시험 모의평가": 392, "2025|9월 대학수학능력시험 모의평가": 396, "2025|11월 대학수학능력시험": 402,
+          "2025|3월 전국연합학력평가": 413, "2025|5월 전국연합학력평가": 416, "2025|7월 전국연합학력평가": 420, "2025|10월 전국연합학력평가": 424,
+          "2026|6월 대학수학능력시험 모의평가": 417, "2026|9월 대학수학능력시험 모의평가": 421, "2026|11월 대학수학능력시험": 427,
+          "2026|3월 전국연합학력평가": 438, "2026|5월 전국연합학력평가": 441, "2026|7월 전국연합학력평가": 445, "2026|10월 전국연합학력평가": 449,
+          "2027|6월 대학수학능력시험 모의평가": 442, "2027|9월 대학수학능력시험 모의평가": 446, "2027|11월 대학수학능력시험": 452
+        };
+        const fetchPage = async (groupNo: number) => {
+          const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 12000);
+          try {
+            const r = await fetch(`https://www.mimacstudy.com/hmockTest/HmockAnalysisExamPointCut.ds?groupNo=${groupNo}`, { signal: ctrl.signal, headers: { "User-Agent": "Mozilla/5.0 (compatible; CheongunChallenge/1.0)" } });
+            if (!r.ok) throw new Error(`표본 기관 페이지 응답 ${r.status}`);
+            const text = await r.text();
+            if (text.length > 3000000) throw new Error("표본 기관 페이지가 지나치게 큽니다.");
+            return text;
+          } finally { clearTimeout(timer); }
+        };
+        let groupNo = known[`${year}|${examType}`];
+        let html = "";
+        try {
+          if (!groupNo) {
+            // 새 시험은 가장 최근에 확인된 페이지의 날짜 탭에서 같은 달의 시험을 찾는다.
+            html = await fetchPage(452);
+            const month = Number((examType.match(/^(\d+)월/) || [])[1] || 0);
+            const tabs = [...html.matchAll(/groupNo=(\d+)[^>]*>([^<]{1,30})</g)].map(m => ({ no: Number(m[1]), label: m[2].trim() }));
+            const hit = examType.includes("대학수학능력시험") && !examType.includes("모의평가")
+              ? tabs.find(t => t.label === "수능")
+              : tabs.find(t => Number((t.label.match(/^(\d+)\./) || [])[1] || 0) === month);
+            if (!hit) return json({ error: "표본 기관 페이지에서 선택한 시험을 찾지 못하였습니다. 시험이 시행된 뒤 다시 시도하거나 기준 원점수를 직접 입력하여 주시기 바랍니다." }, 404);
+            groupNo = hit.no; html = "";
+          }
+          if (!html) html = await fetchPage(groupNo);
+        } catch (e: any) {
+          return json({ error: `표본 기관 페이지를 읽지 못하였습니다. (${String(e?.message || e)}) 기준 원점수를 직접 입력하여 주시기 바랍니다.` }, 502);
+        }
+        const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+        const status = text.includes("확정 등급컷") ? "확정 등급컷" : text.includes("예상 등급컷") ? "예상 등급컷" : "등급컷";
+        const updated = (text.match(/UPDATE\s*([0-9]{1,2}-[0-9]{1,2}\s*[0-9]{1,2}:[0-9]{2})/) || [])[1] || "";
+        const title = (text.match(/고3\s*([^\s]{0,20}(?:수능|학력평가|모의평가))/) || [])[1] || "";
+        const subject = area.replace(" 영역", "");
+        const heading = variant ? `${subject} - ${variant}` : subject;
+        const start = text.indexOf(heading);
+        if (start < 0) return json({ error: `표본 기관 페이지에서 '${heading}' 표를 찾지 못하였습니다. 선택과목을 확인하여 주시기 바랍니다.` }, 404);
+        const section = text.slice(start, start + 1200);
+        const cuts: { grade: number; min_score: number }[] = [];
+        for (let g = 1; g <= 8; g++) {
+          const m = section.match(new RegExp(`${g}등급\\s+(\\d{1,3})(?:\\s*-\\s*(\\d{1,3}))?`));
+          if (!m) return json({ error: `표본 기관 페이지에서 ${g}등급 기준 원점수를 읽지 못하였습니다. 값을 채우지 않았으므로 직접 입력하여 주시기 바랍니다.` }, 502);
+          cuts.push({ grade: g, min_score: Number(m[2] ?? m[1]) });
+        }
+        for (let i = 1; i < cuts.length; i++) {
+          if (cuts[i].min_score >= cuts[i - 1].min_score) return json({ error: "불러온 기준 원점수가 등급 순서와 맞지 않아 값을 채우지 않았습니다. 직접 입력하여 주시기 바랍니다." }, 502);
+        }
+        return json({ cuts, status, updated, title, group_no: groupNo });
       }
       case "save_cutoffs": {
         // 한 영역의 1~8등급 기준 원점수를 한 번에 저장한다. 비어 있는 등급은 등록하지 않고, 이미 등록된 등급이 비어 있으면 삭제한다.
