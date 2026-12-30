@@ -3147,3 +3147,11 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
   body.printing-handover #printSheet .handover-page{box-decoration-break:clone;-webkit-box-decoration-break:clone}
   body.printing-handover #printSheet .handover-section{break-inside:auto;page-break-inside:auto}
 }
+/* 2026-12-30 후속 5: 인수인계 쪽 단위 구성 */
+@media print{
+  body.printing-handover #printSheet .handover-page{break-after:page;page-break-after:always}
+  body.printing-handover #printSheet .handover-page:last-child{break-after:auto;page-break-after:auto}
+}
+@media print and (orientation:landscape){
+  body.printing-handover #printSheet{display:none!important}
+}
