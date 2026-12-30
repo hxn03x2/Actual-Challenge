@@ -117,8 +117,7 @@ function parseCutoffText(text,pos){const lines=String(text||"").replace(/\r/g,""
 
 /* ===== 인수인계 문서 출력 =====
    A4 공식 문서 양식으로 인쇄한다. 계정과 비밀번호는 이 문서로 인계하지 않는다. */
-async function printHandover(){
-  if(!await confirmDialog("가로 및 세로 모드 인쇄 모두 지원합니다."))return;
+function printHandover(){
   const today=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric"}).format(new Date());
   const html=`<section class="handover-page">
   <header class="handover-head"><p class="handover-kicker">광주중앙고등학교 청운학사</p><h2>「 청운학사 실전 챌린지 」 운영 인수인계 문서</h2><p class="handover-date">출력 일자: ${esc(today)}</p><p class="handover-author">작성: 30309 김현겸 (2026)</p></header>
