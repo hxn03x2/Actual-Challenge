@@ -3098,3 +3098,20 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
   .file-filter-bar{grid-template-columns:1fr 1fr!important}
   .reg-head{align-items:flex-start}
 }
+/* 2026-12-30 후속: 안내문 QR 정사각형, 인수인계 문서 상하 간격, 자료 등록 상태 두 줄 이내 */
+#printSheet .issue-qr{padding:6px!important;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+.handover-page p{line-height:1.62;margin:0 0 7px}
+.handover-steps{line-height:1.62;margin:0 0 7px}
+.handover-steps li{margin-bottom:2px}
+.handover-page h3{margin:13px 0 5px;padding-bottom:4px}
+.handover-table th,.handover-table td{padding:5px 10px;line-height:1.5}
+.handover-head{margin-bottom:10px;padding-bottom:6px}
+.handover-date{margin-top:4px}
+.handover-foot{margin-top:16px}
+.reg-summary{grid-template-columns:13% 10% 17% 19% 20% 21%}
+.reg-summary>span{white-space:nowrap}
+.reg-note{line-height:1.7}
+@media print{
+  body.printing-handover #printSheet .handover-page{padding:9mm 12mm!important}
+  body.printing-handover #printSheet .handover-section{break-inside:auto}
+}
