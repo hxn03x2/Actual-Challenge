@@ -3155,3 +3155,10 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
 @media print and (orientation:landscape){
   body.printing-handover #printSheet{display:none!important}
 }
+/* 2026-12-30 후속 6: 인수인계 가로 출력 허용 */
+@media print and (orientation:landscape){
+  body.printing-handover #printSheet{display:block!important}
+  body.printing-handover #printSheet .handover-page{padding:7mm 10mm!important}
+}
+.handover-tabs th:first-child,.handover-tabs td:first-child{width:24%}
+.handover-tabs th,.handover-tabs td{padding:2px 10px}
