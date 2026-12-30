@@ -127,10 +127,12 @@ function regStatusOf(files,filesKnown){
     }
     const k=ks[0];
     if(!k)return {state:"미등록",detail:""};
-    return keyDone(k)?{state:"등록됨",detail:""}:{state:"일부 미등록",detail:"정답 또는 배점이 아직 갖추어지지 않았습니다"};
+    return keyDone(k)?{state:"등록됨",detail:""}:{state:"일부 미등록",detail:"정답 또는 배점 미비"};
   };
   const cutState=(e,area)=>{
-    if(area==="영어 영역")return {state:"등록 대상 외",detail:"절대평가 고정 기준을 적용합니다"};
+    if(area==="영어 영역")return {state:"등록 대상 외",detail:"절대평가 고정 기준"};
+    if(e.g==="2"&&["사회탐구 영역","과학탐구 영역"].includes(area)&&!(cutoffs||[]).some(c=>{const p=resultParts(c);return p.year===e.y&&p.schoolGrade===e.g&&p.event===e.t&&p.area===area}))return {state:"등록 대상 외",detail:"과목별 기준 상이"};
+    if(e.g==="1"&&Number(e.y)<=2024&&["사회탐구 영역","과학탐구 영역"].includes(area)&&!(cutoffs||[]).some(c=>{const p=resultParts(c);return p.year===e.y&&p.schoolGrade===e.g&&p.event===e.t&&p.area===area}))return {state:"등록 대상 외",detail:"절대평가 고정 기준"};
     const rows=(cutoffs||[]).map(c=>({c,p:resultParts(c)})).filter(x=>x.p.year===e.y&&x.p.schoolGrade===e.g&&x.p.event===e.t&&x.p.area===area);
     const gradesOf=variant=>new Set(rows.filter(x=>String(x.p.variant||"")===variant&&Number(x.c.grade)>=1&&Number(x.c.grade)<=8&&x.c.min_score!=null&&String(x.c.min_score)!=="").map(x=>Number(x.c.grade)));
     if(cutoffVariantRequired(e.y,e.g,area)){
@@ -139,13 +141,13 @@ function regStatusOf(files,filesKnown){
       return {state:done===vs.length?"등록됨":done===0&&vs.every(x=>x.state==="미등록")?"미등록":"일부 미등록",detail:vs.map(x=>`${x.v} ${x.state}`).join(", ")};
     }
     const n=gradesOf("").size;
-    return {state:n===8?"등록됨":n===0?"미등록":"일부 미등록",detail:n&&n<8?`1등급부터 8등급까지 중 ${n}개 등급만 등록되어 있습니다`:""};
+    return {state:n===8?"등록됨":n===0?"미등록":"일부 미등록",detail:n&&n<8?`${n}개 등급만 등록`:""};
   };
   const fileState=(set,area)=>!filesKnown?{state:"확인 불가",detail:"파일 목록을 불러오지 못하였습니다"}:{state:set.has(area)?"등록됨":"미등록",detail:""};
   const monthOf=t=>Number((String(t).match(/^(\d+)월/)||[])[1]||99);
   const list=[...exams.values()].sort((a,b)=>Number(b.y)-Number(a.y)||Number(a.g)-Number(b.g)||monthOf(a.t)-monthOf(b.t)||a.t.localeCompare(b.t,"ko",{numeric:true})).map(e=>{
-    const areas=e.g==="3"?REG_AREAS.filter(a=>["국어 영역","수학 영역","영어 영역"].includes(a)||e.areas.has(a)):REG_AREAS.slice();
-    const rows=areas.map(area=>({area,paper:fileState(e.paper,area),answer:fileState(e.answer,area),audio:area==="영어 영역"?fileState(e.audio,area):{state:"등록 대상 외",detail:"듣기평가 음원은 영어 영역에만 등록합니다"},key:keyState(e,area),cut:cutState(e,area)}));
+    const areas=REG_AREAS.filter(a=>["국어 영역","수학 영역","영어 영역"].includes(a)||e.areas.has(a));
+    const rows=areas.map(area=>({area,paper:fileState(e.paper,area),answer:fileState(e.answer,area),audio:area==="영어 영역"?fileState(e.audio,area):{state:"등록 대상 외",detail:"영어 영역만 등록"},key:keyState(e,area),cut:cutState(e,area)}));
     const agg=col=>{const vs=rows.map(r=>r[col].state).filter(s=>s!=="등록 대상 외");if(!vs.length)return "등록 대상 외";if(vs.every(s=>s==="등록됨"))return "전부 등록됨";if(vs.every(s=>s==="미등록"))return "전부 미등록";if(vs.some(s=>s==="미등록"||s==="일부 미등록"))return "일부 미등록";return "확인 불가"};
     const cols={paper:agg("paper"),answer:agg("answer"),audio:agg("audio"),key:agg("key"),cut:agg("cut")};
     const overall=Object.values(cols).every(s=>s==="전부 등록됨"||s==="등록 대상 외")?"전부 등록됨":Object.values(cols).some(s=>s==="일부 미등록"||s==="전부 미등록")?"일부 미등록":"확인 불가";
@@ -187,18 +189,18 @@ async function loadRegistrationStatus(){
   window.__fileNameIssueCount=nameIssues.length;
   const dot=document.querySelector('[data-view="todo"] .nd');
   if(dot&&nameIssues.length)dot.classList.add("on");
-  const stateHtml=s=>`<span class="reg-state ${s==="등록됨"||s==="전부 등록됨"?"is-ok":s==="미등록"||s==="전부 미등록"?"is-missing":s==="일부 미등록"?"is-part":"is-muted"}">${esc(s)}</span>`;
-  const cell=c=>`${stateHtml(c.state)}${c.detail?`<small class="reg-detail">${esc(c.detail)}</small>`:""}`;
+  const stateHtml=s=>`<span class="reg-state ${s==="등록됨"||s==="전부 등록됨"?"is-ok":s==="미등록"||s==="전부 미등록"?"is-missing":s==="일부 미등록"?"is-missing":"is-muted"}">${esc(s)}</span>`;
+  const cell=c=>`<span class="reg-cell">${stateHtml(c.state)}${c.detail?`<small class="reg-detail">; ${esc(c.detail)}</small>`:""}</span>`;
   const doneCount=list.filter(e=>e.overall==="전부 등록됨").length;
   const partCount=list.filter(e=>e.overall==="일부 미등록").length;
   const renderList=onlyPart=>{
     const shown=onlyPart?list.filter(e=>e.overall!=="전부 등록됨"):list;
-    return shown.length?shown.map(e=>`<details class="reg-exam"><summary><span class="reg-exam-title">${esc(e.title)}</span><span class="reg-summary">${stateHtml(e.overall)}<span>문제지 ${esc(e.cols.paper)}</span><span>정답 및 해설 ${esc(e.cols.answer)}</span><span>듣기평가 음원 ${esc(e.cols.audio)}</span><span>정답 및 배점 ${esc(e.cols.key)}</span><span>등급컷 ${esc(e.cols.cut)}</span></span></summary><div class="tablewrap"><table class="table reg-table"><thead><tr><th>영역</th><th>문제지</th><th>정답 및 해설</th><th>듣기평가 음원</th><th>정답 및 배점</th><th>등급컷</th></tr></thead><tbody>${e.rows.map(r=>`<tr><td>${esc(r.area)}</td><td>${cell(r.paper)}</td><td>${cell(r.answer)}</td><td>${cell(r.audio)}</td><td>${cell(r.key)}</td><td>${cell(r.cut)}</td></tr>`).join("")}</tbody></table></div></details>`).join(""):'<div class="empty">표시할 시험이 없습니다.</div>';
+    return shown.length?shown.map(e=>`<details class="reg-exam"><summary><span class="reg-exam-title">${esc(e.title)}</span><span class="reg-summary">${stateHtml(e.overall)}<span>문제지 ${stateHtml(e.cols.paper)}</span><span>정답 및 해설 ${stateHtml(e.cols.answer)}</span><span>듣기평가 음원 ${stateHtml(e.cols.audio)}</span><span>정답 및 배점 ${stateHtml(e.cols.key)}</span><span>등급컷 ${stateHtml(e.cols.cut)}</span></span></summary><div class="tablewrap"><table class="table reg-table"><thead><tr><th>영역</th><th>문제지</th><th>정답 및 해설</th><th>듣기평가 음원</th><th>정답 및 배점</th><th>등급컷</th></tr></thead><tbody>${e.rows.map(r=>`<tr><td>${esc(r.area)}</td><td>${cell(r.paper)}</td><td>${cell(r.answer)}</td><td>${cell(r.audio)}</td><td>${cell(r.key)}</td><td>${cell(r.cut)}</td></tr>`).join("")}</tbody></table></div></details>`).join(""):'<div class="empty">표시할 시험이 없습니다.</div>';
   };
   box.innerHTML=`
   ${nameIssues.length?`<div class="reg-name-issues"><h3>파일명과 분류가 다른 파일</h3><p class="reg-note">파일명이 정해진 양식과 일치하는 파일만 대조하였으며, 아래 파일은 파일명에 적힌 내용과 실제 분류가 서로 다릅니다. 파일 관리에서 분류를 확인하여 주시기 바랍니다.</p><div class="ak-list todo-list">${nameIssues.map(x=>`<div class="ak-card"><div><strong><span class="ak-badge red">분류 대조</span>${esc(x.name)}</strong><span class="muted">${esc(x.diffs.join(" / "))}.</span></div><div class="row-actions"><button class="btn quiet small" data-reg-files>파일 관리 열기</button></div></div>`).join("")}</div></div>`:""}
   <div class="reg-head"><h3>자료 등록 상태</h3><label class="reg-filter"><input type="checkbox" id="regOnlyPart"> 전부 등록되지 않은 시험만 보기</label></div>
-  <p class="reg-note">시스템에 등록된 자료에서 확인되는 시험 ${list.length}개를 대상으로 하였으며, 전부 등록된 시험은 ${doneCount}개, 일부 미등록인 시험은 ${partCount}개입니다. 고등학교 1학년과 2학년은 다섯 영역을 모두 판정하고, 고등학교 3학년은 국어, 수학, 영어 영역을 기본으로 판정하며 탐구 영역은 이미 등록된 자료가 있는 영역만 판정합니다. 듣기평가 음원은 영어 영역만 등록 대상으로 보고, 영어 영역 등급 기준은 절대평가 고정 기준을 적용하므로 등록 대상으로 보지 않습니다. 고등학교 3학년 국어와 수학은 선택과목이 모두 갖추어져야 등록된 것으로 판정합니다.${filesKnown?"":" 파일 목록을 불러오지 못하여 문제지, 정답 및 해설, 듣기평가 음원 항목은 확인 불가로 표시하였습니다."}${unclassifiedFiles?` 영역이 특정되지 않은 파일 ${unclassifiedFiles}개는 판정에 포함하지 않았습니다.`:""}</p>
+  <p class="reg-note">시스템에 등록된 자료에서 확인되는 시험 ${list.length}개를 대상으로 하였으며, 전부 등록된 시험은 ${doneCount}개, 일부 미등록인 시험은 ${partCount}개입니다. 국어, 수학, 영어 영역을 기본으로 판정하며, 탐구 영역은 이미 등록된 자료가 있는 영역만 판정합니다. 고등학교 2학년 탐구 영역 등급컷은 과목마다 기준이 달라 단일 기준으로 판정하지 않으며, 2024학년도까지의 고등학교 1학년 탐구 영역은 절대평가 고정 기준을 적용합니다. 듣기평가 음원은 영어 영역만 등록 대상으로 보고, 영어 영역 등급 기준은 절대평가 고정 기준을 적용하므로 등록 대상으로 보지 않습니다. 고등학교 3학년 국어와 수학은 선택과목이 모두 갖추어져야 등록된 것으로 판정합니다.${filesKnown?"":" 파일 목록을 불러오지 못하여 문제지, 정답 및 해설, 듣기평가 음원 항목은 확인 불가로 표시하였습니다."}${unclassifiedFiles?` 영역이 특정되지 않은 파일 ${unclassifiedFiles}개는 판정에 포함하지 않았습니다.`:""}</p>
   <div id="regList">${renderList(false)}</div>`;
   const chk=$("regOnlyPart");
   if(chk)chk.onchange=()=>{const el=$("regList");if(el)el.innerHTML=renderList(chk.checked)};

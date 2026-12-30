@@ -3009,3 +3009,92 @@ body.stu-on .trend-pane .tr-areas button+button::before,.preview-frame .trend-pa
 @media print and (orientation:landscape){
   body.printing-handover #printSheet .handover-page{height:auto!important;max-height:none!important;overflow:visible!important}
 }
+
+/* 2026-12-30-8: 인수인계 문서, 안내문, 자료 등록 상태, 버튼 간격 전면 조정 */
+/* 줄바꿈은 음절이 아니라 어절 단위로 끊는다. */
+body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:break-word}
+/* 문항 생성: 위 간격을 줄이고 버튼 길이를 줄인다. */
+.ak-make-row{margin-top:4px!important}
+.ak-make-row .btn{min-width:0!important;width:auto!important;padding-left:18px!important;padding-right:18px!important}
+/* 인수인계 문서 출력: 영역 버튼 양식, 볼딩은 아래에 두고 아래 줄과 합쳐진다. */
+.operation-title{border-bottom:1px solid #c9cacc;padding-bottom:0!important;margin-bottom:12px!important;align-items:flex-end!important}
+.operation-title h2{padding-bottom:8px}
+.handover-print-btn{border:0;background:transparent;box-shadow:none;padding:8px 2px 7px;margin-bottom:-1px;font-size:13px;font-weight:700;color:#1f1f1f;border-bottom:2px solid #2f2f2f;cursor:pointer;white-space:nowrap;word-break:keep-all}
+.handover-print-btn:hover{color:#000}
+/* 자료 등록 상태: 각진 체크 상자, 두 줄 이내, 가로 넘침 없음, 영역 열 들여쓰기 */
+.reg-filter input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:16px;height:16px;flex:0 0 auto;margin:0;border:1px solid #8a8b8d;border-radius:0;background:#fff;cursor:pointer;position:relative}
+.reg-filter input[type="checkbox"]:checked{background:#111;border-color:#111}
+.reg-filter input[type="checkbox"]:checked::after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.reg-exam summary{display:block;padding:9px 12px 9px 18px}
+.reg-exam-title{display:block;margin-bottom:3px}
+.reg-summary{display:grid;grid-template-columns:15% 11% 13% 20% 20% 21%;gap:0;width:100%}
+.reg-summary>span{min-width:0;padding-right:8px;white-space:normal;word-break:keep-all;line-height:1.45}
+.reg-table{table-layout:fixed;width:100%;min-width:0!important}
+.reg-table th:nth-child(1),.reg-table td:nth-child(1){width:15%;padding-left:18px}
+.reg-table th:nth-child(2),.reg-table td:nth-child(2){width:11%}
+.reg-table th:nth-child(3),.reg-table td:nth-child(3){width:13%}
+.reg-table th:nth-child(4),.reg-table td:nth-child(4){width:20%}
+.reg-table th:nth-child(5),.reg-table td:nth-child(5){width:20%}
+.reg-table th:nth-child(6),.reg-table td:nth-child(6){width:21%}
+.reg-table th,.reg-table td{padding:7px 10px 7px 0;vertical-align:top}
+.reg-cell{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;word-break:keep-all}
+.reg-detail{display:inline;margin:0;font-size:11.5px;color:#777}
+.reg-state.is-ok{color:#2f6f4a}
+.reg-state.is-missing{color:#b03a32}
+@media(max-width:720px){
+  .reg-summary{grid-template-columns:1fr 1fr;font-size:11.5px;row-gap:2px}
+  .reg-table{font-size:11px}
+  .reg-table th,.reg-table td{padding:6px 4px 6px 0}
+  .reg-table th:nth-child(1),.reg-table td:nth-child(1){padding-left:8px}
+  .reg-exam summary{padding-left:10px}
+}
+/* 안내문 인쇄: 학교명-제목, 조회 방법-아래 줄 간격 축소, QR 정사각형 유지 */
+.issue-qr svg{width:26mm;height:26mm;aspect-ratio:1/1}
+@media print{
+  #printSheet .issue-head{padding-bottom:6px!important;margin-bottom:10px!important}
+  #printSheet .issue-kicker{margin-bottom:4px!important}
+  #printSheet .issue-intro{margin-bottom:12px!important}
+  #printSheet .issue-sub{margin-top:16px!important;padding-bottom:5px!important}
+  #printSheet .issue-access{margin-top:8px}
+  #printSheet .issue-steps{margin-top:0!important}
+  #printSheet .issue-steps li{margin-bottom:7px!important}
+  #printSheet .issue-qr{padding:5px 7px 4px}
+  #printSheet .issue-qr svg{width:25mm!important;height:25mm!important;aspect-ratio:1/1}
+  #printSheet .issue-note{margin-top:10px!important;padding-top:8px!important}
+}
+@media print and (orientation:landscape){
+  #printSheet .issue-page{padding:9mm 12mm!important}
+  #printSheet .issue-head{margin-bottom:8px!important}
+  #printSheet .issue-sub{margin-top:12px!important}
+  #printSheet .issue-table th,#printSheet .issue-table td{padding-top:10px!important;padding-bottom:10px!important}
+}
+/* 인수인계 문서: 제목과 아래 줄 간격, 번호별 페이지 나눔 */
+.handover-head{padding-bottom:7px;margin-bottom:12px}
+.handover-kicker{margin-bottom:4px}
+.handover-head h2{line-height:1.35}
+.handover-date{margin-top:6px}
+.handover-author{margin:2px 0 0;font-size:12.5px;color:#333;text-align:right}
+.handover-section{margin:0 0 4px}
+.handover-page h3{margin:16px 0 6px;padding-bottom:5px}
+.handover-table th:first-child,.handover-table td:first-child{width:24%}
+.handover-table th:nth-child(2),.handover-table td:nth-child(2){width:22%}
+@media print{
+  body.printing-handover #printSheet .handover-page{padding:10mm 12mm!important}
+  body.printing-handover #printSheet .handover-section{break-inside:auto}
+  body.printing-handover #printSheet .handover-page h3{break-after:avoid;page-break-after:avoid}
+  body.printing-handover #printSheet .handover-page p,body.printing-handover #printSheet .handover-steps li{orphans:2;widows:2}
+}
+/* 휴대폰 화면: 관리자 화면도 가로 넘침 없이 */
+@media screen and (max-width:720px){
+  .admin-wrap{padding:16px 12px 40px!important}
+  .admin-grid{grid-template-columns:1fr!important;gap:14px!important}
+  .nav{position:static!important;flex-direction:row!important;flex-wrap:wrap!important}
+  .nav button{width:auto!important;padding:9px 10px!important}
+  .admin .grid2{grid-template-columns:1fr!important}
+  .admin .tablewrap{overflow-x:visible!important}
+  .admin .table{min-width:0!important;width:100%!important}
+  .operation-services th,.operation-services td{white-space:normal!important;word-break:keep-all}
+  .operation-metrics.cols3,.operation-metrics.cols5,.operation-metrics.cols2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .file-filter-bar{grid-template-columns:1fr 1fr!important}
+  .reg-head{align-items:flex-start}
+}
