@@ -34,9 +34,9 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const reqUrl = new URL(req.url);
-    // 배포 표시: 2026-12-30-14. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
+    // 배포 표시: 2026-12-30-15. 배포 워크플로의 변경 감지 목록에 src 폴더가 없어
     // src 안의 파일만 바뀌면 배포가 실행되지 않으므로, 서버 수정 시에는 이 표시를 함께 갱신합니다.
-    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-14" });
+    if (req.method === "GET" && reqUrl.pathname === "/health") return json({ ok: true, version: "2026-12-30-15" });
     if (req.method !== "POST") return json({ error: "POST 요청만 허용됩니다." }, 405);
 
     try {
@@ -826,7 +826,8 @@ export default {
         const label = displayLabel(metaFromFields(body));
         if ((!body.academic_year && !body.exam_type && !body.area) || label.length > 160) return json({ error: "시험 정보가 올바르지 않습니다." }, 400);
         if (isEnglish(body.area)) return json({ error: "영어 영역은 절대평가이므로 등록할 필요가 없습니다." }, 400);
-        const v = validateWritableMeta(metaFromFields(body), false);
+        const allDelete = Array.isArray(body.cuts) && body.cuts.length > 0 && body.cuts.every((c: any) => c?.min_score === null || c?.min_score === undefined || String(c?.min_score).trim() === "");
+        const v = validateWritableMeta(metaFromFields(body), false, allDelete);
         if (v.error || !v.meta) return json({ error: v.error }, 400);
         const variant = String(v.meta.variant ?? "");
         if (cutoffVariantRequired(v.meta.year, v.meta.grade, v.meta.area) ? !CUTOFF_VARIANTS[v.meta.area].includes(variant) : variant !== "") return json({ error: cutoffVariantRequired(v.meta.year, v.meta.grade, v.meta.area) ? "선택과목을 선택하여 주시기 바랍니다." : "이 시험에는 선택과목이 없습니다." }, 400);

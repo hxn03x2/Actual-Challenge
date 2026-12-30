@@ -216,12 +216,12 @@ export function sittingResolverRows(rows: any[]) {
 }
 export const metaColumns = (m: ExamMeta) => ({ academic_year: m.year, school_grade: m.grade, exam_type: m.examType, exam_date: m.date || null, area: m.area });
 // 저장 시 요구되는 시험 정보 검증 (구조화 필드 입력)
-export const validateWritableMeta = (m: ExamMeta, requireDate = true): { meta?: ExamMeta; error?: string } => {
+export const validateWritableMeta = (m: ExamMeta, requireDate = true, allowLegacyName = false): { meta?: ExamMeta; error?: string } => {
   if (!m || !/^20\d{2}$/.test(m.year) || !["1", "2", "3"].includes(m.grade) || !has(TYPE_CODES, m.examType)) {
     return { error: "시험 정보의 형식이 올바르지 않습니다. 학년도, 학년, 시험 종류, 응시 일자, 영역을 확인하여 주시기 바랍니다." };
   }
   if (["1", "2"].includes(m.grade) && !LOWER_GRADE_CODES.includes(TYPE_CODES[m.examType])) return { error: "고등학교 1, 2학년에서 시행하지 않는 시험 종류입니다." };
-  if (!examTypeFits(m.year, m.grade, TYPE_CODES[m.examType])) return { error: EXAM_NAME_RULE };
+  if (!allowLegacyName && !examTypeFits(m.year, m.grade, TYPE_CODES[m.examType])) return { error: EXAM_NAME_RULE };
   if (requireDate && !/^\d{4}-\d{2}-\d{2}$/.test(m.date)) return { error: "응시 일자를 입력하여 주시기 바랍니다." };
   if (m.dateEnd) return { error: "응시 일자는 하루만 입력할 수 있습니다. 영역마다 실제 응시한 날짜를 입력하여 주시기 바랍니다." };
   if (!requireDate && (m.date || m.dateEnd)) return { error: "등급 기준은 응시 일자 없이 시험, 영역 단위로 등록하여야 합니다." };
