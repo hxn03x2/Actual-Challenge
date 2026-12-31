@@ -3160,3 +3160,6 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
 @media print{
   body.printing-handover #printSheet .handover-section h3{break-after:avoid;page-break-after:avoid}
 }
+@media print and (max-width:249mm){
+  body.printing-handover #printSheet .handover-break-portrait{break-before:page!important;page-break-before:always!important}
+}
