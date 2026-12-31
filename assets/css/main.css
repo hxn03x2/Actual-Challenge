@@ -3174,3 +3174,10 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
   body.printing-handover-landscape #printSheet .handover-break-landscape{break-before:page!important;page-break-before:always!important}
   body.printing-handover-portrait #printSheet .handover-break-landscape{break-before:auto!important;page-break-before:auto!important}
 }
+@media print{
+  body.printing-handover #printSheet{container-type:inline-size}
+  body.printing-handover #printSheet .handover-break-landscape{break-before:auto!important;page-break-before:auto!important}
+}
+@container (min-width:250mm){
+  .handover-break-landscape{break-before:page!important;page-break-before:always!important}
+}
