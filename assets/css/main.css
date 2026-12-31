@@ -3181,3 +3181,7 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
 @container (min-width:250mm){
   .handover-break-landscape{break-before:page!important;page-break-before:always!important}
 }
+@media print{
+  body.printing-handover #printSheet{container-type:inline-size}
+  body.printing-handover #printSheet .handover-break-landscape{margin-top:clamp(0mm,calc((100cqw - 240mm) * 20),220mm)!important}
+}
