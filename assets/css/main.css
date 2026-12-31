@@ -3166,3 +3166,11 @@ body,p,span,div,td,th,li,button,label,h2,h3{word-break:keep-all;overflow-wrap:br
 @media print and (max-width:249mm){
   body.printing-handover #printSheet .handover-break-landscape{break-before:auto!important;page-break-before:auto!important}
 }
+@page handover-portrait{size:A4 portrait}
+@page handover-landscape{size:A4 landscape}
+@media print{
+  body.printing-handover-portrait #printSheet .handover-page{page:handover-portrait}
+  body.printing-handover-landscape #printSheet .handover-page{page:handover-landscape}
+  body.printing-handover-landscape #printSheet .handover-break-landscape{break-before:page!important;page-break-before:always!important}
+  body.printing-handover-portrait #printSheet .handover-break-landscape{break-before:auto!important;page-break-before:auto!important}
+}
